@@ -46,7 +46,7 @@ public class ItemSharedStorage extends AbstractHoppingStorage implements IInvent
     public void loadFromTag(NBTTagCompound tag) {
         super.loadFromTag(tag);
 
-        size = tag.getByte("size");
+        size = Math.max(1, tag.getByte("size"));
         empty();
         ItemHelper.readItemStacksFromTag(items, tag.getTagList("Items", 10));
     }
@@ -166,18 +166,18 @@ public class ItemSharedStorage extends AbstractHoppingStorage implements IInvent
                 inv.setInventorySlotContents(targetSlot, stack.splitStack(max));
             }
             inv.markDirty();
-        } else if (targetStack.isItemEqual(stack)) {
-            // Target slot contains the same kind of item
-            if (stack.stackSize <= max) {
-                int amount = Math.min(stack.stackSize, max - targetStack.stackSize);
-                if (amount > 0) {
-                    targetStack.stackSize += amount;
-                    stack.stackSize -= amount;
-                    if (stack.stackSize < 1) {
-                        stack = null;
-                    }
-                    inv.markDirty();
+        } else if (targetStack.isItemEqual(stack) && ItemStack.areItemStackTagsEqual(targetStack, stack)) {
+            // Target slot contains the same kind of item. Merge as much as fits; do not require the whole source
+            // stack to fit, or a 64-stack will never move into a slot with a 16-item limit.
+            int room = max - targetStack.stackSize;
+            if (room > 0) {
+                int amount = Math.min(stack.stackSize, room);
+                targetStack.stackSize += amount;
+                stack.stackSize -= amount;
+                if (stack.stackSize < 1) {
+                    stack = null;
                 }
+                inv.markDirty();
             }
         }
 

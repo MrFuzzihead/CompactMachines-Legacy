@@ -11,6 +11,7 @@ import net.minecraftforge.fluids.IFluidHandler;
 import org.dave.CompactMachines.handler.ConfigurationHandler;
 import org.dave.CompactMachines.handler.SharedStorageHandler;
 import org.dave.CompactMachines.integration.AbstractHoppingStorage;
+import org.dave.CompactMachines.utility.FluidUtils;
 
 public class FluidSharedStorage extends AbstractHoppingStorage implements IFluidHandler {
 
@@ -89,7 +90,7 @@ public class FluidSharedStorage extends AbstractHoppingStorage implements IFluid
 
     @Override
     public void hopToTileEntity(TileEntity tileEntity, boolean opposite) {
-        FluidStack stack = getFluid().copy();
+        FluidStack stack = getFluid();
         if (stack == null || stack.amount == 0) {
             return;
         }
@@ -103,10 +104,16 @@ public class FluidSharedStorage extends AbstractHoppingStorage implements IFluid
             }
 
             if (fh.canFill(hoppingSide, stack.getFluid())) {
-                int filled = fh.fill(hoppingSide, stack, false);
+                int simulated = fh.fill(hoppingSide, stack, false);
+                if (simulated <= 0) {
+                    return;
+                }
+
+                FluidStack transfer = FluidUtils.copy(stack, Math.min(simulated, stack.amount));
+                int filled = fh.fill(hoppingSide, transfer, true);
                 if (filled > 0) {
-                    // LogHelper.info("Simulation filled: " + filled);
-                    fh.fill(hoppingSide, stack, true);
+                    // Drain exactly what the destination accepted; draining the simulation amount can void or
+                    // duplicate fluid when a destination's real fill differs from its simulation.
                     this.drain(ForgeDirection.UNKNOWN, filled, true);
                     tileEntity.markDirty();
                 }

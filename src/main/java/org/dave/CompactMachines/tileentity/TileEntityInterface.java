@@ -341,9 +341,8 @@ public class TileEntityInterface extends TileEntityCM
 
         if (haveChanges) {
             storage.machineNeedsNotify = true;
+            storage.setDirty();
         }
-
-        storage.setDirty();
     }
 
     private void hopStorage(AbstractHoppingStorage storage, TileEntity tileEntityInside) {
@@ -476,7 +475,13 @@ public class TileEntityInterface extends TileEntityCM
     @Override
     @Optional.Method(modid = "Mekanism")
     public int receiveGas(ForgeDirection from, GasStack stack) {
-        if (!ConfigurationHandler.enableIntegrationMekanism) {
+        return receiveGas(from, stack, true);
+    }
+
+    @Override
+    @Optional.Method(modid = "Mekanism")
+    public int receiveGas(ForgeDirection from, GasStack stack, boolean doTransfer) {
+        if (!ConfigurationHandler.enableIntegrationMekanism || stack == null || stack.amount <= 0) {
             return 0;
         }
 
@@ -485,33 +490,25 @@ public class TileEntityInterface extends TileEntityCM
             return 0;
         }
 
-        if (stack == null || stack.amount <= 0) {
-            return 0;
+        int received = storage.receiveGas(from, stack, doTransfer);
+        if (doTransfer && received > 0) {
+            storage.setAutoHoppingToInside(false);
+            storage.setDirty();
         }
-
-        storage.setAutoHoppingToInside(false);
-        storage.setDirty();
-
-        return storage.receiveGas(from, stack);
+        return received;
     }
 
     @Override
     @Optional.Method(modid = "Mekanism")
     public GasStack drawGas(ForgeDirection from, int amount) {
+        return drawGas(from, amount, true);
+    }
+
+    @Override
+    @Optional.Method(modid = "Mekanism")
+    public GasStack drawGas(ForgeDirection from, int amount, boolean doTransfer) {
         GasSharedStorage storage = getStorageGas();
-        return storage == null ? null : storage.drawGas(from, amount);
-    }
-
-    @Override
-    @Optional.Method(modid = "Mekanism")
-    public int receiveGas(ForgeDirection side, GasStack stack, boolean doTransfer) {
-        return this.receiveGas(side, stack);
-    }
-
-    @Override
-    @Optional.Method(modid = "Mekanism")
-    public GasStack drawGas(ForgeDirection side, int amount, boolean doTransfer) {
-        return this.drawGas(side, amount);
+        return storage == null ? null : storage.drawGas(from, amount, doTransfer);
     }
 
     @Override
@@ -650,8 +647,10 @@ public class TileEntityInterface extends TileEntityCM
             result[i] = (byte) c;
         }
 
-        storage.interfaceOutputtedSignal = result;
-        storage.setDirty();
+        if (!java.util.Arrays.equals(storage.interfaceOutputtedSignal, result)) {
+            storage.interfaceOutputtedSignal = result;
+            storage.setDirty();
+        }
 
         // LogHelper.info("Interface outputting to " + ForgeDirection.getOrientation(dir) + ": " +
         // getByteString(result));

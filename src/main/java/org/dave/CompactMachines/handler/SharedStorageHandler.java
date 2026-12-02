@@ -5,6 +5,9 @@ import java.io.DataOutputStream;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
+import java.nio.file.AtomicMoveNotSupportedException;
+import java.nio.file.Files;
+import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -251,32 +254,60 @@ public class SharedStorageHandler {
     }
 
     private void save(boolean force) {
-        if (!dirtyStorage.isEmpty() || force) {
-            for (AbstractSharedStorage inv : dirtyStorage) {
+        if (saveFiles == null || saveTag == null) {
+            LogHelper.error("Shared storage save requested before the storage files were loaded.");
+            return;
+        }
 
-                String key = inv.coord + "|" + inv.side + "|" + inv.type();
-                saveTag.setTag(key, ((AbstractBufferedStorage) inv).saveToTag());
-                ((AbstractBufferedStorage) inv).setClean();
+        List<AbstractSharedStorage> toSave;
+        synchronized (dirtyStorage) {
+            if (dirtyStorage.isEmpty() && !force) {
+                return;
+            }
+            toSave = new ArrayList<AbstractSharedStorage>(dirtyStorage);
+        }
+
+        File saveFile = saveFiles[saveTo];
+        File tempFile = new File(saveFile.getParentFile(), saveFile.getName() + ".tmp");
+        try {
+            for (AbstractSharedStorage storage : toSave) {
+                String key = storage.coord + "|" + storage.side + "|" + storage.type();
+                saveTag.setTag(key, ((AbstractBufferedStorage) storage).saveToTag());
             }
 
-            dirtyStorage.clear();
-            try {
-                File saveFile = saveFiles[saveTo];
-                if (!saveFile.exists()) {
-                    saveFile.createNewFile();
-                }
-
-                DataOutputStream dout = new DataOutputStream(new FileOutputStream(saveFile));
+            // Write a complete generation first. Only after both the data file and its lock marker are durable do we
+            // mark storages clean; the old code cleared the dirty list before writing and could lose a save on I/O
+            // failure.
+            try (DataOutputStream dout = new DataOutputStream(new FileOutputStream(tempFile))) {
                 CompressedStreamTools.writeCompressed(saveTag, dout);
-                dout.close();
-
-                FileOutputStream fout = new FileOutputStream(saveFiles[2]);
-                fout.write(saveTo);
-                fout.close();
-                saveTo ^= 1;
-            } catch (Exception e) {
-                throw new RuntimeException(e);
             }
+
+            try {
+                Files.move(
+                    tempFile.toPath(),
+                    saveFile.toPath(),
+                    StandardCopyOption.REPLACE_EXISTING,
+                    StandardCopyOption.ATOMIC_MOVE);
+            } catch (AtomicMoveNotSupportedException e) {
+                Files.move(tempFile.toPath(), saveFile.toPath(), StandardCopyOption.REPLACE_EXISTING);
+            }
+
+            try (FileOutputStream fout = new FileOutputStream(saveFiles[2])) {
+                fout.write(saveTo);
+            }
+
+            saveTo ^= 1;
+            synchronized (dirtyStorage) {
+                for (AbstractSharedStorage storage : toSave) {
+                    ((AbstractBufferedStorage) storage).setClean();
+                }
+                dirtyStorage.removeAll(toSave);
+            }
+        } catch (Exception e) {
+            // Keep the dirty entries so the next world save retries. The previous generation remains valid because
+            // the data file is replaced atomically.
+            tempFile.delete();
+            LogHelper.error("Could not save shared storage: " + e);
         }
     }
 

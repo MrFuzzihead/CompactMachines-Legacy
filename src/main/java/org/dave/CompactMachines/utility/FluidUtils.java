@@ -46,30 +46,39 @@ public class FluidUtils {
 
     public static boolean emptyTankIntoContainer(IFluidHandler tank, EntityPlayer player, FluidStack tankLiquid,
         ForgeDirection dir) {
-        if (tankLiquid == null || tankLiquid.amount <= 0) {
+        if (tank == null || tankLiquid == null || tankLiquid.amount <= 0) {
             return false;
         }
 
         ItemStack stack = player.getCurrentEquippedItem();
 
-        if (!FluidContainerRegistry.isEmptyContainer(stack)) {
+        if (stack == null || !FluidContainerRegistry.isEmptyContainer(stack)) {
             return false;
         }
 
         ItemStack filled = FluidContainerRegistry.fillFluidContainer(tankLiquid, stack);
         FluidStack liquid = FluidContainerRegistry.getFluidForFilledItem(filled);
 
-        if (liquid == null || filled == null) {
+        if (filled == null || liquid == null || liquid.amount <= 0) {
             return false;
         }
 
-        tank.drain(dir, liquid.amount, true);
+        // Drain only after we know the exact amount available, then refund if the player's inventory cannot accept
+        // the filled container. The old order drained first and voided the fluid when the inventory was full.
+        FluidStack drained = tank.drain(dir, liquid.amount, true);
+        if (drained == null || drained.amount != liquid.amount) {
+            if (drained != null && drained.amount > 0) {
+                tank.fill(dir, drained, true);
+            }
+            return false;
+        }
 
         if (stack.stackSize == 1) {
             player.inventory.setInventorySlotContents(player.inventory.currentItem, filled);
         } else if (player.inventory.addItemStackToInventory(filled)) {
             stack.stackSize--;
         } else {
+            tank.fill(dir, drained, true);
             return false;
         }
 

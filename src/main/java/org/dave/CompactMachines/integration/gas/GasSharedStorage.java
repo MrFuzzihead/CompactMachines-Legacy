@@ -52,34 +52,35 @@ public class GasSharedStorage extends AbstractHoppingStorage implements IGasHand
 
     @Override
     public int receiveGas(ForgeDirection side, GasStack stack) {
-        if (!ConfigurationHandler.enableIntegrationMekanism) {
-            return 0;
-        }
-
-        return tank.receive(stack, true);
+        return receiveGas(side, stack, true);
     }
 
     @Override
     public GasStack drawGas(ForgeDirection side, int amount) {
-        if (!ConfigurationHandler.enableIntegrationMekanism) {
-            return null;
-        }
-        return tank.draw(amount, true);
+        return drawGas(side, amount, true);
     }
 
     @Override
     public int receiveGas(ForgeDirection side, GasStack stack, boolean doTransfer) {
-        return this.receiveGas(side, stack);
+        if (!ConfigurationHandler.enableIntegrationMekanism || tank == null || stack == null || stack.amount <= 0) {
+            return 0;
+        }
+
+        return tank.receive(stack, doTransfer);
     }
 
     @Override
     public GasStack drawGas(ForgeDirection side, int amount, boolean doTransfer) {
-        return this.drawGas(side, amount);
+        if (!ConfigurationHandler.enableIntegrationMekanism || tank == null || amount <= 0) {
+            return null;
+        }
+
+        return tank.draw(amount, doTransfer);
     }
 
     @Override
     public boolean canReceiveGas(ForgeDirection side, Gas gas) {
-        if (!ConfigurationHandler.enableIntegrationMekanism) {
+        if (!ConfigurationHandler.enableIntegrationMekanism || tank == null) {
             return false;
         }
         return tank.canReceive(gas);
@@ -87,7 +88,7 @@ public class GasSharedStorage extends AbstractHoppingStorage implements IGasHand
 
     @Override
     public boolean canDrawGas(ForgeDirection side, Gas gas) {
-        if (!ConfigurationHandler.enableIntegrationMekanism) {
+        if (!ConfigurationHandler.enableIntegrationMekanism || tank == null) {
             return false;
         }
         return tank.canDraw(gas);

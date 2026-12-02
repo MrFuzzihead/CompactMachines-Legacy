@@ -211,6 +211,24 @@ public class ItemHelperTest {
             .decrStackSize(0, 1);
     }
 
+    @Test
+    public void readItemStacksSkipsOutOfRangeAndNullEntries() {
+        ItemStack[] items = new ItemStack[1];
+        NBTTagList list = new NBTTagList();
+
+        NBTTagCompound outOfRange = new ItemStack(new Item(), 1).writeToNBT(new NBTTagCompound());
+        outOfRange.setShort("Slot", (short) 99);
+        list.appendTag(outOfRange);
+
+        NBTTagCompound nullEntry = new NBTTagCompound();
+        nullEntry.setShort("Slot", (short) 0);
+        list.appendTag(nullEntry);
+
+        ItemHelper.readItemStacksFromTag(items, list);
+
+        Assert.assertNull(items[0]);
+    }
+
     /** A minimal item with a container item, so the inventory helper can be tested without a mod registry. */
     private static final class ContainerItem extends Item {
 

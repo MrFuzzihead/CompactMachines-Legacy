@@ -607,11 +607,13 @@ public class TileEntityMachine extends TileEntityCM
     @Optional.Method(modid = "Mekanism")
     @Override
     public int receiveGas(ForgeDirection from, GasStack stack) {
-        if (coords < 0) {
-            return 0;
-        }
+        return receiveGas(from, stack, true);
+    }
 
-        if (!ConfigurationHandler.enableIntegrationMekanism) {
+    @Optional.Method(modid = "Mekanism")
+    @Override
+    public int receiveGas(ForgeDirection from, GasStack stack, boolean doTransfer) {
+        if (coords < 0 || !ConfigurationHandler.enableIntegrationMekanism || stack == null || stack.amount <= 0) {
             return 0;
         }
 
@@ -620,31 +622,25 @@ public class TileEntityMachine extends TileEntityCM
             return 0;
         }
 
-        // XXX: Should we test with canReceiveGas first? Or do we rely on
-        // suppliers to do this?
-        gss.setAutoHoppingToInside(true);
-        gss.setDirty();
-
-        return gss.receiveGas(from, stack);
+        int received = gss.receiveGas(from, stack, doTransfer);
+        if (doTransfer && received > 0) {
+            gss.setAutoHoppingToInside(true);
+            gss.setDirty();
+        }
+        return received;
     }
 
     @Optional.Method(modid = "Mekanism")
     @Override
     public GasStack drawGas(ForgeDirection from, int amount) {
+        return drawGas(from, amount, true);
+    }
+
+    @Optional.Method(modid = "Mekanism")
+    @Override
+    public GasStack drawGas(ForgeDirection from, int amount, boolean doTransfer) {
         GasSharedStorage storage = getStorageGas(from.ordinal());
-        return storage == null ? null : storage.drawGas(from, amount);
-    }
-
-    @Optional.Method(modid = "Mekanism")
-    @Override
-    public int receiveGas(ForgeDirection side, GasStack stack, boolean doTransfer) {
-        return this.receiveGas(side, stack);
-    }
-
-    @Optional.Method(modid = "Mekanism")
-    @Override
-    public GasStack drawGas(ForgeDirection side, int amount, boolean doTransfer) {
-        return this.drawGas(side, amount);
+        return storage == null ? null : storage.drawGas(from, amount, doTransfer);
     }
 
     @Optional.Method(modid = "Mekanism")
@@ -821,10 +817,13 @@ public class TileEntityMachine extends TileEntityCM
             if (br == null) {
                 continue;
             }
+
+            boolean storageChanged = false;
             if (br.machineNeedsNotify) {
                 // LogHelper.info("Signal into one of the interfaces changed: " + dir);
                 needsNotify = true;
                 br.machineNeedsNotify = false;
+                storageChanged = true;
             }
             byte[] previous = br.machineBundledSignal;
             byte[] current = ProjectRedAPI.transmissionAPI
@@ -834,11 +833,16 @@ public class TileEntityMachine extends TileEntityCM
                 for (int i = 0; i < current.length; i++) {
                     if (previous[i] != current[i]) {
                         haveChanges = true;
+                        storageChanged = true;
                         previous[i] = current[i];
                     }
                 }
             }
-            br.setDirty();
+
+            // Do not dirty the shared storage every tick while the signal is unchanged.
+            if (storageChanged) {
+                br.setDirty();
+            }
         }
 
         if (haveChanges) {
@@ -888,8 +892,10 @@ public class TileEntityMachine extends TileEntityCM
             result[i] = (byte) c;
         }
 
-        storage.machineOutputtedSignal = result;
-        storage.setDirty();
+        if (!java.util.Arrays.equals(storage.machineOutputtedSignal, result)) {
+            storage.machineOutputtedSignal = result;
+            storage.setDirty();
+        }
 
         // LogHelper.info("Machine outputting to " + ForgeDirection.getOrientation(dir) + ": " + getByteString(result));
 
