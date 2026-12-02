@@ -15,31 +15,50 @@ import cpw.mods.fml.common.registry.VillagerRegistry;
 import cpw.mods.fml.common.registry.VillagerRegistry.IVillageTradeHandler;
 
 public class VillagerHandler implements IVillageTradeHandler {
-	private static final VillagerHandler	instance	= new VillagerHandler();
 
-	public static VillagerHandler instance() {
-		return instance;
-	}
+    private static final VillagerHandler instance = new VillagerHandler();
 
-	public void init() {
-		VillagerRegistry.instance().registerVillagerId(ConfigurationHandler.villagerId);
-		VillagerRegistry.instance().registerVillageTradeHandler(ConfigurationHandler.villagerId, this);
-	}
+    public static VillagerHandler instance() {
+        return instance;
+    }
 
-	@Override
-	public void manipulateTradesForVillager(EntityVillager villager, MerchantRecipeList recipeList, Random random) {
-		// Interface Item for 3-6 Emeralds
-		recipeList.addToListWithCheck(new MerchantRecipe(new ItemStack(Items.emerald, random.nextInt(3) + 3), null, new ItemStack(ModItems.interfaceitem)));
+    public void init() {
+        VillagerRegistry.instance()
+            .registerVillagerId(ConfigurationHandler.villagerId);
+        VillagerRegistry.instance()
+            .registerVillageTradeHandler(ConfigurationHandler.villagerId, this);
+    }
 
-		// Personal Shrinking Device for 5-20 Emeralds
-		recipeList.addToListWithCheck(new MerchantRecipe(new ItemStack(Items.emerald, random.nextInt(15) + 5), null, new ItemStack(ModItems.psd)));
+    @Override
+    public void manipulateTradesForVillager(EntityVillager villager, MerchantRecipeList recipeList, Random random) {
+        // Interface Item for 3-6 Emeralds
+        recipeList.addToListWithCheck(
+            new MerchantRecipe(
+                new ItemStack(Items.emerald, random.nextInt(3) + 3),
+                null,
+                new ItemStack(ModItems.interfaceitem)));
 
-		// Quantum Entangler for 5-20 Emeralds
-		recipeList.addToListWithCheck(new MerchantRecipe(new ItemStack(Items.emerald, random.nextInt(15) + 5), null, new ItemStack(ModItems.quantumentangler)));
+        // Personal Shrinking Device for 5-20 Emeralds
+        recipeList.addToListWithCheck(
+            new MerchantRecipe(
+                new ItemStack(Items.emerald, random.nextInt(15) + 5),
+                null,
+                new ItemStack(ModItems.psd)));
 
-		// World Resizing Cube for 15-35 Emeralds
-		recipeList.addToListWithCheck(new MerchantRecipe(new ItemStack(Items.emerald, random.nextInt(20) + 15), null, new ItemStack(ModBlocks.resizingcube)));
+        // Quantum Entangler for 5-20 Emeralds
+        recipeList.addToListWithCheck(
+            new MerchantRecipe(
+                new ItemStack(Items.emerald, random.nextInt(15) + 5),
+                null,
+                new ItemStack(ModItems.quantumentangler)));
 
-	}
+        // World Resizing Cube for 15-35 Emeralds
+        recipeList.addToListWithCheck(
+            new MerchantRecipe(
+                new ItemStack(Items.emerald, random.nextInt(20) + 15),
+                null,
+                new ItemStack(ModBlocks.resizingcube)));
+
+    }
 
 }

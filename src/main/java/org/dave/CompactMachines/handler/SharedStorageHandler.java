@@ -40,234 +40,234 @@ import com.google.common.collect.Lists;
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 
 public class SharedStorageHandler {
-	private static SharedStorageHandler					serverStorageHandler;
-	private static SharedStorageHandler					clientStorageHandler;
 
-	private Map<String, AbstractSharedStorage>			storageMap;
-	private Map<String, List<AbstractSharedStorage>>	storageList;
-	private Map<String, Class> classMap;
+    private static SharedStorageHandler serverStorageHandler;
+    private static SharedStorageHandler clientStorageHandler;
 
-	public final boolean								client;
+    private Map<String, AbstractSharedStorage> storageMap;
+    private Map<String, List<AbstractSharedStorage>> storageList;
+    private Map<String, Class> classMap;
 
-	private File										saveDir;
-	private File[]										saveFiles;
-	private int											saveTo;
+    public final boolean client;
 
-	private List<AbstractSharedStorage>					dirtyStorage;
-	private NBTTagCompound								saveTag;
+    private File saveDir;
+    private File[] saveFiles;
+    private int saveTo;
 
-	public static SharedStorageHandler instance(boolean client) {
-		return client ? clientStorageHandler : serverStorageHandler;
-	}
+    private List<AbstractSharedStorage> dirtyStorage;
+    private NBTTagCompound saveTag;
 
-	public SharedStorageHandler(boolean client) {
-		this.client = client;
+    public static SharedStorageHandler instance(boolean client) {
+        return client ? clientStorageHandler : serverStorageHandler;
+    }
 
-		storageMap = Collections.synchronizedMap(new HashMap<String, AbstractSharedStorage>());
-		storageList = Collections.synchronizedMap(new HashMap<String, List<AbstractSharedStorage>>());
-		dirtyStorage = Collections.synchronizedList(new LinkedList<AbstractSharedStorage>());
-		classMap = Collections.synchronizedMap(new HashMap<String, Class>());
+    public SharedStorageHandler(boolean client) {
+        this.client = client;
 
-		registerModInteraction("item", ItemSharedStorage.class);
-		registerModInteraction("liquid", FluidSharedStorage.class);
-		registerModInteraction("flux", FluxSharedStorage.class);
+        storageMap = Collections.synchronizedMap(new HashMap<String, AbstractSharedStorage>());
+        storageList = Collections.synchronizedMap(new HashMap<String, List<AbstractSharedStorage>>());
+        dirtyStorage = Collections.synchronizedList(new LinkedList<AbstractSharedStorage>());
+        classMap = Collections.synchronizedMap(new HashMap<String, Class>());
 
-		if(Reference.MEK_AVAILABLE) {
-			registerModInteraction("gas", GasSharedStorage.class);
-		}
+        registerModInteraction("item", ItemSharedStorage.class);
+        registerModInteraction("liquid", FluidSharedStorage.class);
+        registerModInteraction("flux", FluxSharedStorage.class);
 
-		if(Reference.AE_AVAILABLE) {
-			registerModInteraction("appeng", AESharedStorage.class);
-		}
+        if (Reference.MEK_AVAILABLE) {
+            registerModInteraction("gas", GasSharedStorage.class);
+        }
 
-		if(Reference.PR_AVAILABLE) {
-			registerModInteraction("bundledRedstone", BRSharedStorage.class);
-		}
+        if (Reference.AE_AVAILABLE) {
+            registerModInteraction("appeng", AESharedStorage.class);
+        }
 
-		if(Reference.OC_AVAILABLE) {
-			registerModInteraction("OpenComputers", OpenComputersSharedStorage.class);
-		}
+        if (Reference.PR_AVAILABLE) {
+            registerModInteraction("bundledRedstone", BRSharedStorage.class);
+        }
 
-		if(Reference.BOTANIA_AVAILABLE) {
-			registerModInteraction("botania", BotaniaSharedStorage.class);
-		}
+        if (Reference.OC_AVAILABLE) {
+            registerModInteraction("OpenComputers", OpenComputersSharedStorage.class);
+        }
 
-		if(Reference.THAUMCRAFT_AVAILABLE) {
-			registerModInteraction("thaumcraft", ThaumcraftSharedStorage.class);
-		}
+        if (Reference.BOTANIA_AVAILABLE) {
+            registerModInteraction("botania", BotaniaSharedStorage.class);
+        }
 
-		if(Reference.PNEUMATICCRAFT_AVAILABLE) {
-			registerModInteraction("PneumaticCraft", PneumaticCraftSharedStorage.class);
-		}
+        if (Reference.THAUMCRAFT_AVAILABLE) {
+            registerModInteraction("thaumcraft", ThaumcraftSharedStorage.class);
+        }
 
-		if (!client) {
-			load();
-		}
-	}
+        if (Reference.PNEUMATICCRAFT_AVAILABLE) {
+            registerModInteraction("PneumaticCraft", PneumaticCraftSharedStorage.class);
+        }
 
-	public void registerModInteraction(String key, Class integrationClass) {
-		if(storageList.containsKey(key)) {
-			LogHelper.error("Double registration of abstract storage: " + integrationClass);
-			return;
-		}
+        if (!client) {
+            load();
+        }
+    }
 
-		storageList.put(key, new ArrayList<AbstractSharedStorage>());
-		classMap.put(key, integrationClass);
-	}
+    public void registerModInteraction(String key, Class integrationClass) {
+        if (storageList.containsKey(key)) {
+            LogHelper.error("Double registration of abstract storage: " + integrationClass);
+            return;
+        }
 
-	public void requestSave(AbstractSharedStorage storage) {
-		dirtyStorage.add(storage);
-	}
+        storageList.put(key, new ArrayList<AbstractSharedStorage>());
+        classMap.put(key, integrationClass);
+    }
 
-	public static void reloadStorageHandler(boolean client) {
-		SharedStorageHandler newHandler = new SharedStorageHandler(client);
-		if (client) {
-			clientStorageHandler = newHandler;
-		} else {
-			serverStorageHandler = newHandler;
-		}
-	}
+    public void requestSave(AbstractSharedStorage storage) {
+        dirtyStorage.add(storage);
+    }
 
-	public void setHoppingMode(int coord, int side, String type, int hoppingMode) {
-		AbstractSharedStorage storage = getStorage(coord, side, type);
-		if(storage instanceof AbstractHoppingStorage) {
-			((AbstractHoppingStorage)storage).setHoppingMode(hoppingMode);
-			((AbstractHoppingStorage)storage).setDirty();
-		}
-	}
+    public static void reloadStorageHandler(boolean client) {
+        SharedStorageHandler newHandler = new SharedStorageHandler(client);
+        if (client) {
+            clientStorageHandler = newHandler;
+        } else {
+            serverStorageHandler = newHandler;
+        }
+    }
 
-	public void setHoppingModeForAll(int coord, int side, int hoppingMode) {
-		for(String key : storageList.keySet()) {
-			setHoppingMode(coord, side, key, hoppingMode);
-		}
-	}
+    public void setHoppingMode(int coord, int side, String type, int hoppingMode) {
+        AbstractSharedStorage storage = getStorage(coord, side, type);
+        if (storage instanceof AbstractHoppingStorage) {
+            ((AbstractHoppingStorage) storage).setHoppingMode(hoppingMode);
+            ((AbstractHoppingStorage) storage).setDirty();
+        }
+    }
 
-	public boolean storageExists(int coord, int side, int entangledInstance, String type) {
-		String key = coord + "|" + side + "|" + type;
+    public void setHoppingModeForAll(int coord, int side, int hoppingMode) {
+        for (String key : storageList.keySet()) {
+            setHoppingMode(coord, side, key, hoppingMode);
+        }
+    }
 
-		return storageMap.containsKey(key);
-	}
+    public boolean storageExists(int coord, int side, int entangledInstance, String type) {
+        String key = coord + "|" + side + "|" + type;
 
-	public List<AbstractSharedStorage> getAllStorages(int coord, int side) {
-		List<AbstractSharedStorage> result = Lists.newArrayList();
-		for(String key : storageList.keySet()) {
-			result.add(getStorage(coord, side, key));
-		}
+        return storageMap.containsKey(key);
+    }
 
-		return result;
-	}
+    public List<AbstractSharedStorage> getAllStorages(int coord, int side) {
+        List<AbstractSharedStorage> result = Lists.newArrayList();
+        for (String key : storageList.keySet()) {
+            result.add(getStorage(coord, side, key));
+        }
 
-	public AbstractSharedStorage getStorage(int coord, int side, String type) {
-		return getStorage(coord, side, 0, type);
-	}
+        return result;
+    }
 
-	public AbstractSharedStorage getStorage(int coord, int side, int entangledInstance, String type) {
-		String key = coord + "|" + side + "|" + type;
+    public AbstractSharedStorage getStorage(int coord, int side, String type) {
+        return getStorage(coord, side, 0, type);
+    }
 
-		AbstractSharedStorage storage = storageMap.get(key);
-		if (storage == null) {
-			Class<?> storageClass = classMap.get(type);
-			if(storageClass == null) {
-				return null;
-			}
+    public AbstractSharedStorage getStorage(int coord, int side, int entangledInstance, String type) {
+        String key = coord + "|" + side + "|" + type;
 
-			try {
-				Constructor constructor = storageClass.getConstructor(SharedStorageHandler.class, Integer.TYPE, Integer.TYPE);
-				storage = (AbstractSharedStorage) constructor.newInstance(this, coord, side);
-			} catch (Exception e) {
-				LogHelper.error("Could not create instance of class: " + storageClass);
-				e.printStackTrace();
-				return null;
-			}
+        AbstractSharedStorage storage = storageMap.get(key);
+        if (storage == null) {
+            Class<?> storageClass = classMap.get(type);
+            if (storageClass == null) {
+                return null;
+            }
 
-			if (!client && saveTag.hasKey(key) && storage instanceof AbstractBufferedStorage) {
-				((AbstractBufferedStorage)storage).loadFromTag(saveTag.getCompoundTag(key));
-			}
+            try {
+                Constructor constructor = storageClass
+                    .getConstructor(SharedStorageHandler.class, Integer.TYPE, Integer.TYPE);
+                storage = (AbstractSharedStorage) constructor.newInstance(this, coord, side);
+            } catch (Exception e) {
+                LogHelper.error("Could not create instance of class: " + storageClass);
+                e.printStackTrace();
+                return null;
+            }
 
-			storageMap.put(key, storage);
-			storageList.get(type).add(storage);
-		}
+            if (!client && saveTag.hasKey(key) && storage instanceof AbstractBufferedStorage) {
+                ((AbstractBufferedStorage) storage).loadFromTag(saveTag.getCompoundTag(key));
+            }
 
-		return storage;
-	}
+            storageMap.put(key, storage);
+            storageList.get(type)
+                .add(storage);
+        }
 
-	private void load() {
-		saveDir = new File(DimensionManager.getCurrentSaveRootDirectory(), Reference.MOD_ID);
-		try {
-			if (!saveDir.exists()) {
-				saveDir.mkdirs();
-			}
+        return storage;
+    }
 
-			saveFiles = new File[] {
-					new File(saveDir, "data1.dat"),
-					new File(saveDir, "data2.dat"),
-					new File(saveDir, "lock.dat")
-			};
+    private void load() {
+        saveDir = new File(DimensionManager.getCurrentSaveRootDirectory(), Reference.MOD_ID);
+        try {
+            if (!saveDir.exists()) {
+                saveDir.mkdirs();
+            }
 
-			if (saveFiles[2].exists() && saveFiles[2].length() > 0) {
-				FileInputStream fin = new FileInputStream(saveFiles[2]);
-				saveTo = fin.read() ^ 1;
-				fin.close();
+            saveFiles = new File[] { new File(saveDir, "data1.dat"), new File(saveDir, "data2.dat"),
+                new File(saveDir, "lock.dat") };
 
-				if (saveFiles[saveTo ^ 1].exists()) {
-					DataInputStream din = new DataInputStream(new FileInputStream(saveFiles[saveTo ^ 1]));
-					saveTag = CompressedStreamTools.readCompressed(din);
-					din.close();
-				} else {
-					saveTag = new NBTTagCompound();
-				}
-			} else {
-				saveTag = new NBTTagCompound();
-			}
-		} catch (Exception e) {
-			throw new RuntimeException(e);
-		}
-	}
+            if (saveFiles[2].exists() && saveFiles[2].length() > 0) {
+                FileInputStream fin = new FileInputStream(saveFiles[2]);
+                saveTo = fin.read() ^ 1;
+                fin.close();
 
-	private void save(boolean force) {
-		if (!dirtyStorage.isEmpty() || force) {
-			for (AbstractSharedStorage inv : dirtyStorage) {
+                if (saveFiles[saveTo ^ 1].exists()) {
+                    DataInputStream din = new DataInputStream(new FileInputStream(saveFiles[saveTo ^ 1]));
+                    saveTag = CompressedStreamTools.readCompressed(din);
+                    din.close();
+                } else {
+                    saveTag = new NBTTagCompound();
+                }
+            } else {
+                saveTag = new NBTTagCompound();
+            }
+        } catch (Exception e) {
+            throw new RuntimeException(e);
+        }
+    }
 
-				String key = inv.coord + "|" + inv.side + "|" + inv.type();
-				saveTag.setTag(key, ((AbstractBufferedStorage)inv).saveToTag());
-				((AbstractBufferedStorage)inv).setClean();
-			}
+    private void save(boolean force) {
+        if (!dirtyStorage.isEmpty() || force) {
+            for (AbstractSharedStorage inv : dirtyStorage) {
 
-			dirtyStorage.clear();
-			try {
-				File saveFile = saveFiles[saveTo];
-				if (!saveFile.exists()) {
-					saveFile.createNewFile();
-				}
+                String key = inv.coord + "|" + inv.side + "|" + inv.type();
+                saveTag.setTag(key, ((AbstractBufferedStorage) inv).saveToTag());
+                ((AbstractBufferedStorage) inv).setClean();
+            }
 
-				DataOutputStream dout = new DataOutputStream(new FileOutputStream(saveFile));
-				CompressedStreamTools.writeCompressed(saveTag, dout);
-				dout.close();
+            dirtyStorage.clear();
+            try {
+                File saveFile = saveFiles[saveTo];
+                if (!saveFile.exists()) {
+                    saveFile.createNewFile();
+                }
 
-				FileOutputStream fout = new FileOutputStream(saveFiles[2]);
-				fout.write(saveTo);
-				fout.close();
-				saveTo ^= 1;
-			} catch (Exception e) {
-				throw new RuntimeException(e);
-			}
-		}
-	}
+                DataOutputStream dout = new DataOutputStream(new FileOutputStream(saveFile));
+                CompressedStreamTools.writeCompressed(saveTag, dout);
+                dout.close();
 
-	public static class SharedStorageSaveHandler
-	{
-		@SubscribeEvent
-		public void onWorldLoad(Load event) {
-			if (event.world.isRemote) {
-				reloadStorageHandler(true);
-			}
-		}
+                FileOutputStream fout = new FileOutputStream(saveFiles[2]);
+                fout.write(saveTo);
+                fout.close();
+                saveTo ^= 1;
+            } catch (Exception e) {
+                throw new RuntimeException(e);
+            }
+        }
+    }
 
-		@SubscribeEvent
-		public void onWorldSave(Save event) {
-			if (!event.world.isRemote && instance(false) != null) {
-				instance(false).save(false);
-			}
-		}
-	}
+    public static class SharedStorageSaveHandler {
+
+        @SubscribeEvent
+        public void onWorldLoad(Load event) {
+            if (event.world.isRemote) {
+                reloadStorageHandler(true);
+            }
+        }
+
+        @SubscribeEvent
+        public void onWorldSave(Save event) {
+            if (!event.world.isRemote && instance(false) != null) {
+                instance(false).save(false);
+            }
+        }
+    }
 }

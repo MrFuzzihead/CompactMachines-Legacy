@@ -1,105 +1,90 @@
-Compact Machines [![Build Status](https://travis-ci.org/thraaawn/CompactMachines.svg?branch=master)](https://travis-ci.org/thraaawn/CompactMachines)
-================
+# Compact Machines
 
-Adds one simple game mechanic: Small rooms inside of blocks.
-It basically gives you the ability to build your contraptions inside of a single block.
+[![](https://img.shields.io/badge/Minecraft-1.7.10-62a34a)](https://minecraft.wiki/w/Java_Edition_1.7.10)
+[![](https://img.shields.io/badge/Forge-10.13.4.1614-1e2b4f)](https://files.minecraftforge.net/net/minecraftforge/forge/index_1.7.10.html)
+[![](https://img.shields.io/badge/License-GPL--3.0-2ea44f)](COPYING)
 
-Each side of a Compact Machine has a small buffer for items, fluids and Redstone Flux
-allowing the room to interact with the outside. Applied Energistics channels, Project
-Red bundled cables and OpenComputers cables are supported as well. The room has the
-corresponding counter parts on its walls.
+Adds one simple game mechanic: small rooms inside of blocks. It gives you the ability to build your contraptions
+inside of a single block — each side of a Compact Machine has a small buffer for items, fluids and Redstone Flux,
+allowing the room to interact with the outside.
 
+Originally written by thraaawn; this fork keeps it building and running on the GTNH Gradle ecosystem for Minecraft
+1.7.10, with the optional mod integrations kept up to date against their GTNH continuations.
 
-Your first room
-===============
+## What it adds
 
-* Craft yourself a compact machine
-* Right click it with a "Personal Shrinking Device"
-* Use the interfaces in the walls to access the buffers
-* Right click again to leave the block.
+| Kind | Content |
+|---|---|
+| Machines | Compact Machine in six sizes (wood 3×3×3, iron 5×5×5, gold 7×7×7, obsidian 9×9×9, diamond 11×11×11, nether star 13×13×13) |
+| Tools | Personal Shrinking Device (enter/leave a room), Quantum Entangler (link two machines to the same room) |
+| Crafting only | World Resizing Interface, World Resizing Cube, Atom Shrinking Module, Atom Enlarging Module |
 
+Wall interfaces share the room's buffers with the outside world. Applied Energistics channels, Project Red bundled
+cables and OpenComputers cables are supported, so the room has the corresponding counterpart on its walls.
 
-State of the mod
-================
+## Your first room
 
-Current testing shows the mod is quite stable - at least no major bug reports in the last
-weeks. It still might screw your worlds, though it is unlikely. I might also add
-some world breaking stuff later on, but you will be warned if that should happen. Also
-unlikely though.
-This mod is still in beta and I expect a few bugs here and there, feedback is
-much appreciated on the GitHub issue tracker. As are pull requests obviously :)
+1. Craft yourself a Compact Machine.
+2. Right click it with a Personal Shrinking Device.
+3. Use the interfaces in the walls to access the buffers.
+4. Right click again to leave the block.
 
+Don't lose your Personal Shrinking Device while you are inside a machine, or you might get trapped.
 
-Blocks and Items
-================
+## Requirements
 
-Compact Machines, 6 sizes
---------------------------
-Surround a World Resizing Cube with one of the following materials:
+| Dependency | Version |
+|---|---|
+| Minecraft | 1.7.10 |
+| Minecraft Forge | 10.13.4.1614 |
 
-* Wood gives you a 3x3x3 room
-* Iron, 5x5x5
-* Gold, 7x7x7
-* Obsidian, 9x9x9
-* Diamond, 11x11x11
-* Nether Star, 13x13x13
+All integrations are optional and are compiled against, not bundled:
 
-![](/readme-images/compact_machine.png)
+| Integration | Covers |
+|---|---|
+| [Applied Energistics 2](https://github.com/GTNewHorizons/Applied-Energistics-2-Unofficial) | ME network channels |
+| [OpenComputers](https://github.com/GTNewHorizons/OpenComputers) | OC cables and component access |
+| [Project Red](https://github.com/GTNewHorizons/ProjectRed) | bundled redstone |
+| [Botania](https://github.com/GTNewHorizons/Botania), Thaumcraft | mana and essentia buffers |
+| [Mekanism](https://github.com/GTNewHorizons/Mekanism), PneumaticCraft, CoFH Core | gas and RF buffers |
+| [LookingGlass](https://www.curseforge.com/minecraft/mc-mods/lookingglass) | live room preview in the Personal Shrinking Device |
+| [Waila](https://github.com/GTNewHorizons/waila), IGW-Mod | tooltip and in-game wiki support |
 
+## Building
 
-Personal Shrinking Device
--------------------------
-Required to enter/leave a block. Don't lose yours while you are working inside of a
-machine or you might get trapped.
+Everything is handled by the `com.gtnewhorizons.gtnhconvention` plugin:
 
-![](/readme-images/personal_shrinking_device.png)
+```sh
+./gradlew build              # compile, tests and format check
+./gradlew spotlessApply      # apply the GTNH formatting rules
+./gradlew runClient          # dev client
+./gradlew runServer          # dev server
+./gradlew updateBuildScript  # pull the latest GTNH build script
+./gradlew updateDependencies # bump GTNH maven dependencies
+```
 
+### Configuration
 
-Quantum Entangler
--------------------------
-Use it to link two machines to the same room. They share the same content and buffers.
-Both machines must be upgraded with a netherstar and must be of the same size. You
-cannot entangle two used machines, i.e. the target machine must never have been
-entered before.
+`config/CompactMachines.cfg`, generated on first launch. Every integration has an `enableIntegration*` flag, and
+the notable options are `dimensionId` for the room dimension, `maxDroppedStacks`, `chunkLoadingMode`, `cubeDistance`,
+the per-buffer `capacity*`/`cooldown*` values, `allowEntanglement`, `keepPlayersInsideOfRooms`,
+`allowEnterWithoutPSD`, `allowRespawning`, `adaptBiomes`/`defaultBiome` and the `psdDisplayColor`/
+`psdResolution*` preview settings.
 
-![](/readme-images/quantum_entangler.png)
+## License
 
+The core mod is licensed under the GNU General Public License v3 — see [COPYING](COPYING). The
+[Lesser GPL v3](COPYING.LESSER) text is included for the parts of the codebase that carry LGPL terms.
 
-Stuff only required for crafting
---------------------------------
-You only need these to craft the two things above.
+## Credit
 
-* World Resizing Interface
+Compact Machines was created by thraaawn. This fork is maintained by MrFuzzihead for the GTNH pack and was only
+possible thanks to the following open source mods, which provided code or at least ideas:
 
-![](/readme-images/world_resizing_interface.png)
+- [EnderStorage](https://github.com/Chicken-Bones/EnderStorage) (inventory + fluid handling across dimensions)
+- [CodeChickenCore/Lib](https://github.com/Chicken-Bones) (inventory, fluid utils, chunkloading)
+- [MineFactory Reloaded](https://github.com/skyboy/MineFactoryReloaded) (drawing tanks + energy on GUIs)
+- [Random Things](https://github.com/lumien231/Random-Things) (dimension handling)
+- [Equivalent Exchange 3](https://github.com/pahimar/Equivalent-Exchange-3) + LetsModReboot (getting started)
 
-* World Resizing Cube
-
-![](/readme-images/world_resizing_cube.png)
-
-* Atom Shrinking Module
-
-![](/readme-images/atom_shrinking_module.png)
-
-* Atom Enlarging Module
-
-![](/readme-images/atom_enlarging_module.png)
-
-
-
-Credits
-=======
-
-This mod would not have been possible without the following open source mods:
-
-* [Enderstorage](https://github.com/Chicken-Bones/EnderStorage) (helped with inventory + fluid handling across dimensions)
-* [CodeChickenCore/Lib](https://github.com/Chicken-Bones?tab=repositories) (helped with Inventory, Fluid utils, Chunkloading)
-* [Minefactory Reloaded](https://github.com/skyboy/MineFactoryReloaded/) (helped with drawing tanks+energy on GUIs)
-* [Random Things](https://github.com/lumien231/Random-Things/) (helped with dimension handling)
-* [EquivalentExchange](https://github.com/pahimar/Equivalent-Exchange-3/) + LetsModReboot (how to get started)
-
-All of these mods provided code for certain features or at least ideas on how to tackle
-some implementations. Again, this mod would not have been possible without the fantastic
-work of their authors. Thank you guys a lot.
-I would also like to thank everyone who contributed directly in some way, e.g. the translators
-and others who helper promote the mod.
+Thanks also to everyone who contributed directly — translators and everyone who helped promote the mod.

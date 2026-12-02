@@ -17,130 +17,135 @@ import pneumaticCraft.api.tileentity.ISidedPneumaticMachine;
 
 @SuppressWarnings("deprecation")
 public class PneumaticCraftSharedStorage extends AbstractBufferedStorage {
-	public int			coord;
-	public int			side;
-	
-	private IAirHandler interfaceAirHandler;
-	private boolean 	interfaceValid = false;
 
-	private Map<Integer, IAirHandler> connectedHandlers = new HashMap<Integer, IAirHandler>();
+    public int coord;
+    public int side;
 
-	public PneumaticCraftSharedStorage(SharedStorageHandler storageHandler,	int coord, int side) {
-		super(storageHandler, coord, side);
+    private IAirHandler interfaceAirHandler;
+    private boolean interfaceValid = false;
 
-		this.side = side;
-		this.coord = coord;
+    private Map<Integer, IAirHandler> connectedHandlers = new HashMap<Integer, IAirHandler>();
 
-		interfaceAirHandler = AirHandlerSupplier.getAirHandler(30, 50, 1000);
-	}
+    public PneumaticCraftSharedStorage(SharedStorageHandler storageHandler, int coord, int side) {
+        super(storageHandler, coord, side);
 
-	@Override
-	public String type() {
-		return "PneumaticCraft";
-	}
+        this.side = side;
+        this.coord = coord;
 
-	@Override
-	public NBTTagCompound saveToTag() {
-		NBTTagCompound tag = new NBTTagCompound();
-		interfaceAirHandler.writeToNBTI(tag);
-		return tag;
-	}
+        interfaceAirHandler = AirHandlerSupplier.getAirHandler(30, 50, 1000);
+    }
 
-	@Override
-	public void loadFromTag(NBTTagCompound tag) {
-		if (tag.hasNoTags()) {
-			return;
-		}
-		interfaceAirHandler.readFromNBTI(tag);
-	}
+    @Override
+    public String type() {
+        return "PneumaticCraft";
+    }
 
-	public void validateInterfaceAirHandler(TileEntity tile) {
-		if (tile == null || tile.getWorldObj() == null) {
-			return;
-		}
-		interfaceAirHandler.validateI(tile);
-		interfaceValid = true;
-		connectAll();
-		setDirty();
-	}
+    @Override
+    public NBTTagCompound saveToTag() {
+        NBTTagCompound tag = new NBTTagCompound();
+        interfaceAirHandler.writeToNBTI(tag);
+        return tag;
+    }
 
-	public void invalidateInterfaceAirHandler() {
-		disconnectAll();
-		interfaceValid = false;
-	}
+    @Override
+    public void loadFromTag(NBTTagCompound tag) {
+        if (tag.hasNoTags()) {
+            return;
+        }
+        interfaceAirHandler.readFromNBTI(tag);
+    }
 
-	public IAirHandler getInterfaceAirHandler() {
-		if (!isInterfaceValid()) {
-			return null;
-		}
-		setDirty();
-		return interfaceAirHandler;
-	}
+    public void validateInterfaceAirHandler(TileEntity tile) {
+        if (tile == null || tile.getWorldObj() == null) {
+            return;
+        }
+        interfaceAirHandler.validateI(tile);
+        interfaceValid = true;
+        connectAll();
+        setDirty();
+    }
 
-	public boolean isInterfaceValid() {
-		return interfaceValid;
-	}
+    public void invalidateInterfaceAirHandler() {
+        disconnectAll();
+        interfaceValid = false;
+    }
 
-	public Object createDummyAirHandler(TileEntity tile) {
-		if (tile == null || tile.getWorldObj() == null) {
-			return null;
-		}
-		IAirHandler dummyAirHandler = AirHandlerSupplier.getAirHandler(30, 50, 1);
-		dummyAirHandler.validateI(tile);
-		return dummyAirHandler;
-	}
+    public IAirHandler getInterfaceAirHandler() {
+        if (!isInterfaceValid()) {
+            return null;
+        }
+        setDirty();
+        return interfaceAirHandler;
+    }
 
-	public void connectAirHandler(int entangledInstance, TileEntity tile) {
-		if (tile == null || tile.getWorldObj() == null) {
-			return;
-		}
-		IAirHandler existHandler = connectedHandlers.get(entangledInstance);
-		IAirHandler newHandler = getHandlerFromTile(tile);
-		if (existHandler != newHandler) {
-			removeAirHandler(entangledInstance);
-			if (newHandler != null) {
-				connectedHandlers.put(entangledInstance, newHandler);
-				if (isInterfaceValid()) {
-					interfaceAirHandler.createConnection(newHandler);
-				}
-			}
-		}
-	}
+    public boolean isInterfaceValid() {
+        return interfaceValid;
+    }
 
-	public void removeAirHandler(int entangledInstance) {
-		if (connectedHandlers.containsKey(entangledInstance)) {
-			if (isInterfaceValid()) {
-				interfaceAirHandler.removeConnection(connectedHandlers.get(entangledInstance));
-			}
-			connectedHandlers.remove(entangledInstance);
-		}
-	}
+    public Object createDummyAirHandler(TileEntity tile) {
+        if (tile == null || tile.getWorldObj() == null) {
+            return null;
+        }
+        IAirHandler dummyAirHandler = AirHandlerSupplier.getAirHandler(30, 50, 1);
+        dummyAirHandler.validateI(tile);
+        return dummyAirHandler;
+    }
 
-	private IAirHandler getHandlerFromTile(TileEntity tile) {
-		IAirHandler handler = null;
-        if(tile instanceof IPneumaticMachine && ((IPneumaticMachine)tile).isConnectedTo(ForgeDirection.getOrientation(side).getOpposite())) {
-        	handler = ((IPneumaticMachine)tile).getAirHandler();
-        } else if(tile instanceof ISidedPneumaticMachine) {
-            handler = ((ISidedPneumaticMachine)tile).getAirHandler(ForgeDirection.getOrientation(side).getOpposite());
+    public void connectAirHandler(int entangledInstance, TileEntity tile) {
+        if (tile == null || tile.getWorldObj() == null) {
+            return;
+        }
+        IAirHandler existHandler = connectedHandlers.get(entangledInstance);
+        IAirHandler newHandler = getHandlerFromTile(tile);
+        if (existHandler != newHandler) {
+            removeAirHandler(entangledInstance);
+            if (newHandler != null) {
+                connectedHandlers.put(entangledInstance, newHandler);
+                if (isInterfaceValid()) {
+                    interfaceAirHandler.createConnection(newHandler);
+                }
+            }
+        }
+    }
+
+    public void removeAirHandler(int entangledInstance) {
+        if (connectedHandlers.containsKey(entangledInstance)) {
+            if (isInterfaceValid()) {
+                interfaceAirHandler.removeConnection(connectedHandlers.get(entangledInstance));
+            }
+            connectedHandlers.remove(entangledInstance);
+        }
+    }
+
+    private IAirHandler getHandlerFromTile(TileEntity tile) {
+        IAirHandler handler = null;
+        if (tile instanceof IPneumaticMachine && ((IPneumaticMachine) tile).isConnectedTo(
+            ForgeDirection.getOrientation(side)
+                .getOpposite())) {
+            handler = ((IPneumaticMachine) tile).getAirHandler();
+        } else if (tile instanceof ISidedPneumaticMachine) {
+            handler = ((ISidedPneumaticMachine) tile).getAirHandler(
+                ForgeDirection.getOrientation(side)
+                    .getOpposite());
         }
 
-		return handler;
-	}
+        return handler;
+    }
 
-	private void connectAll() {
-		if (isInterfaceValid()) {
-			for (IAirHandler handler : connectedHandlers.values()) {
-				interfaceAirHandler.createConnection(handler);
-			}
-		}
-	}
+    private void connectAll() {
+        if (isInterfaceValid()) {
+            for (IAirHandler handler : connectedHandlers.values()) {
+                interfaceAirHandler.createConnection(handler);
+            }
+        }
+    }
 
-	private void disconnectAll() {
-		if (isInterfaceValid()) {
-			for (IAirHandler handler : connectedHandlers.values()) {
-				interfaceAirHandler.removeConnection(handler);
-			}
-		}
-		connectedHandlers.clear();
-	}
+    private void disconnectAll() {
+        if (isInterfaceValid()) {
+            for (IAirHandler handler : connectedHandlers.values()) {
+                interfaceAirHandler.removeConnection(handler);
+            }
+        }
+        connectedHandlers.clear();
+    }
 }
