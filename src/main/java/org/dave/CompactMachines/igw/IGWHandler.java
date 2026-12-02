@@ -1,7 +1,5 @@
 package org.dave.CompactMachines.igw;
 
-import igwmod.api.CraftingRetrievalEvent;
-import igwmod.api.WikiRegistry;
 import net.minecraftforge.common.MinecraftForge;
 
 import org.dave.CompactMachines.init.ModBlocks;
@@ -11,39 +9,42 @@ import org.dave.CompactMachines.reference.Reference;
 import org.dave.CompactMachines.utility.LogHelper;
 
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
+import igwmod.api.CraftingRetrievalEvent;
+import igwmod.api.WikiRegistry;
 
 public class IGWHandler {
-	public static void init() {
-		WikiRegistry.registerBlockAndItemPageEntry(ModBlocks.machine, "compactmachines/block.machine");
-		WikiRegistry.registerBlockAndItemPageEntry(ModBlocks.interfaceblock, "compactmachines/block.interface");
-		WikiRegistry.registerBlockAndItemPageEntry(ModItems.psd, "compactmachines/item.psd");
-		WikiRegistry.registerBlockAndItemPageEntry(ModItems.quantumentangler, "compactmachines/item.quantumentangler");
 
-		WikiRegistry.registerBlockAndItemPageEntry(ModItems.enlarger, "compactmachines/item.atom");
-		WikiRegistry.registerBlockAndItemPageEntry(ModItems.shrinker, "compactmachines/item.atom");
-		WikiRegistry.registerBlockAndItemPageEntry(ModItems.interfaceitem, "compactmachines/item.interfaceItem");
+    public static void init() {
+        WikiRegistry.registerBlockAndItemPageEntry(ModBlocks.machine, "compactmachines/block.machine");
+        WikiRegistry.registerBlockAndItemPageEntry(ModBlocks.interfaceblock, "compactmachines/block.interface");
+        WikiRegistry.registerBlockAndItemPageEntry(ModItems.psd, "compactmachines/item.psd");
+        WikiRegistry.registerBlockAndItemPageEntry(ModItems.quantumentangler, "compactmachines/item.quantumentangler");
 
-		WikiRegistry.registerBlockAndItemPageEntry(ModBlocks.innerwall, "compactmachines/basics");
-		WikiRegistry.registerBlockAndItemPageEntry(ModBlocks.resizingcube, "compactmachines/block.resizingcube");
+        WikiRegistry.registerBlockAndItemPageEntry(ModItems.enlarger, "compactmachines/item.atom");
+        WikiRegistry.registerBlockAndItemPageEntry(ModItems.shrinker, "compactmachines/item.atom");
+        WikiRegistry.registerBlockAndItemPageEntry(ModItems.interfaceitem, "compactmachines/item.interfaceItem");
 
-		WikiRegistry.registerWikiTab(new IGWTab());
+        WikiRegistry.registerBlockAndItemPageEntry(ModBlocks.innerwall, "compactmachines/basics");
+        WikiRegistry.registerBlockAndItemPageEntry(ModBlocks.resizingcube, "compactmachines/block.resizingcube");
 
-		MinecraftForge.EVENT_BUS.register(new IGWHandler());
+        WikiRegistry.registerWikiTab(new IGWTab());
 
-		LogHelper.info("Hi IGWMod! Pleasure doing business with you.");
-	}
+        MinecraftForge.EVENT_BUS.register(new IGWHandler());
 
-	@SubscribeEvent
-	public void onIGWRecipe(CraftingRetrievalEvent event) {
-		if (event.key.startsWith(Reference.MOD_ID.toLowerCase() + ":machine_")) {
-			int meta = -1;
-			try {
-				meta = Integer.parseInt(event.key.substring((Reference.MOD_ID.toLowerCase() + ":machine_").length()));
-			} catch (Exception e) {}
+        LogHelper.info("Hi IGWMod! Pleasure doing business with you.");
+    }
 
-			if (meta > -1 && meta < 6) {
-				event.recipe = Recipes.getMachineRecipe(meta);
-			}
-		}
-	}
+    @SubscribeEvent
+    public void onIGWRecipe(CraftingRetrievalEvent event) {
+        if (event.key.startsWith(Reference.MOD_ID.toLowerCase() + ":machine_")) {
+            int meta = -1;
+            try {
+                meta = Integer.parseInt(event.key.substring((Reference.MOD_ID.toLowerCase() + ":machine_").length()));
+            } catch (Exception e) {}
+
+            if (meta > -1 && meta < 6) {
+                event.recipe = Recipes.getMachineRecipe(meta);
+            }
+        }
+    }
 }

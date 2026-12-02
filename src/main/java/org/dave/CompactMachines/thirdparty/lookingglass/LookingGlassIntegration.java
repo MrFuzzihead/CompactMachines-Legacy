@@ -14,26 +14,26 @@ import com.xcompwiz.lookingglass.api.APIVersionUndefined;
 
 public class LookingGlassIntegration {
 
-	public static void register(APIInstanceProvider provider) {
-		LogHelper.info("LookingGlass API Provider Received");
+    public static void register(APIInstanceProvider provider) {
+        LogHelper.info("LookingGlass API Provider Received");
 
-		boolean registeredRenderer = false;
-		try {
-			Object apiinst = provider.getAPIInstance("view-1");
-			if(CompactMachines.proxy.isClient()) {
-				MinecraftForgeClient.registerItemRenderer(ModItems.psd, new RenderPersonalShrinkingDeviceLG(apiinst));
-				registeredRenderer = true;
-			}
-		} catch (APIUndefined e) {
-			LogHelper.warn("view-1 api is undefined. Skipping LookingGlasss integration.");
-		} catch (APIVersionUndefined e) {
-			LogHelper.warn("view-1 api version is undefined. Skipping LookingGlasss integration.");
-		} catch (APIVersionRemoved e) {
-			LogHelper.warn("view-1 api version got removed. Skipping LookingGlasss integration.");
-		}
+        boolean registeredRenderer = false;
+        try {
+            Object apiinst = provider.getAPIInstance("view-1");
+            if (CompactMachines.proxy.isClient()) {
+                MinecraftForgeClient.registerItemRenderer(ModItems.psd, new RenderPersonalShrinkingDeviceLG(apiinst));
+                registeredRenderer = true;
+            }
+        } catch (APIUndefined e) {
+            LogHelper.warn("view-1 api is undefined. Skipping LookingGlasss integration.");
+        } catch (APIVersionUndefined e) {
+            LogHelper.warn("view-1 api version is undefined. Skipping LookingGlasss integration.");
+        } catch (APIVersionRemoved e) {
+            LogHelper.warn("view-1 api version got removed. Skipping LookingGlasss integration.");
+        }
 
-		if(!registeredRenderer) {
-			CompactMachines.proxy.registerRenderers();
-		}
-	}
+        if (!registeredRenderer) {
+            CompactMachines.proxy.registerRenderers();
+        }
+    }
 }

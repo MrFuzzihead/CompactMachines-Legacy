@@ -11,12 +11,12 @@ import cpw.mods.fml.relauncher.Side;
 
 public class CMTickHandler {
 
-	@SubscribeEvent
-	public void tick(TickEvent event) {
-		if (event.side == Side.SERVER && event.phase == Phase.START && event.type == Type.SERVER) {
-			if (CompactMachines.instance.machineHandler != null) {
-				TeleportTools.checkPlayerPositions();
-			}
-		}
-	}
+    @SubscribeEvent
+    public void tick(TickEvent event) {
+        if (event.side == Side.SERVER && event.phase == Phase.START && event.type == Type.SERVER) {
+            if (CompactMachines.instance.machineHandler != null) {
+                TeleportTools.checkPlayerPositions();
+            }
+        }
+    }
 }

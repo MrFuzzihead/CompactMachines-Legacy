@@ -16,29 +16,26 @@ import org.dave.CompactMachines.reference.Reference;
 import cpw.mods.fml.common.registry.GameRegistry;
 
 @GameRegistry.ObjectHolder(Reference.MOD_ID)
-public class ModBlocks
-{
-	public static final BlockCM	machine				= new BlockMachine();
-	public static final BlockCM	interfaceblock		= new BlockInterface();
-	public static final BlockCM	interfaceblockdecor	= new BlockInterfaceDecorative();
-	public static final BlockCM	interfaceblockcreative	= new BlockInterfaceCreative();
-	public static final BlockCM	innerwall			= new BlockInnerWall();
-	public static final BlockCM	innerwalldecor		= new BlockInnerWallDecorative();
-	public static final BlockCM	innerwallcreative	= new BlockInnerWallCreative();
-	public static final BlockCM	resizingcube		= new BlockResizingCube();
+public class ModBlocks {
 
+    public static final BlockCM machine = new BlockMachine();
+    public static final BlockCM interfaceblock = new BlockInterface();
+    public static final BlockCM interfaceblockdecor = new BlockInterfaceDecorative();
+    public static final BlockCM interfaceblockcreative = new BlockInterfaceCreative();
+    public static final BlockCM innerwall = new BlockInnerWall();
+    public static final BlockCM innerwalldecor = new BlockInnerWallDecorative();
+    public static final BlockCM innerwallcreative = new BlockInnerWallCreative();
+    public static final BlockCM resizingcube = new BlockResizingCube();
 
+    public static void init() {
+        GameRegistry.registerBlock(machine, ItemBlockMachine.class, Names.Blocks.MACHINE);
+        GameRegistry.registerBlock(interfaceblock, Names.Blocks.INTERFACE);
+        GameRegistry.registerBlock(innerwall, Names.Blocks.INNERWALL);
+        GameRegistry.registerBlock(innerwalldecor, Names.Blocks.INNERWALL_DECORATIVE);
+        GameRegistry.registerBlock(resizingcube, Names.Blocks.RESIZINGCUBE);
 
-	public static void init()
-	{
-		GameRegistry.registerBlock(machine, ItemBlockMachine.class, Names.Blocks.MACHINE);
-		GameRegistry.registerBlock(interfaceblock, Names.Blocks.INTERFACE);
-		GameRegistry.registerBlock(innerwall, Names.Blocks.INNERWALL);
-		GameRegistry.registerBlock(innerwalldecor, Names.Blocks.INNERWALL_DECORATIVE);
-		GameRegistry.registerBlock(resizingcube, Names.Blocks.RESIZINGCUBE);
-
-		GameRegistry.registerBlock(interfaceblockdecor, Names.Blocks.INTERFACE_DECORATIVE);
-		GameRegistry.registerBlock(interfaceblockcreative, Names.Blocks.INTERFACE_CREATIVE);
-		GameRegistry.registerBlock(innerwallcreative, Names.Blocks.INNERWALL_CREATIVE);
-	}
+        GameRegistry.registerBlock(interfaceblockdecor, Names.Blocks.INTERFACE_DECORATIVE);
+        GameRegistry.registerBlock(interfaceblockcreative, Names.Blocks.INTERFACE_CREATIVE);
+        GameRegistry.registerBlock(innerwallcreative, Names.Blocks.INNERWALL_CREATIVE);
+    }
 }

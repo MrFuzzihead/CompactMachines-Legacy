@@ -14,21 +14,31 @@ import cpw.mods.fml.client.config.GuiConfig;
 import cpw.mods.fml.client.config.IConfigElement;
 
 public class CMConfigGUI extends GuiConfig {
-	public CMConfigGUI(GuiScreen parent) {
-		super(parent, getConfigElements(), Reference.MOD_ID, false, false, GuiConfig.getAbridgedConfigPath(ConfigurationHandler.configuration.toString()));
-	}
 
-	private static List<IConfigElement> getConfigElements() {
-		List<IConfigElement> list = new ArrayList<IConfigElement>();
+    public CMConfigGUI(GuiScreen parent) {
+        super(
+            parent,
+            getConfigElements(),
+            Reference.MOD_ID,
+            false,
+            false,
+            GuiConfig.getAbridgedConfigPath(ConfigurationHandler.configuration.toString()));
+    }
 
-		list.add(categoryElement("compactmachines", "General", ""));
-		list.add(categoryElement("integration", "Integration", ""));
-		list.add(categoryElement("rendering", "Rendering", ""));
+    private static List<IConfigElement> getConfigElements() {
+        List<IConfigElement> list = new ArrayList<IConfigElement>();
 
-		return list;
-	}
+        list.add(categoryElement("compactmachines", "General", ""));
+        list.add(categoryElement("integration", "Integration", ""));
+        list.add(categoryElement("rendering", "Rendering", ""));
 
-	private static IConfigElement categoryElement(String category, String name, String tooltip_key) {
-        return new DummyConfigElement.DummyCategoryElement(name, tooltip_key, new ConfigElement(ConfigurationHandler.configuration.getCategory(category)).getChildElements());
+        return list;
+    }
+
+    private static IConfigElement categoryElement(String category, String name, String tooltip_key) {
+        return new DummyConfigElement.DummyCategoryElement(
+            name,
+            tooltip_key,
+            new ConfigElement(ConfigurationHandler.configuration.getCategory(category)).getChildElements());
     }
 }
