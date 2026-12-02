@@ -5,7 +5,7 @@
 [![](https://img.shields.io/badge/License-GPL--3.0-2ea44f)](COPYING)
 
 Adds one simple game mechanic: small rooms inside of blocks. It gives you the ability to build your contraptions
-inside of a single block — each side of a Compact Machine has a small buffer for items, fluids and Redstone Flux,
+inside a single block — each side of a Compact Machine has a small buffer for items, fluids and Redstone Flux,
 allowing the room to interact with the outside.
 
 Originally written by thraaawn; this fork keeps it building and running on the GTNH Gradle ecosystem for Minecraft
@@ -13,11 +13,11 @@ Originally written by thraaawn; this fork keeps it building and running on the G
 
 ## What it adds
 
-| Kind | Content |
-|---|---|
-| Machines | Compact Machine in six sizes (wood 3×3×3, iron 5×5×5, gold 7×7×7, obsidian 9×9×9, diamond 11×11×11, nether star 13×13×13) |
-| Tools | Personal Shrinking Device (enter/leave a room), Quantum Entangler (link two machines to the same room) |
-| Crafting only | World Resizing Interface, World Resizing Cube, Atom Shrinking Module, Atom Enlarging Module |
+| Kind          | Content                                                                                                                   |
+|---------------|---------------------------------------------------------------------------------------------------------------------------|
+| Machines      | Compact Machine in six sizes (wood 3×3×3, iron 5×5×5, gold 7×7×7, obsidian 9×9×9, diamond 11×11×11, nether star 13×13×13) |
+| Tools         | Personal Shrinking Device (enter/leave a room), Quantum Entangler (link two machines to the same room)                    |
+| Crafting only | World Resizing Interface, World Resizing Cube, Atom Shrinking Module, Atom Enlarging Module                               |
 
 Wall interfaces share the room's buffers with the outside world. Applied Energistics channels, Project Red bundled
 cables and OpenComputers cables are supported, so the room has the corresponding counterpart on its walls.
@@ -33,22 +33,22 @@ Don't lose your Personal Shrinking Device while you are inside a machine, or you
 
 ## Requirements
 
-| Dependency | Version |
-|---|---|
-| Minecraft | 1.7.10 |
+| Dependency      | Version      |
+|-----------------|--------------|
+| Minecraft       | 1.7.10       |
 | Minecraft Forge | 10.13.4.1614 |
 
 All integrations are optional and are compiled against, not bundled:
 
-| Integration | Covers |
-|---|---|
-| [Applied Energistics 2](https://github.com/GTNewHorizons/Applied-Energistics-2-Unofficial) | ME network channels |
-| [OpenComputers](https://github.com/GTNewHorizons/OpenComputers) | OC cables and component access |
-| [Project Red](https://github.com/GTNewHorizons/ProjectRed) | bundled redstone |
-| [Botania](https://github.com/GTNewHorizons/Botania), Thaumcraft | mana and essentia buffers |
-| [Mekanism](https://github.com/GTNewHorizons/Mekanism), PneumaticCraft, CoFH Core | gas and RF buffers |
-| [LookingGlass](https://www.curseforge.com/minecraft/mc-mods/lookingglass) | live room preview in the Personal Shrinking Device |
-| [Waila](https://github.com/GTNewHorizons/waila), IGW-Mod | tooltip and in-game wiki support |
+| Integration                                                                                | Covers                                             |
+|--------------------------------------------------------------------------------------------|----------------------------------------------------|
+| [Applied Energistics 2](https://github.com/GTNewHorizons/Applied-Energistics-2-Unofficial) | ME network channels                                |
+| [OpenComputers](https://github.com/GTNewHorizons/OpenComputers)                            | OC cables and component access                     |
+| [Project Red](https://github.com/GTNewHorizons/ProjectRed)                                 | bundled redstone                                   |
+| [Botania](https://github.com/GTNewHorizons/Botania), Thaumcraft                            | mana and essentia buffers                          |
+| [Mekanism](https://github.com/GTNewHorizons/Mekanism), PneumaticCraft, CoFH Core           | gas and RF buffers                                 |
+| [LookingGlass](https://www.curseforge.com/minecraft/mc-mods/lookingglass)                  | live room preview in the Personal Shrinking Device |
+| [Waila](https://github.com/GTNewHorizons/waila), IGW-Mod                                   | tooltip and in-game wiki support                   |
 
 ## Building
 
