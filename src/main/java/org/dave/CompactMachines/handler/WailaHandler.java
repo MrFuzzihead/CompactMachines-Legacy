@@ -125,7 +125,9 @@ public class WailaHandler implements IWailaDataProvider {
     @Override
     public NBTTagCompound getNBTData(EntityPlayerMP player, TileEntity te, NBTTagCompound tag, World world, int x,
         int y, int z) {
-        return null;
+        // Waila expects a compound it can merge into its synchronized server-data payload. Returning null breaks
+        // providers that request server data; return the tag (empty is valid) instead.
+        return tag == null ? new NBTTagCompound() : tag;
     }
 
 }

@@ -175,9 +175,14 @@ public class BlockMachine extends BlockCM implements ITileEntityProvider {
         if ((world.getTileEntity(x, y, z) instanceof TileEntityMachine)) {
             TileEntityMachine tileEntityMachine = (TileEntityMachine) world.getTileEntity(x, y, z);
 
-            // Disable chunk loading and remove it from the worlds NBT table
-            if (!CompactMachines.instance.entangleRegistry.hasRemainingMachines(tileEntityMachine.coords)) {
-                ChunkLoadingTools.disableMachine(tileEntityMachine);
+            // Chunk#setBlock calls breakBlock before it removes the tile entity, so the current machine is still in
+            // the entangle registry here. Unregister it first; otherwise hasRemainingMachines() always sees the
+            // machine being broken and the chunk ticket is never released.
+            if (CompactMachines.instance.entangleRegistry != null) {
+                CompactMachines.instance.entangleRegistry.removeMachineTile(tileEntityMachine);
+                if (!CompactMachines.instance.entangleRegistry.hasRemainingMachines(tileEntityMachine.coords)) {
+                    ChunkLoadingTools.disableMachine(tileEntityMachine);
+                }
             }
 
             world.removeTileEntity(x, y, z);

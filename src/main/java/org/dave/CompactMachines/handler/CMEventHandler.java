@@ -8,13 +8,13 @@ import net.minecraft.network.NetHandlerPlayServer;
 import net.minecraft.potion.Potion;
 import net.minecraft.potion.PotionEffect;
 import net.minecraft.util.EnumChatFormatting;
-import net.minecraftforge.common.DimensionManager;
 import net.minecraftforge.event.entity.player.ItemTooltipEvent;
 import net.minecraftforge.event.world.WorldEvent;
 
 import org.dave.CompactMachines.CompactMachines;
 import org.dave.CompactMachines.init.ModBlocks;
 import org.dave.CompactMachines.machines.MachineSaveData;
+import org.dave.CompactMachines.machines.world.DimensionRegistration;
 import org.dave.CompactMachines.network.MessageConfiguration;
 import org.dave.CompactMachines.network.PacketHandler;
 import org.dave.CompactMachines.reference.Reference;
@@ -55,9 +55,7 @@ public class CMEventHandler {
     @SubscribeEvent
     public void onClientDisconnect(FMLNetworkEvent.ClientDisconnectionFromServerEvent event) {
         if (ConfigurationHandler.isServerConfig) {
-            LogHelper.info("Unregistering dimension " + ConfigurationHandler.dimensionId + " on client side");
-            DimensionManager.unregisterDimension(ConfigurationHandler.dimensionId);
-            DimensionManager.unregisterProviderType(ConfigurationHandler.dimensionId);
+            DimensionRegistration.unregister();
 
             ConfigurationHandler.reload();
             ConfigurationHandler.isServerConfig = false;

@@ -40,6 +40,8 @@ import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 
 public class SharedStorageHandler {
 
+    private static final int SIDE_COUNT = 6;
+
     private static SharedStorageHandler serverStorageHandler;
     private static SharedStorageHandler clientStorageHandler;
 
@@ -143,15 +145,26 @@ public class SharedStorageHandler {
     }
 
     public boolean storageExists(int coord, int side, int entangledInstance, String type) {
+        if (!isValidLocation(coord, side) || type == null) {
+            return false;
+        }
+
         String key = coord + "|" + side + "|" + type;
 
         return storageMap.containsKey(key);
     }
 
     public List<AbstractSharedStorage> getAllStorages(int coord, int side) {
+        if (!isValidLocation(coord, side)) {
+            return Collections.emptyList();
+        }
+
         List<AbstractSharedStorage> result = Lists.newArrayList();
         for (String key : storageList.keySet()) {
-            result.add(getStorage(coord, side, key));
+            AbstractSharedStorage storage = getStorage(coord, side, key);
+            if (storage != null) {
+                result.add(storage);
+            }
         }
 
         return result;
@@ -162,6 +175,10 @@ public class SharedStorageHandler {
     }
 
     public AbstractSharedStorage getStorage(int coord, int side, int entangledInstance, String type) {
+        if (!isValidLocation(coord, side) || type == null) {
+            return null;
+        }
+
         String key = coord + "|" + side + "|" + type;
 
         AbstractSharedStorage storage = storageMap.get(key);
@@ -193,6 +210,14 @@ public class SharedStorageHandler {
         }
 
         return storage;
+    }
+
+    private static boolean isValidLocation(int coord, int side) {
+        // Room coordinates are non-negative (the first room is 0) and every machine face is 0..5. Rejecting
+        // anything else keeps uninitialised tiles and unvalidated network messages from creating global -1 /
+        // arbitrary-side storage entries. Dimension/coordinate ranges themselves remain unrestricted for
+        // EndlessIDs-compatible worlds; this is a logical room id, not a block/item/dimension id.
+        return coord >= 0 && side >= 0 && side < SIDE_COUNT;
     }
 
     private void load() {

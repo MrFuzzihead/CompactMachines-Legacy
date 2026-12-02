@@ -23,12 +23,15 @@ public class ChunkLoadingTools {
     }
 
     public static void disableMachine(int coords) {
-        if (coords == -1) {
+        if (coords < 0 || CompactMachines.instance.machineHandler == null) {
             return;
         }
 
         // Find the ticket that is being used for this machines chunk
         World worldObj = CompactMachines.instance.machineHandler.getWorld();
+        if (worldObj == null) {
+            return;
+        }
         ImmutableSetMultimap<ChunkCoordIntPair, Ticket> existingTickets = ForgeChunkManager
             .getPersistentChunksFor(worldObj);
 
@@ -89,12 +92,15 @@ public class ChunkLoadingTools {
     }
 
     public static boolean isCoordChunkLoaded(int coords) {
-        if (coords == -1) {
+        if (coords < 0 || CompactMachines.instance.machineHandler == null) {
             return false;
         }
 
         // Find the ticket that is being used for this machines chunk
         World worldObj = CompactMachines.instance.machineHandler.getWorld();
+        if (worldObj == null) {
+            return false;
+        }
         ImmutableSetMultimap<ChunkCoordIntPair, Ticket> existingTickets = ForgeChunkManager
             .getPersistentChunksFor(worldObj);
 
@@ -124,6 +130,10 @@ public class ChunkLoadingTools {
     }
 
     public static void forceChunkLoad(int coord) {
+        if (coord < 0 || CompactMachines.instance.machineHandler == null) {
+            return;
+        }
+
         World worldObj = CompactMachines.instance.machineHandler.getWorld();
         if (worldObj == null) {
             return;

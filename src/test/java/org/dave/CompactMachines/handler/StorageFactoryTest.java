@@ -53,6 +53,24 @@ public class StorageFactoryTest {
     }
 
     @Test
+    public void uninitialisedRoomsAndInvalidSidesCannotCreateStorage() {
+        SharedStorageHandler handler = new SharedStorageHandler(true);
+        AtomicInteger creations = new AtomicInteger();
+        handler.registerModInteraction("test", (storageHandler, coord, side) -> {
+            creations.incrementAndGet();
+            return new TestStorage(storageHandler, coord, side);
+        });
+
+        Assert.assertNull(handler.getStorage(-1, 0, "test"));
+        Assert.assertNull(handler.getStorage(7, -1, "test"));
+        Assert.assertNull(handler.getStorage(7, 6, "test"));
+        Assert.assertTrue(
+            handler.getAllStorages(-1, 0)
+                .isEmpty());
+        Assert.assertEquals(0, creations.get());
+    }
+
+    @Test
     public void aFactoryThatReturnsNullIsTreatedAsUnavailable() {
         SharedStorageHandler handler = new SharedStorageHandler(true);
         handler.registerModInteraction("test", (storageHandler, coord, side) -> null);

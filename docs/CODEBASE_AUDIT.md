@@ -16,6 +16,12 @@
 > replaced with a `StorageFactory` registry, and the Thaumcraft jar icon now uses the public
 > `BlockJar.iconLiquid` field. No mixin accessor was needed. The findings below describe the original
 > revision unless marked as resolved.
+>
+> **Critical batch status (branch `fix/critical-batch-1`):** C1-C7 are addressed: idempotent
+> server/client dimension registration with full-int ids (EndlessIDs compatible), side-safe chunk-unload
+> cleanup, fixed ticket reload/break-order release, guarded room-`-1`/side storage access, validated and
+> server-threaded hopping messages, corrected Waila registration, and safe initialised-machine tank
+> reads. Added `DimensionRegistrationTest`, `ServerThreadExecutorTest`, and storage-location tests.
 
 ---
 
@@ -1225,6 +1231,7 @@ floor only once the optional-integration surface is excluded or mocked.
 | Branch | Content | Depends on |
 |---|---|---|
 | `refactor/remove-reflection` (done) | `StorageFactory` registry; public Thaumcraft jar icon; no mixin needed | — |
+| `fix/critical-batch-1` (done) | C1-C7 + dimension/chunk/storage/network tests; full-int dimension ids for EndlessIDs packs | — |
 | `refactor/dimension-lifecycle` | `DimensionRegistration`, C1, C2, C3, C4, chunk-ticket tests | — |
 | `refactor/storage-key` | typed key/factory, C5, remove reflection, per-tile cache | — |
 | `refactor/tile-delegates` | facade/delegates, integration split, H3/H4/M9 | storage-key |

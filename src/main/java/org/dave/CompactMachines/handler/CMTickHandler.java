@@ -14,6 +14,9 @@ public class CMTickHandler {
     @SubscribeEvent
     public void tick(TickEvent event) {
         if (event.side == Side.SERVER && event.phase == Phase.START && event.type == Type.SERVER) {
+            // Network handlers run on Netty in 1.7.10; process their world/storage mutations on the server thread.
+            ServerThreadExecutor.drain();
+
             if (CompactMachines.instance.machineHandler != null) {
                 TeleportTools.checkPlayerPositions();
             }

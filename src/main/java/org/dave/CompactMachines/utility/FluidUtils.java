@@ -46,6 +46,10 @@ public class FluidUtils {
 
     public static boolean emptyTankIntoContainer(IFluidHandler tank, EntityPlayer player, FluidStack tankLiquid,
         ForgeDirection dir) {
+        if (tankLiquid == null || tankLiquid.amount <= 0) {
+            return false;
+        }
+
         ItemStack stack = player.getCurrentEquippedItem();
 
         if (!FluidContainerRegistry.isEmptyContainer(stack)) {
