@@ -33,7 +33,7 @@ import cpw.mods.fml.relauncher.Side;
  * instance. It also needs to have the config option enabled to
  * notify the player. This config option will be generated in its own config
  * file.
- * 
+ *
  * @author MineMaarten https://github.com/MineMaarten/IGW-mod
  */
 public class IGWSupportNotifier {
