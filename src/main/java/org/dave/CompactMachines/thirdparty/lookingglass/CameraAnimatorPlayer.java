@@ -33,7 +33,7 @@ public class CameraAnimatorPlayer implements ICameraAnimator {
     }
 
     @Override
-    public void update(float deltaTime) {
+    public void update(long deltaTime) {
         if (this.reference.getWorldObj().provider.dimensionId != this.player.worldObj.provider.dimensionId) {
             return;
         }
