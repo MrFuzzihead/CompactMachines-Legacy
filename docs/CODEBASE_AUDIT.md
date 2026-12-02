@@ -11,6 +11,11 @@
 > **Local verification:** `./gradlew compileJava --offline` and `./gradlew test --offline` both pass on
 > the review machine. Runtime behaviour below is inferred from code unless explicitly marked "verified
 > at runtime". Line numbers are for the reviewed revision; use the symbol names if lines drift.
+>
+> **Batch 1 status (branch `refactor/remove-reflection`):** the storage constructor reflection has been
+> replaced with a `StorageFactory` registry, and the Thaumcraft jar icon now uses the public
+> `BlockJar.iconLiquid` field. No mixin accessor was needed. The findings below describe the original
+> revision unless marked as resolved.
 
 ---
 
@@ -395,31 +400,18 @@ Fix: guard with `!worldObj.isRemote` and the config flag, mark dirty only when a
 changes, and null-check `MinecraftServer.getServer()`/the target world. Cache the previous arrays
 instead of mutating the shared array in place (also avoids exposing partially updated state).
 
-#### H5. Thaumcraft GUI reflection and optional-class loading
+#### H5. Thaumcraft GUI reflection and optional-class loading (resolved without a mixin)
 
-**Where**
-- `GuiMachine.java:400-425`
-- `GuiInterface.java:225-240`
+**Where:** `GuiMachine.java` / `GuiInterface.java` (original reflection), now
+`integration/thaumcraft/client/ThaumcraftEssentiaIcon.java`
 
-Both GUIs use:
-
-```java
-Block block = Block.getBlockFromItem(ItemApi.getBlock("blockJar", 0).getItem());
-Field iconFld = block.getClass().getField("iconLiquid");
-essentiaIcon = (IIcon) iconFld.get(block);
-```
-
-This is the only remaining genuine reflection into another mod. It is fragile across Thaumcraft
-builds and keeps a hard reference to `thaumcraft.api.ItemApi` / `ThaumcraftApiHelper` in a common
-client GUI class. The `catch` fallback is better than a crash, but the classloading/verifier risk
-remains when Thaumcraft is absent. The same classes also import Mekanism gas classes unconditionally.
-
-Fix options, in preference order:
-
-1. Use a public Thaumcraft API/icon lookup or a locally registered placeholder icon.
-2. Move essentia rendering into `integration/thaumcraft/client/...` and load that class only when
-   Thaumcraft is present.
-3. If the private field is unavoidable, use a mixin accessor (§7) rather than `java.lang.reflect`.
+Both GUIs used `getField("iconLiquid")` on the Thaumcraft jar block. Thaumcraft 4.2.3.5 declares
+`BlockJar.iconLiquid` as a **public** `IIcon`, so the reflection was unnecessary. Batch 1 replaces it
+with a direct public-field read in a client-only helper. No mixin accessor is required for this
+version. The remaining concern is optional-class loading: the helper still imports
+`thaumcraft.api.ItemApi` / `thaumcraft.common.blocks.BlockJar`, but it is only loaded when the GUI
+actually has an essentia amount to draw. The same GUI classes also import Mekanism gas classes
+unconditionally, which remains a separate integration-boundary issue.
 
 Also add null guards for `fluid`, `gasStack.getGas()`, `aspect`, and clamp/guard
 `capacityFluid`/`capacityGas`/`capacityRF`/`capacityEssentia` before division (currently a
@@ -918,35 +910,33 @@ the tests.
 
 | Location | Technique | Purpose | Risk | Recommendation |
 |---|---|---|---|---|
-| `SharedStorageHandler.java:171-181` | `java.lang.reflect.Constructor` | Instantiate a storage class from a registry | Self-inflicted reflection; slow first-use; catches broad `Exception` and prints stack trace | Replace with a `StorageFactory` registry. No mixin needed. |
-| `GuiMachine.java:410-421`, `GuiInterface.java:227-237` | `Class.getField("iconLiquid")` | Read Thaumcraft's private jar icon | Fragile across TC versions; optional-mod classloading; bypasses API | Use a Thaumcraft API/icon, a local placeholder, or a mixin accessor in an optional mixin set. |
+| `SharedStorageHandler` (original) | `java.lang.reflect.Constructor` | Instantiate a storage class from a registry | Self-inflicted reflection; slow first-use; catches broad `Exception` and prints stack trace | **Resolved in batch 1:** `StorageFactory` registry; no mixin needed. |
+| `GuiMachine`/`GuiInterface` (original) | `Class.getField("iconLiquid")` | Read Thaumcraft's jar icon | The field is public in Thaumcraft 4.2 (and no reflection was needed) | **Resolved in batch 1:** public `BlockJar.iconLiquid` read in a client-only helper; no mixin needed. |
 | `CMEventHandler.java:23-35` | `ItemBlock.field_150939_a` (direct MCP field) | Identify creative fake blocks | Not reflection/AT, but an obfuscation-sensitive direct field | Use `Block.getBlockFromItem(itemStack)`. |
 | `@Optional.Interface` / `@Optional.Method` on tiles | FML ASM-generated stubs | Make optional interfaces safe | Framework ASM, not mod ASM; method bodies still reference optional classes | Keep for 1.7.10 compatibility, but move bodies to integration delegates. |
 | `FMLInterModComms.sendMessage` strings | Target-mod reflection by IMC | Waila/IGW/LookingGlass hooks | Waila string is wrong; IGW page case bug | Fix names and add class-existence tests. |
 | `AccessTransformer` files | None in `src/` | — | — | Keep `accessTransformersFile` empty; prefer mixin accessors if private MC access is needed. |
 | Coremod/ASM | None (`coreModClass` empty) | — | — | Do not add; use mixins if transformation is required. |
-| Mixins | None (`usesMixins=false`) | — | — | Enable only for the Thaumcraft accessor or a genuinely private MC field; not for the storage registry. |
+| Mixins | None (`usesMixins=false`) | — | — | Not needed for batch 1. Enable only for a genuinely private MC/optional-mod member; the Thaumcraft field is public. |
 
 There are **no access transformer files, no coremod, no `IClassTransformer`, and no mixin configs** in
 the repository. The build has the GTNH mixin plumbing available but disabled.
 
-### 7.2 Migrating the Thaumcraft reflection
+### 7.2 Thaumcraft icon (resolved without a mixin)
 
-Preferred order:
-
-1. **API path:** check whether the GTNH Thaumcraft API exposes the jar liquid icon or a public
-   `BlockJar` icon accessor. If yes, use it and delete the reflection.
-2. **Local fallback:** draw essentia with a colour-tinted generic liquid icon; no reflection, no
-   optional-class loading at class level.
-3. **Mixin accessor:** if the private field is truly required:
+The field was verified against `Thaumcraft-1.7.10-4.2.3.5-sources.jar`:
 
 ```java
-@Mixin(targets = "thaumcraft.common.blocks.BlockJar", remap = false)
-public interface MixinBlockJarAccessor {
-    @Accessor("iconLiquid")
-    IIcon compactmachines$getIconLiquid();
+public class BlockJar extends BlockContainer {
+    public IIcon iconLiquid;
+    ...
 }
 ```
+
+Batch 1 reads that public field through
+`integration/thaumcraft/client/ThaumcraftEssentiaIcon`, with a lava-icon fallback. This is the API path;
+no accessor mixin is needed. If a later Thaumcraft version makes the field private, the future pattern
+would be a late accessor mixin (see §7.3), not reflection.
 
 and set (conceptually):
 
@@ -964,13 +954,25 @@ integration class so dedicated servers never load it.
 > always preferable. The request "move reflection to mixins" should be read as "remove reflection";
 > a mixin is only one possible replacement.
 
-### 7.3 If mixins are enabled
+### 7.3 If mixins are enabled in a future batch
 
 - Use `separateMixinSourceSet` if compile time becomes a problem.
-- Add a `mixins.compactmachines.json`/auto-generated config, `MixinConfigs` manifest attribute, and a
-  mixin plugin for optional targets.
+- Add the base `mixins.compactmachines.json`, a late config such as `mixins.compactmachines.late.json`,
+  an `ILateMixinLoader` annotated with `@LateMixin`, and the GTNH `IMixins`/`MixinBuilder` enum (the
+  FuzziTweaks layout). Pin optional targets with `TargetMods`/`addRequiredMod`.
 - Keep the mixin package free of gameplay logic; accessors/injectors only.
 - Do not move the storage factory reflection into a mixin; it is not a Minecraft transformation problem.
+- A future accessor mixin would look like:
+
+```java
+@Mixin(targets = "thaumcraft.common.blocks.BlockJar", remap = false)
+public interface MixinBlockJarAccessor {
+    @Accessor("iconLiquid")
+    IIcon compactmachines$getIconLiquid();
+}
+```
+
+with an `IMixinConfigPlugin`/`setApplyIf` gate so it is only applied when Thaumcraft is present.
 
 ### 7.4 Access transformers
 
@@ -1222,6 +1224,7 @@ floor only once the optional-integration surface is excluded or mocked.
 
 | Branch | Content | Depends on |
 |---|---|---|
+| `refactor/remove-reflection` (done) | `StorageFactory` registry; public Thaumcraft jar icon; no mixin needed | — |
 | `refactor/dimension-lifecycle` | `DimensionRegistration`, C1, C2, C3, C4, chunk-ticket tests | — |
 | `refactor/storage-key` | typed key/factory, C5, remove reflection, per-tile cache | — |
 | `refactor/tile-delegates` | facade/delegates, integration split, H3/H4/M9 | storage-key |
@@ -1248,12 +1251,12 @@ the P0 fixes with the large feature work; the P0 set is small and high-value.
 | Chunk callback | `MachineWorldChunkloadCallback.java:33-55` |
 | Break block | `BlockMachine.java:176-188` |
 | Chunk force | `ChunkLoadingTools.java:126-214` |
-| Storage registry | `SharedStorageHandler.java:140-196, 200-260` |
+| Storage registry | `SharedStorageHandler.java` (`StorageFactory`); `handler/StorageFactory.java` |
 | Storage access | `TileEntityMachine.java:135-183, 500-655, 1015-1022`; `TileEntityInterface.java:95-139` |
 | PC validate | `TileEntityMachine.java:242-253` |
 | PC storage | `PneumaticCraftSharedStorage.java:58-80, 94-150` |
 | Waila path | `CompactMachines.java:163-168`; `WailaHandler.java` |
-| GUI reflection | `GuiMachine.java:400-425`; `GuiInterface.java:225-240` |
+| Thaumcraft icon | `integration/thaumcraft/client/ThaumcraftEssentiaIcon.java` (public `BlockJar.iconLiquid`) |
 | Fluid extraction | `FluidUtils.java:45-75` |
 | Fluid hopping | `FluidSharedStorage.java:89-115` |
 | Item hopping | `ItemSharedStorage.java:129-186` |

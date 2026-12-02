@@ -5,7 +5,6 @@ import java.io.DataOutputStream;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
-import java.lang.reflect.Constructor;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -46,7 +45,7 @@ public class SharedStorageHandler {
 
     private Map<String, AbstractSharedStorage> storageMap;
     private Map<String, List<AbstractSharedStorage>> storageList;
-    private Map<String, Class> classMap;
+    private Map<String, StorageFactory> factoryMap;
 
     public final boolean client;
 
@@ -67,38 +66,38 @@ public class SharedStorageHandler {
         storageMap = Collections.synchronizedMap(new HashMap<String, AbstractSharedStorage>());
         storageList = Collections.synchronizedMap(new HashMap<String, List<AbstractSharedStorage>>());
         dirtyStorage = Collections.synchronizedList(new LinkedList<AbstractSharedStorage>());
-        classMap = Collections.synchronizedMap(new HashMap<String, Class>());
+        factoryMap = Collections.synchronizedMap(new HashMap<String, StorageFactory>());
 
-        registerModInteraction("item", ItemSharedStorage.class);
-        registerModInteraction("liquid", FluidSharedStorage.class);
-        registerModInteraction("flux", FluxSharedStorage.class);
+        registerModInteraction("item", ItemSharedStorage::new);
+        registerModInteraction("liquid", FluidSharedStorage::new);
+        registerModInteraction("flux", FluxSharedStorage::new);
 
         if (Reference.MEK_AVAILABLE) {
-            registerModInteraction("gas", GasSharedStorage.class);
+            registerModInteraction("gas", GasSharedStorage::new);
         }
 
         if (Reference.AE_AVAILABLE) {
-            registerModInteraction("appeng", AESharedStorage.class);
+            registerModInteraction("appeng", AESharedStorage::new);
         }
 
         if (Reference.PR_AVAILABLE) {
-            registerModInteraction("bundledRedstone", BRSharedStorage.class);
+            registerModInteraction("bundledRedstone", BRSharedStorage::new);
         }
 
         if (Reference.OC_AVAILABLE) {
-            registerModInteraction("OpenComputers", OpenComputersSharedStorage.class);
+            registerModInteraction("OpenComputers", OpenComputersSharedStorage::new);
         }
 
         if (Reference.BOTANIA_AVAILABLE) {
-            registerModInteraction("botania", BotaniaSharedStorage.class);
+            registerModInteraction("botania", BotaniaSharedStorage::new);
         }
 
         if (Reference.THAUMCRAFT_AVAILABLE) {
-            registerModInteraction("thaumcraft", ThaumcraftSharedStorage.class);
+            registerModInteraction("thaumcraft", ThaumcraftSharedStorage::new);
         }
 
         if (Reference.PNEUMATICCRAFT_AVAILABLE) {
-            registerModInteraction("PneumaticCraft", PneumaticCraftSharedStorage.class);
+            registerModInteraction("PneumaticCraft", PneumaticCraftSharedStorage::new);
         }
 
         if (!client) {
@@ -106,14 +105,14 @@ public class SharedStorageHandler {
         }
     }
 
-    public void registerModInteraction(String key, Class integrationClass) {
+    public void registerModInteraction(String key, StorageFactory factory) {
         if (storageList.containsKey(key)) {
-            LogHelper.error("Double registration of abstract storage: " + integrationClass);
+            LogHelper.error("Double registration of abstract storage: " + key);
             return;
         }
 
         storageList.put(key, new ArrayList<AbstractSharedStorage>());
-        classMap.put(key, integrationClass);
+        factoryMap.put(key, factory);
     }
 
     public void requestSave(AbstractSharedStorage storage) {
@@ -167,18 +166,20 @@ public class SharedStorageHandler {
 
         AbstractSharedStorage storage = storageMap.get(key);
         if (storage == null) {
-            Class<?> storageClass = classMap.get(type);
-            if (storageClass == null) {
+            StorageFactory factory = factoryMap.get(type);
+            if (factory == null) {
                 return null;
             }
 
             try {
-                Constructor constructor = storageClass
-                    .getConstructor(SharedStorageHandler.class, Integer.TYPE, Integer.TYPE);
-                storage = (AbstractSharedStorage) constructor.newInstance(this, coord, side);
-            } catch (Exception e) {
-                LogHelper.error("Could not create instance of class: " + storageClass);
-                e.printStackTrace();
+                storage = factory.create(this, coord, side);
+            } catch (RuntimeException e) {
+                LogHelper.error("Could not create storage of type '" + type + "' for " + key + ": " + e);
+                return null;
+            }
+
+            if (storage == null) {
+                LogHelper.error("Storage factory for type '" + type + "' returned null for " + key);
                 return null;
             }
 

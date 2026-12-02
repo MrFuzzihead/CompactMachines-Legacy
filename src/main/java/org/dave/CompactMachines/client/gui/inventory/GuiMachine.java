@@ -1,11 +1,9 @@
 package org.dave.CompactMachines.client.gui.inventory;
 
 import java.awt.Color;
-import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.List;
 
-import net.minecraft.block.Block;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.inventory.GuiContainer;
 import net.minecraft.client.renderer.texture.TextureMap;
@@ -22,6 +20,7 @@ import net.minecraftforge.fluids.FluidStack;
 
 import org.dave.CompactMachines.handler.ConfigurationHandler;
 import org.dave.CompactMachines.integration.thaumcraft.ThaumcraftSharedStorage;
+import org.dave.CompactMachines.integration.thaumcraft.client.ThaumcraftEssentiaIcon;
 import org.dave.CompactMachines.inventory.ContainerMachine;
 import org.dave.CompactMachines.reference.Names;
 import org.dave.CompactMachines.reference.Textures;
@@ -33,7 +32,6 @@ import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
 import mekanism.api.gas.Gas;
 import mekanism.api.gas.GasStack;
-import thaumcraft.api.ItemApi;
 import thaumcraft.api.ThaumcraftApiHelper;
 import thaumcraft.api.aspects.Aspect;
 
@@ -45,8 +43,6 @@ public class GuiMachine extends GuiContainer {
     private static int tankHeight = 16;
     private static int[] xPositions = new int[] { 80, 80, 80, 109, 109, 51 };
     private static int[] yPositions = new int[] { 66, 24, 45, 66, 45, 45 };
-
-    private static IIcon essentiaIcon;
 
     public GuiMachine(InventoryPlayer inventoryPlayer, TileEntityMachine tileEntityMachine) {
         super(new ContainerMachine(inventoryPlayer, tileEntityMachine));
@@ -406,18 +402,9 @@ public class GuiMachine extends GuiContainer {
     }
 
     protected void drawEssentiaTank(int xOffset, int yOffset, Aspect aspect, int level, boolean halfWidth) {
-        if (essentiaIcon == null) {
-            try {
-                Block block = Block.getBlockFromItem(
-                    ItemApi.getBlock("blockJar", 0)
-                        .getItem());
-                Field iconFld;
-                iconFld = block.getClass()
-                    .getField("iconLiquid");
-                essentiaIcon = (IIcon) iconFld.get(block);
-            } catch (Exception e) {
-                essentiaIcon = Blocks.flowing_lava.getIcon(0, 0);
-            }
+        IIcon icon = ThaumcraftEssentiaIcon.get();
+        if (icon == null) {
+            return;
         }
 
         Color aspectColor = new Color(aspect.getColor());
@@ -427,7 +414,7 @@ public class GuiMachine extends GuiContainer {
             aspectColor.getBlue() / 256f,
             aspectColor.getAlpha() / 256f);
 
-        drawGauge(xOffset, yOffset, essentiaIcon, TextureMap.locationBlocksTexture, level, halfWidth);
+        drawGauge(xOffset, yOffset, icon, TextureMap.locationBlocksTexture, level, halfWidth);
     }
 
     protected void bindTexture(ResourceLocation tex) {
