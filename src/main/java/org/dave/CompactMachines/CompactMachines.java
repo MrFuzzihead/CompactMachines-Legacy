@@ -40,11 +40,15 @@ import cpw.mods.fml.common.network.NetworkRegistry;
 import cpw.mods.fml.common.registry.GameData;
 import cpw.mods.fml.relauncher.Side;
 
+// Keep in sync with src/main/resources/mcmod.info: FML only reads this string when that file sets
+// "useDependencyInformation": false, otherwise the (empty) requiredMods/dependencies lists there win.
+// CoFH Core is required because TileEntityMachine/TileEntityInterface implement cofh.api.energy.IEnergyHandler
+// without an @Optional.Interface entry and SharedStorageHandler references FluxSharedStorage.class unconditionally.
 @Mod(
     modid = Reference.MOD_ID,
     name = Reference.MOD_NAME,
     version = Reference.VERSION,
-    dependencies = "after:appliedenergistics2;after:ProjRed|Transmission;after:OpenComputers;after:Waila;after:Botania;after:LookingGlass;after:Thaumcraft;after:PneumaticCraft;",
+    dependencies = "required-after:CoFHCore;after:appliedenergistics2;after:ProjRed|Transmission;after:OpenComputers;after:Waila;after:Botania;after:LookingGlass;after:Thaumcraft;after:PneumaticCraft;after:Mekanism;after:IGWMod;",
     guiFactory = "org.dave.CompactMachines.client.CMGuiFactory")
 public class CompactMachines {
 
