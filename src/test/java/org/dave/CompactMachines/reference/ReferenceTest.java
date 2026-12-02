@@ -1,5 +1,6 @@
 package org.dave.CompactMachines.reference;
 
+import org.dave.CompactMachines.Tags;
 import org.junit.Assert;
 import org.junit.Test;
 
@@ -34,7 +35,8 @@ public class ReferenceTest {
     public void metadataIsConsistent() {
         Assert.assertEquals("CompactMachines", Reference.MOD_ID);
         Assert.assertEquals("Compact Machines", Reference.MOD_NAME);
-        Assert.assertTrue(Reference.VERSION.startsWith("1.7.10-"));
+        Assert.assertFalse(Tags.VERSION.isEmpty());
+        Assert.assertEquals(Tags.VERSION, Reference.VERSION);
         Assert.assertNotNull(Reference.CLIENT_PROXY_CLASS);
         Assert.assertNotNull(Reference.SERVER_PROXY_CLASS);
         Assert.assertNotNull(Reference.GUI_FACTORY_CLASS);
