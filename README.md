@@ -55,13 +55,38 @@ All integrations are optional and are compiled against, not bundled:
 Everything is handled by the `com.gtnewhorizons.gtnhconvention` plugin:
 
 ```sh
-./gradlew build              # compile, tests and format check
+./gradlew build              # compile, tests, coverage floor and format check
 ./gradlew spotlessApply      # apply the GTNH formatting rules
 ./gradlew runClient          # dev client
 ./gradlew runServer          # dev server
 ./gradlew updateBuildScript  # pull the latest GTNH build script
 ./gradlew updateDependencies # bump GTNH maven dependencies
 ```
+
+## Testing
+
+The headless suite lives in `src/test/java` and runs on a Java 8 toolchain with JUnit 4 and Mockito. JaCoCo writes
+its report to `build/reports/jacoco/test/html/index.html`, and `check` fails if line or branch coverage drops below
+the baseline recorded in `addon.gradle.kts`.
+
+```sh
+./gradlew test               # headless unit tests
+./gradlew jacocoTestReport   # HTML + XML coverage report
+./gradlew check              # tests, coverage verification and format checks
+```
+
+The in-game harness is a separate, non-shipped `@Mod` in `src/gameTest/java`. It is only put on the classpath by the
+game-test tasks (or by passing `-PgameTest` to a normal run task), so it never reaches the published jar:
+
+```sh
+mkdir -p run/server && echo "eula=true" > run/server/eula.txt
+./gradlew gameTestServer     # dedicated server assertions, exits with the result
+./gradlew gameTestClient     # physical client assertions (needs a display: xvfb-run on CI)
+```
+
+Both tasks print `CM_GAMETEST_OK` on success and `CM_GAMETEST_FAILED` on failure, and the Gradle task additionally
+verifies the marker in `run/<side>/logs/fml-<side>-latest.log` because Forge can exit with status 0 after a startup
+crash.
 
 ### Configuration
 

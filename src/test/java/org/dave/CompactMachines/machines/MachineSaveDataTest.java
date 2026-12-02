@@ -1,0 +1,219 @@
+package org.dave.CompactMachines.machines;
+
+import net.minecraft.entity.player.EntityPlayerMP;
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.nbt.NBTTagList;
+
+import org.dave.CompactMachines.handler.ConfigurationHandler;
+import org.junit.After;
+import org.junit.Assert;
+import org.junit.Before;
+import org.junit.Test;
+import org.mockito.Mockito;
+
+/**
+ * Covers the persistence format for room sizes and per-player spawn points. The world-facing half of
+ * {@link MachineSaveData} is exercised by the in-game test mod.
+ */
+public class MachineSaveDataTest {
+
+    private int originalCubeDistance;
+
+    @Before
+    public void rememberConfiguration() {
+        originalCubeDistance = ConfigurationHandler.cubeDistance;
+        ConfigurationHandler.cubeDistance = 64;
+    }
+
+    @After
+    public void restoreConfiguration() {
+        ConfigurationHandler.cubeDistance = originalCubeDistance;
+    }
+
+    @Test
+    public void aNewStoreHasNoRoomsAndStartsAtCoordinateZero() {
+        MachineSaveData data = new MachineSaveData("test");
+
+        Assert.assertEquals(0, data.nextCoord);
+        Assert.assertFalse(data.hasRoomSize(0));
+        Assert.assertFalse(data.hasRoomSize(-1));
+    }
+
+    @Test
+    public void aDefaultSpawnLocationIsBasedOnTheCubeCoordinate() {
+        MachineSaveData data = new MachineSaveData("test");
+
+        double[] location = data.getSpawnLocation(2);
+
+        Assert.assertArrayEquals(new double[] { 2 * 64 + 1.5D, 42.0D, 1.5D }, location, 0.0D);
+    }
+
+    @Test
+    public void aKnownRoomUsesItsCentreAsTheDefaultSpawnLocation() {
+        MachineSaveData data = new MachineSaveData("test");
+        data.roomSizes.put(2, 2);
+
+        double[] location = data.getSpawnLocation(2);
+
+        Assert.assertArrayEquals(new double[] { 2 * 64 + 0.5D + 4.0D, 42.0D, 0.5D + 4.0D }, location, 0.0D);
+    }
+
+    @Test
+    public void aRecordedSpawnPointWinsOverTheDefault() {
+        MachineSaveData data = new MachineSaveData("test");
+        data.roomSizes.put(2, 2);
+        data.spawnPoints.put(2, new double[] { 10.0D, 41.0D, 10.0D, 90.0D, -5.0D });
+
+        double[] location = data.getSpawnLocation(2);
+
+        Assert.assertArrayEquals(new double[] { 10.0D, 41.0D, 10.0D, 90.0D, -5.0D }, location, 0.0D);
+    }
+
+    @Test
+    public void nbtRoundTripsRoomSizesAndSpawnPoints() {
+        MachineSaveData original = new MachineSaveData("test");
+        original.nextCoord = 9;
+        original.roomSizes.put(3, 2);
+        original.roomSizes.put(7, 5);
+        original.spawnPoints.put(3, new double[] { 1.5D, 42.0D, 1.5D, 90.0D, 12.0D });
+        original.spawnPoints.put(7, new double[] { 2.5D, 43.0D, 2.5D, -45.0D, -12.0D });
+
+        NBTTagCompound tag = new NBTTagCompound();
+        original.writeToNBT(tag);
+
+        MachineSaveData restored = new MachineSaveData("test");
+        restored.readFromNBT(tag);
+
+        Assert.assertEquals(9, restored.nextCoord);
+        Assert.assertTrue(restored.hasRoomSize(3));
+        Assert.assertEquals(2, restored.getRoomSize(3));
+        Assert.assertTrue(restored.hasRoomSize(7));
+        Assert.assertEquals(5, restored.getRoomSize(7));
+        Assert.assertArrayEquals(new double[] { 1.5D, 42.0D, 1.5D, 90.0D, 12.0D }, restored.getSpawnLocation(3), 0.0D);
+        Assert
+            .assertArrayEquals(new double[] { 2.5D, 43.0D, 2.5D, -45.0D, -12.0D }, restored.getSpawnLocation(7), 0.0D);
+    }
+
+    @Test
+    public void readingAnOldTagWithoutListsKeepsExistingData() {
+        NBTTagCompound tag = new NBTTagCompound();
+        tag.setInteger("nextMachineCoord", 4);
+
+        MachineSaveData data = new MachineSaveData("test");
+        data.roomSizes.put(1, 1);
+        data.spawnPoints.put(1, new double[] { 1.0D, 42.0D, 1.0D });
+
+        data.readFromNBT(tag);
+
+        Assert.assertEquals(4, data.nextCoord);
+        // readFromNBT only clears a list when the corresponding tag is present.
+        Assert.assertTrue(data.hasRoomSize(1));
+        Assert.assertEquals(1, data.getRoomSize(1));
+    }
+
+    @Test
+    public void writingUsesTheDocumentedTags() {
+        MachineSaveData data = new MachineSaveData("test");
+        data.nextCoord = 3;
+        data.roomSizes.put(1, 4);
+        data.spawnPoints.put(1, new double[] { 1.0D, 42.0D, 1.0D, 0.0D, 0.0D });
+
+        NBTTagCompound tag = new NBTTagCompound();
+        data.writeToNBT(tag);
+
+        Assert.assertEquals(3, tag.getInteger("nextMachineCoord"));
+        Assert.assertEquals(
+            1,
+            tag.getTagList("roomsizes", 10)
+                .tagCount());
+        Assert.assertEquals(
+            1,
+            tag.getTagList("spawnpoints", 10)
+                .tagCount());
+
+        NBTTagCompound room = tag.getTagList("roomsizes", 10)
+            .getCompoundTagAt(0);
+        Assert.assertEquals(1, room.getInteger("coords"));
+        Assert.assertEquals(4, room.getInteger("size"));
+
+        NBTTagCompound spawn = tag.getTagList("spawnpoints", 10)
+            .getCompoundTagAt(0);
+        Assert.assertEquals(1, spawn.getInteger("coords"));
+        Assert.assertEquals(1.0D, spawn.getDouble("x"), 0.0D);
+        Assert.assertEquals(42.0D, spawn.getDouble("y"), 0.0D);
+        Assert.assertEquals(1.0D, spawn.getDouble("z"), 0.0D);
+    }
+
+    @Test
+    public void setCoordSpawnpointRecordsAPlayerInsideAKnownRoom() {
+        MachineSaveData data = new MachineSaveData("test");
+        data.roomSizes.put(2, 2);
+
+        EntityPlayerMP player = Mockito.mock(EntityPlayerMP.class);
+        player.posX = 2 * 64 + 2.5D;
+        player.posY = 42.5D;
+        player.posZ = 2.5D;
+        player.rotationYaw = 90.0F;
+        player.rotationPitch = 10.0F;
+        NBTTagCompound entityData = new NBTTagCompound();
+        NBTTagList history = new NBTTagList();
+        NBTTagCompound entry = new NBTTagCompound();
+        entry.setInteger("coord", 2);
+        history.appendTag(entry);
+        entityData.setTag("coordHistory", history);
+        Mockito.when(player.getEntityData())
+            .thenReturn(entityData);
+
+        data.setCoordSpawnpoint(player);
+
+        double[] location = data.getSpawnLocation(2);
+        Assert.assertEquals(5, location.length);
+        Assert.assertEquals(player.posX, location[0], 0.0D);
+        Assert.assertEquals(player.posY, location[1], 0.0D);
+        Assert.assertEquals(player.posZ, location[2], 0.0D);
+        Assert.assertEquals(player.rotationYaw, location[3], 0.0D);
+        Assert.assertEquals(player.rotationPitch, location[4], 0.0D);
+    }
+
+    @Test
+    public void setCoordSpawnpointIgnoresAnUnknownRoom() {
+        MachineSaveData data = new MachineSaveData("test");
+
+        EntityPlayerMP player = Mockito.mock(EntityPlayerMP.class);
+        NBTTagCompound entityData = new NBTTagCompound();
+        NBTTagList history = new NBTTagList();
+        NBTTagCompound entry = new NBTTagCompound();
+        entry.setInteger("coord", 2);
+        history.appendTag(entry);
+        entityData.setTag("coordHistory", history);
+        Mockito.when(player.getEntityData())
+            .thenReturn(entityData);
+
+        data.setCoordSpawnpoint(player);
+
+        Assert.assertFalse(data.spawnPoints.containsKey(2));
+    }
+
+    @Test
+    public void setCoordSpawnpointIgnoresAPlayerOutsideTheRoom() {
+        MachineSaveData data = new MachineSaveData("test");
+        data.roomSizes.put(2, 2);
+
+        EntityPlayerMP player = Mockito.mock(EntityPlayerMP.class);
+        player.posX = 0.0D;
+        player.posY = 42.0D;
+        player.posZ = 0.0D;
+        NBTTagCompound entityData = new NBTTagCompound();
+        NBTTagList history = new NBTTagList();
+        NBTTagCompound entry = new NBTTagCompound();
+        entry.setInteger("coord", 2);
+        history.appendTag(entry);
+        entityData.setTag("coordHistory", history);
+        Mockito.when(player.getEntityData())
+            .thenReturn(entityData);
+
+        data.setCoordSpawnpoint(player);
+
+        Assert.assertFalse(data.spawnPoints.containsKey(2));
+    }
+}
