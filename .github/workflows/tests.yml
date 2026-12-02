@@ -96,14 +96,19 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
 
       - name: Install Xvfb and Mesa
+        # LWJGL 2 enumerates display modes through xrandr; without x11-xserver-utils the array is empty and
+        # LinuxDisplay.getAvailableDisplayModes throws ArrayIndexOutOfBoundsException before Minecraft starts.
+        # The explicit GLX screen options are what give the Java 8 LWJGL 2 client a usable context under Xvfb.
         run: |
           sudo apt-get update
-          sudo apt-get install -y xvfb libgl1 libglx-mesa0 libgl1-mesa-dri libglu1-mesa
+          sudo apt-get install -y xvfb x11-xserver-utils x11-utils mesa-utils \
+            libgl1 libglx-mesa0 libgl1-mesa-dri libglu1-mesa
 
       - name: Run the client game tests
         env:
           LIBGL_ALWAYS_SOFTWARE: '1'
-        run: xvfb-run -a ./gradlew gameTestClient --stacktrace
+          MESA_GL_VERSION_OVERRIDE: '2.1'
+        run: xvfb-run -a -s "-screen 0 1024x768x24 +extension GLX +render -noreset" ./gradlew gameTestClient --stacktrace
 
       - name: Check the marker
         run: |
