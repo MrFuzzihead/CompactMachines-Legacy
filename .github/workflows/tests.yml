@@ -1,0 +1,127 @@
+name: Tests
+
+# The reusable GTNH build workflow runs `build`, which covers the headless JUnit suite and the JaCoCo floor. This
+# workflow additionally boots a real dedicated server and a real client with the game-test mod on the classpath, so
+# registries, cube generation and client-only renderers are exercised at least once per change.
+
+on:
+  pull_request:
+    branches: [ main, master ]
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  unit-tests:
+    name: Unit tests and coverage
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Run the headless suite
+        run: ./gradlew test jacocoTestReport jacocoTestCoverageVerification --stacktrace
+
+      - name: Upload the coverage report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: jacoco-report
+          path: build/reports/jacoco/
+          if-no-files-found: warn
+
+  game-test-server:
+    name: In-game server assertions
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Accept the Minecraft EULA
+        run: mkdir -p run/server && echo "eula=true" > run/server/eula.txt
+
+      - name: Run the server game tests
+        run: ./gradlew gameTestServer --stacktrace
+
+      - name: Check the marker
+        # The mod prints CM_GAMETEST_OK only after every assertion passed and the game shut down cleanly; a crash
+        # therefore fails here even if Forge exited with status 0.
+        run: |
+          ls -l run/server/logs/ || true
+          test -n "$(ls run/server/logs/*.log 2>/dev/null)" || { echo "no server log was written"; exit 1; }
+          grep -hE "CM-GAMETEST\] [0-9]+/[0-9]+ server checks passed" run/server/logs/*.log || true
+          grep -hq "CM_GAMETEST_OK" run/server/logs/*.log
+          ! grep -hq "CM_GAMETEST_FAILED" run/server/logs/*.log
+
+      - name: Upload the server log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: game-test-server-log
+          path: run/server/logs/
+          if-no-files-found: warn
+
+  game-test-client:
+    name: In-game client assertions
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    # Non-blocking: a client boot depends on the runner's OpenGL stack. The harness itself is deterministic; this
+    # guard only keeps a graphics-driver problem from hiding the pass/fail signal from the server and unit jobs.
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Install Xvfb and Mesa
+        # LWJGL 2 enumerates display modes through xrandr; without x11-xserver-utils the array is empty and
+        # LinuxDisplay.getAvailableDisplayModes throws ArrayIndexOutOfBoundsException before Minecraft starts.
+        # The explicit GLX screen options are what give the Java 8 LWJGL 2 client a usable context under Xvfb.
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb x11-xserver-utils x11-utils mesa-utils \
+            libgl1 libglx-mesa0 libgl1-mesa-dri libglu1-mesa
+
+      - name: Run the client game tests
+        env:
+          LIBGL_ALWAYS_SOFTWARE: '1'
+          MESA_GL_VERSION_OVERRIDE: '2.1'
+        run: xvfb-run -a -s "-screen 0 1024x768x24 +extension GLX +render -noreset" ./gradlew gameTestClient --stacktrace
+
+      - name: Check the marker
+        run: |
+          ls -l run/client/logs/ || true
+          test -n "$(ls run/client/logs/*.log 2>/dev/null)" || { echo "no client log was written"; exit 1; }
+          grep -hE "CM-GAMETEST\] [0-9]+/[0-9]+ client checks passed" run/client/logs/*.log || true
+          grep -hq "CM_GAMETEST_OK" run/client/logs/*.log
+          ! grep -hq "CM_GAMETEST_FAILED" run/client/logs/*.log
+
+      - name: Upload the client log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: game-test-client-log
+          path: run/client/logs/
+          if-no-files-found: warn

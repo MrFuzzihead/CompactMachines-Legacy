@@ -1,0 +1,104 @@
+package org.dave.CompactMachines.gametest;
+
+import net.minecraft.client.Minecraft;
+import net.minecraft.item.ItemStack;
+import net.minecraftforge.client.IItemRenderer.ItemRenderType;
+import net.minecraftforge.client.MinecraftForgeClient;
+
+import org.dave.CompactMachines.CompactMachines;
+import org.dave.CompactMachines.client.CMConfigGUI;
+import org.dave.CompactMachines.client.CMGuiFactory;
+import org.dave.CompactMachines.client.render.RenderPersonalShrinkingDevice;
+import org.dave.CompactMachines.init.ModBlocks;
+import org.dave.CompactMachines.init.ModItems;
+import org.dave.CompactMachines.machines.world.WorldProviderMachines;
+import org.dave.CompactMachines.proxy.ClientProxy;
+import org.dave.CompactMachines.reference.Textures;
+
+import cpw.mods.fml.client.registry.RenderingRegistry;
+import cpw.mods.fml.common.FMLCommonHandler;
+import cpw.mods.fml.relauncher.Side;
+import cpw.mods.fml.relauncher.SideOnly;
+
+/**
+ * Client-only in-game assertions. These cover the registrations that only exist on the physical client: the sided
+ * proxy, the item renderer, the config GUI factory and the resource locations used by the GUI screens.
+ */
+@SideOnly(Side.CLIENT)
+public final class ClientGameTests {
+
+    private ClientGameTests() {}
+
+    public static int runAll() {
+        GameTestSupport.reset();
+
+        Minecraft minecraft = Minecraft.getMinecraft();
+        GameTestSupport.check("Minecraft client instance exists", minecraft != null);
+        if (minecraft != null) {
+            GameTestSupport.check("client data directory exists", minecraft.mcDataDir != null);
+            GameTestSupport.check("client texture manager exists", minecraft.getTextureManager() != null);
+            GameTestSupport.check("client has a current screen", minecraft.currentScreen != null);
+        }
+
+        GameTestSupport.check(
+            "running on the physical client",
+            FMLCommonHandler.instance()
+                .getSide() == Side.CLIENT);
+        GameTestSupport.check("client proxy is active", CompactMachines.proxy instanceof ClientProxy);
+        GameTestSupport.check(
+            "client proxy reports the client side",
+            CompactMachines.proxy != null && CompactMachines.proxy.isClient());
+
+        checkItemRenderer();
+        checkConfigGui();
+        checkResourceLocations();
+        checkClientRegistries();
+
+        return GameTestSupport.failures();
+    }
+
+    private static void checkItemRenderer() {
+        ItemStack shrinkingDevice = new ItemStack(ModItems.psd);
+
+        Object firstPerson = MinecraftForgeClient
+            .getItemRenderer(shrinkingDevice, ItemRenderType.EQUIPPED_FIRST_PERSON);
+        GameTestSupport.check("PSD item renderer is registered", firstPerson != null);
+        GameTestSupport
+            .check("PSD item renderer has the expected type", firstPerson instanceof RenderPersonalShrinkingDevice);
+        // The renderer deliberately handles only the first-person view; a change here would affect every other view.
+        GameTestSupport.check(
+            "PSD item renderer leaves the inventory view alone",
+            MinecraftForgeClient.getItemRenderer(shrinkingDevice, ItemRenderType.INVENTORY) == null);
+    }
+
+    private static void checkConfigGui() {
+        CMGuiFactory factory = new CMGuiFactory();
+        GameTestSupport.check("config GUI factory is instantiable", factory != null);
+        GameTestSupport
+            .check("config GUI factory points at the config screen", factory.mainConfigGuiClass() == CMConfigGUI.class);
+    }
+
+    private static void checkResourceLocations() {
+        GameTestSupport.check(
+            "machine GUI texture path",
+            "textures/gui/machine.png".equals(Textures.Gui.MACHINE.getResourcePath()));
+        GameTestSupport.check(
+            "interface GUI texture path",
+            "textures/gui/interface.png".equals(Textures.Gui.INTERFACE.getResourcePath()));
+        GameTestSupport.check(
+            "villager texture path",
+            "textures/entities/villager.png".equals(Textures.Entities.VILLAGER.getResourcePath()));
+        // Cloud height is a client-only WorldProvider method, so the server harness cannot assert it.
+        GameTestSupport
+            .check("the machine dimension has no clouds", new WorldProviderMachines().getCloudHeight() == -5);
+    }
+
+    private static void checkClientRegistries() {
+        // The block and item registries are loaded on both sides. Checking one on each side catches a class-loading
+        // difference between the client and dedicated server harnesses.
+        GameTestSupport.check("machine block is registered on the client", ModBlocks.machine != null);
+        GameTestSupport.check("PSD item is registered on the client", ModItems.psd != null);
+        // RenderingRegistry is a client-only registry that is populated by the proxy during init.
+        GameTestSupport.check("rendering registry is initialised", RenderingRegistry.getNextAvailableRenderId() > 0);
+    }
+}

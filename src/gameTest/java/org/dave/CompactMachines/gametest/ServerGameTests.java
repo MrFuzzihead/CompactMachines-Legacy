@@ -1,0 +1,371 @@
+package org.dave.CompactMachines.gametest;
+
+import java.util.List;
+import java.util.Map;
+
+import net.minecraft.block.Block;
+import net.minecraft.command.ICommand;
+import net.minecraft.item.Item;
+import net.minecraft.item.ItemStack;
+import net.minecraft.item.crafting.CraftingManager;
+import net.minecraft.item.crafting.IRecipe;
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.tileentity.TileEntity;
+import net.minecraft.util.AxisAlignedBB;
+import net.minecraft.util.Vec3;
+import net.minecraft.world.WorldServer;
+import net.minecraftforge.common.DimensionManager;
+import net.minecraftforge.common.util.ForgeDirection;
+
+import org.dave.CompactMachines.CompactMachines;
+import org.dave.CompactMachines.block.BlockMachine;
+import org.dave.CompactMachines.handler.ConfigurationHandler;
+import org.dave.CompactMachines.init.ModBlocks;
+import org.dave.CompactMachines.init.ModItems;
+import org.dave.CompactMachines.init.Recipes;
+import org.dave.CompactMachines.item.ItemBlockMachine;
+import org.dave.CompactMachines.machines.EntangleRegistry;
+import org.dave.CompactMachines.machines.MachineSaveData;
+import org.dave.CompactMachines.machines.tools.ChunkLoadingTools;
+import org.dave.CompactMachines.machines.tools.CubeTools;
+import org.dave.CompactMachines.machines.world.WorldProviderMachines;
+import org.dave.CompactMachines.reference.Reference;
+import org.dave.CompactMachines.tileentity.TileEntityInterface;
+import org.dave.CompactMachines.tileentity.TileEntityMachine;
+import org.dave.CompactMachines.utility.WorldUtils;
+
+import cpw.mods.fml.common.registry.GameData;
+
+/**
+ * In-game server assertions. Everything here needs the real game: block and item registries, a live world, and the
+ * generated machine dimension. Pure logic is covered by the JUnit suite in {@code src/test/java}.
+ */
+public final class ServerGameTests {
+
+    private static final int MACHINE_META = 2;
+    private static final int MACHINE_X = 0;
+    private static final int MACHINE_Y = 200;
+    private static final int MACHINE_Z = 0;
+
+    private static WorldServer machineWorld;
+    private static int machineCoords = -1;
+
+    private ServerGameTests() {}
+
+    /**
+     * Runs every assertion.
+     *
+     * @return the number of failed assertions
+     */
+    public static int runAll() {
+        GameTestSupport.reset();
+
+        checkRegistries();
+        checkConfiguration();
+        checkMachineTileEntity();
+        checkCubeGeneration();
+        checkSpawnLocation();
+        checkMachineSaveData();
+        checkEntangleRegistry();
+        checkChunkLoading();
+
+        checkRecipes();
+        checkCommand();
+        checkBiome();
+
+        return GameTestSupport.failures();
+    }
+
+    // ---------------------------------------------------------------------------------------------------------
+    // Registries
+    // ---------------------------------------------------------------------------------------------------------
+
+    private static void checkRegistries() {
+        Block[] blocks = { ModBlocks.machine, ModBlocks.interfaceblock, ModBlocks.interfaceblockdecor,
+            ModBlocks.interfaceblockcreative, ModBlocks.innerwall, ModBlocks.innerwalldecor,
+            ModBlocks.innerwallcreative, ModBlocks.resizingcube };
+        for (Block block : blocks) {
+            String name = block == null ? null
+                : GameData.getBlockRegistry()
+                    .getNameForObject(block);
+            GameTestSupport.check(
+                "block registered: " + name,
+                name != null && name.toLowerCase()
+                    .startsWith(Reference.MOD_ID.toLowerCase() + ":"));
+        }
+
+        Item[] items = { ModItems.psd, ModItems.shrinker, ModItems.enlarger, ModItems.interfaceitem,
+            ModItems.quantumentangler };
+        for (Item item : items) {
+            String name = item == null ? null
+                : GameData.getItemRegistry()
+                    .getNameForObject(item);
+            GameTestSupport.check(
+                "item registered: " + name,
+                name != null && name.toLowerCase()
+                    .startsWith(Reference.MOD_ID.toLowerCase() + ":"));
+        }
+
+        GameTestSupport.check("machine block is a BlockMachine", ModBlocks.machine instanceof BlockMachine);
+        GameTestSupport.check(
+            "machine item has the expected metadata",
+            new ItemStack(ModBlocks.machine, 1, 4).getItemDamage() == 4);
+        GameTestSupport.check(
+            "machine item is an ItemBlockMachine",
+            Item.getItemFromBlock(ModBlocks.machine) instanceof ItemBlockMachine);
+    }
+
+    // ---------------------------------------------------------------------------------------------------------
+    // Configuration and the machine dimension
+    // ---------------------------------------------------------------------------------------------------------
+
+    private static void checkConfiguration() {
+        GameTestSupport.check("a machine dimension id was assigned", ConfigurationHandler.dimensionId != -1);
+        GameTestSupport
+            .check("the cube distance is a sane multiple of a chunk", ConfigurationHandler.cubeDistance >= 16);
+        GameTestSupport.check("the upgrade item is available", Reference.upgradeItem != null);
+
+        machineWorld = DimensionManager.getWorld(ConfigurationHandler.dimensionId);
+        GameTestSupport.check("the machine dimension is loaded", machineWorld != null);
+        if (machineWorld == null) {
+            return;
+        }
+
+        GameTestSupport.check(
+            "the machine dimension uses the Compact Machines provider",
+            machineWorld.provider instanceof WorldProviderMachines);
+        GameTestSupport.check(
+            "the machine dimension has the expected name",
+            "CompactMachinesWorld".equals(machineWorld.provider.getDimensionName()));
+        GameTestSupport.check(
+            "the respawn flag is reflected by the provider",
+            machineWorld.provider.isSurfaceWorld() == ConfigurationHandler.allowRespawning);
+        GameTestSupport.check("the machine handler is loaded", CompactMachines.instance.machineHandler != null);
+        GameTestSupport.check(
+            "the machine handler points at the machine world",
+            CompactMachines.instance.machineHandler != null
+                && CompactMachines.instance.machineHandler.getWorld() == machineWorld);
+    }
+
+    // ---------------------------------------------------------------------------------------------------------
+    // The machine block, its tile entity and the generated cube
+    // ---------------------------------------------------------------------------------------------------------
+
+    private static void checkMachineTileEntity() {
+        WorldServer overworld = MinecraftServer.getServer()
+            .worldServerForDimension(0);
+        GameTestSupport.check("the overworld is loaded", overworld != null);
+        if (overworld == null || CompactMachines.instance.machineHandler == null) {
+            return;
+        }
+
+        boolean placed = overworld.setBlock(MACHINE_X, MACHINE_Y, MACHINE_Z, ModBlocks.machine, MACHINE_META, 3);
+        GameTestSupport.check("a machine block can be placed", placed);
+
+        TileEntity tile = overworld.getTileEntity(MACHINE_X, MACHINE_Y, MACHINE_Z);
+        GameTestSupport.check("the machine block creates a tile entity", tile instanceof TileEntityMachine);
+        if (!(tile instanceof TileEntityMachine)) {
+            return;
+        }
+
+        TileEntityMachine machine = (TileEntityMachine) tile;
+        GameTestSupport.check("the tile entity keeps its metadata", machine.meta == MACHINE_META);
+        GameTestSupport.check("a new machine starts without a room", machine.coords == -1);
+
+        try {
+            int coords = CompactMachines.instance.machineHandler.createOrGetChunk(machine);
+            machineCoords = coords;
+            GameTestSupport.check("a room coordinate is allocated", coords >= 0);
+            GameTestSupport.check("the machine stores its room coordinate", machine.coords == coords);
+            GameTestSupport.check(
+                "the room size is recorded",
+                CompactMachines.instance.machineHandler.hasRoomSize(coords)
+                    && CompactMachines.instance.machineHandler.getRoomSize(coords) == MACHINE_META);
+        } catch (Throwable t) {
+            GameTestSupport.check("creating a room does not throw: " + t, false);
+        }
+    }
+
+    private static void checkCubeGeneration() {
+        if (machineWorld == null || machineCoords < 0) {
+            GameTestSupport.check("a room is available for the cube checks", false);
+            return;
+        }
+
+        GameTestSupport.check(
+            "the generated cube has the expected metadata",
+            CubeTools.getCubeSize(machineWorld, machineCoords) == MACHINE_META);
+
+        int baseX = machineCoords * ConfigurationHandler.cubeDistance;
+        int size = Reference.getBoxSize(MACHINE_META);
+
+        GameTestSupport
+            .check("the cube wall is an inner wall", machineWorld.getBlock(baseX + 1, 41, 0) == ModBlocks.innerwall);
+        GameTestSupport.check("the cube interior is air", machineWorld.isAirBlock(baseX + 1, 41, 1));
+
+        for (ForgeDirection direction : ForgeDirection.VALID_DIRECTIONS) {
+            Vec3 position = CubeTools.getInterfacePosition(machineCoords, MACHINE_META, direction);
+            int x = (int) position.xCoord;
+            int y = (int) position.yCoord;
+            int z = (int) position.zCoord;
+
+            GameTestSupport.check(
+                "the " + direction + " face has an interface block",
+                machineWorld.getBlock(x, y, z) == ModBlocks.interfaceblock);
+            TileEntity tile = machineWorld.getTileEntity(x, y, z);
+            GameTestSupport
+                .check("the " + direction + " face has an interface tile entity", tile instanceof TileEntityInterface);
+            if (tile instanceof TileEntityInterface) {
+                TileEntityInterface iface = (TileEntityInterface) tile;
+                GameTestSupport.check("the " + direction + " interface knows its room", iface.coords == machineCoords);
+                GameTestSupport
+                    .check("the " + direction + " interface knows its side", iface.side == direction.ordinal());
+            }
+        }
+
+        // The inside of the cube is one block narrower than the wall-to-wall bounding box.
+        GameTestSupport.check(
+            "the interface is on the cube boundary",
+            CubeTools.getBoundingBoxForCube(machineCoords, size)
+                .isVecInside(CubeTools.getInterfacePosition(machineCoords, MACHINE_META, ForgeDirection.UP)));
+    }
+
+    private static void checkSpawnLocation() {
+        if (machineCoords < 0 || CompactMachines.instance.machineHandler == null) {
+            GameTestSupport.check("a room is available for the spawn check", false);
+            return;
+        }
+
+        double[] location = CompactMachines.instance.machineHandler.getSpawnLocation(machineCoords);
+        GameTestSupport.check("the spawn location has three coordinates", location.length >= 3);
+
+        if (location.length >= 3) {
+            int size = Reference.getBoxSize(MACHINE_META);
+            AxisAlignedBB box = CubeTools.getBoundingBoxForCube(machineCoords, size);
+            GameTestSupport.check(
+                "the spawn location is inside the cube",
+                box.isVecInside(Vec3.createVectorHelper(location[0], location[1], location[2])));
+            GameTestSupport.check("the spawn height is the cube floor", location[1] == 42.0D);
+        }
+    }
+
+    private static void checkMachineSaveData() {
+        if (machineCoords < 0 || CompactMachines.instance.machineHandler == null) {
+            GameTestSupport.check("a room is available for the save-data check", false);
+            return;
+        }
+
+        MachineSaveData data = CompactMachines.instance.machineHandler;
+        NBTTagCompound tag = new NBTTagCompound();
+        data.writeToNBT(tag);
+
+        MachineSaveData restored = new MachineSaveData("game-test-copy");
+        restored.readFromNBT(tag);
+
+        GameTestSupport.check("the room size survives NBT", restored.hasRoomSize(machineCoords));
+        if (restored.hasRoomSize(machineCoords)) {
+            GameTestSupport
+                .check("the restored room size matches", restored.getRoomSize(machineCoords) == MACHINE_META);
+        }
+        GameTestSupport
+            .check("the restored spawn location is available", restored.getSpawnLocation(machineCoords).length >= 3);
+    }
+
+    private static void checkEntangleRegistry() {
+        if (machineWorld == null || CompactMachines.instance.entangleRegistry == null) {
+            GameTestSupport.check("the entangle registry is available", false);
+            return;
+        }
+
+        EntangleRegistry registry = CompactMachines.instance.entangleRegistry;
+        int room = 987654;
+        int first = registry.registerMachineTile(room, machineWorld, 1, 64, 1);
+        int duplicate = registry.registerMachineTile(room, machineWorld, 1, 64, 1);
+        int second = registry.registerMachineTile(room, machineWorld, 2, 64, 1);
+
+        GameTestSupport.check("the first instance id is zero", first == 0);
+        GameTestSupport.check("the duplicate keeps the same instance id", duplicate == first);
+        GameTestSupport.check("a second position gets the next instance id", second == 1);
+        GameTestSupport.check("the room reports remaining machines", registry.hasRemainingMachines(room));
+        GameTestSupport.check(
+            "both positions are registered",
+            registry.getMachinesForCoord(room)
+                .size() == 2);
+
+        registry.removeMachineTile(room, machineWorld, 1, 64, 1);
+        GameTestSupport.check(
+            "removing one position keeps the room",
+            registry.hasRemainingMachines(room) && registry.getMachinesForCoord(room)
+                .size() == 1);
+
+        registry.removeMachineTile(room, machineWorld, 2, 64, 1);
+        GameTestSupport.check("removing the last position empties the room", !registry.hasRemainingMachines(room));
+    }
+
+    private static void checkChunkLoading() {
+        if (machineCoords < 0) {
+            GameTestSupport.check("a room is available for the chunk-loading check", false);
+            return;
+        }
+
+        boolean expectedLoaded = ConfigurationHandler.chunkLoadingMode != 0;
+        GameTestSupport.check(
+            "the chunk ticket matches the configured chunk-loading mode",
+            ChunkLoadingTools.isCoordChunkLoaded(machineCoords) == expectedLoaded);
+
+        ChunkLoadingTools.disableMachine(machineCoords);
+        GameTestSupport.check(
+            "disabling a machine releases its chunk ticket",
+            !ChunkLoadingTools.isCoordChunkLoaded(machineCoords));
+    }
+
+    // ---------------------------------------------------------------------------------------------------------
+    // Recipes, commands and the biome fallback
+    // ---------------------------------------------------------------------------------------------------------
+
+    private static void checkRecipes() {
+        List<?> recipes = CraftingManager.getInstance()
+            .getRecipeList();
+        Item machineItem = Item.getItemFromBlock(ModBlocks.machine);
+
+        for (int meta = 0; meta < 6; meta++) {
+            boolean found = false;
+            for (Object object : recipes) {
+                IRecipe recipe = (IRecipe) object;
+                ItemStack output = recipe.getRecipeOutput();
+                if (output != null && output.getItem() == machineItem && output.getItemDamage() == meta) {
+                    found = true;
+                    break;
+                }
+            }
+            GameTestSupport.check("a machine recipe exists for metadata " + meta, found);
+        }
+
+        GameTestSupport.check("the largest machine recipe is defined", Recipes.getMachineRecipe(5) != null);
+        GameTestSupport.check("an out-of-range machine recipe is rejected", Recipes.getMachineRecipe(6) == null);
+
+        boolean psdRecipe = false;
+        for (Object object : recipes) {
+            ItemStack output = ((IRecipe) object).getRecipeOutput();
+            if (output != null && output.getItem() == ModItems.psd) {
+                psdRecipe = true;
+                break;
+            }
+        }
+        GameTestSupport.check("the shrinking device recipe exists", psdRecipe);
+    }
+
+    private static void checkCommand() {
+        Map<String, ICommand> commands = MinecraftServer.getServer()
+            .getCommandManager()
+            .getCommands();
+        GameTestSupport.check("the setCMCoords command is registered", commands.containsKey("setCMCoords"));
+    }
+
+    private static void checkBiome() {
+        GameTestSupport.check(
+            "the configured default biome resolves",
+            WorldUtils.getBiomeByName(ConfigurationHandler.defaultBiome) != null);
+    }
+}
