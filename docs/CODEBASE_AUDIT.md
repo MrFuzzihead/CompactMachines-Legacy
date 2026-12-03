@@ -75,6 +75,10 @@
 > message and is rejected, and decorative/creative wall and interface variants now match the inner blocks' light
 > opacity. The remaining P2 work is the PSD guide screen, full spatial-grid allocation/migration, spawnRate/sleep
 > hints beyond the basic rejection, water vaporisation compat, and the larger wall/tunnel polish.
+>
+> **Water-vapor status (branch `feat/water-vapor`):** `doesWaterVaporize` is now a config option and sets the
+> machine provider's hell-world flag, making water buckets vaporize when enabled. Spatial-grid allocation,
+> spawnRate and the larger wall/tunnel polish remain.
 
 ---
 
