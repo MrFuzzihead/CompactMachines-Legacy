@@ -47,6 +47,14 @@ public final class NEIInfoPages {
         return PAGES.length;
     }
 
+    public static String[] filters() {
+        String[] filters = new String[PAGES.length];
+        for (int i = 0; i < PAGES.length; i++) {
+            filters[i] = PAGES[i][0];
+        }
+        return filters;
+    }
+
     public static void register() {
         if (!Loader.isModLoaded(NEI_MOD_ID)) {
             return;

@@ -22,6 +22,7 @@ import org.dave.CompactMachines.reference.Textures;
 
 import cpw.mods.fml.client.registry.RenderingRegistry;
 import cpw.mods.fml.common.FMLCommonHandler;
+import cpw.mods.fml.common.registry.GameRegistry;
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
 
@@ -144,6 +145,20 @@ public final class ClientGameTests {
             checkNeiFilter("<" + Reference.MOD_ID + ":machine:0>", new ItemStack(ModBlocks.machine, 1, 0), true);
             checkNeiFilter("<" + Reference.MOD_ID + ":machine:0>", new ItemStack(ModBlocks.machine, 1, 1), false);
             checkNeiFilter("<" + Reference.MOD_ID + ":psd>", new ItemStack(ModItems.psd), true);
+
+            for (String filter : NEIInfoPages.filters()) {
+                String identifier = filter.substring(filter.indexOf(':') + 1, filter.length() - 1);
+                String[] parts = identifier.split(":");
+                ItemStack stack = GameRegistry.findItemStack(Reference.MOD_ID, parts[0], 1);
+                if (stack == null) {
+                    GameTestSupport.check("NEI filter target exists: " + filter, false);
+                    continue;
+                }
+                if (parts.length > 1) {
+                    stack.setItemDamage(Integer.parseInt(parts[1]));
+                }
+                checkNeiFilter(filter, stack, true);
+            }
         } catch (Throwable t) {
             GameTestSupport.check("NEI information pages can be inspected: " + t, false);
         }
