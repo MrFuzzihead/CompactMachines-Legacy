@@ -44,9 +44,9 @@
 > lifecycle, room identity, and Forge's optional-interface contract. All P1 items are complete.
 >
 > **P1 validation batch:** added chunk-ticket data/tool/callback tests, shared-storage save/load/removal tests,
-> real container diff tests, storage-facade tests, disabled-integration delegate tests, a Waila callback-path
-> test, and an in-game machine break/removal assertion. JaCoCo is now 22.5% line / 17.1% branch; the in-game
-> server harness covers 91 checks and the client harness 19.
+> real container diff tests, storage-facade tests, integration-delegate default/enabled tests, dimension-server
+> and packet-validation tests, a Waila callback-path test, and an in-game machine break/removal assertion.
+> JaCoCo is now 23.6% line / 18.6% branch; the in-game server harness covers 91 checks and the client harness 19.
 
 ---
 
