@@ -150,7 +150,7 @@ public class GuiInterface extends AbstractGuiCM {
     public void drawTooltips(int mouseX, int mouseY) {
         List<String> lines = new ArrayList<String>(2);
 
-        if (isPointInRegion(76, 45, 24, 16, mouseX, mouseY)) {
+        if (isPointInRegion(79, 44, 18, 18, mouseX, mouseY)) {
             String side = ForgeDirection.getOrientation(tileEntityInterface.side)
                 .toString();
             side = side.substring(0, 1) + side.substring(1)

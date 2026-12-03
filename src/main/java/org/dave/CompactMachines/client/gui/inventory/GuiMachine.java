@@ -87,7 +87,7 @@ public class GuiMachine extends AbstractGuiCM {
             int aspectId = tileEntityMachine._aspectid[i];
             int aspectAmount = tileEntityMachine._aspectamount[i];
 
-            if (isPointInRegion(xPositions[i] - 4, yPositions[i], 24, 16, mouseX, mouseY)) {
+            if (isPointInRegion(xPositions[i] - 1, yPositions[i] - 1, 18, 18, mouseX, mouseY)) {
                 String side = ForgeDirection.getOrientation(i)
                     .toString();
                 side = side.substring(0, 1) + side.substring(1)
