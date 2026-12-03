@@ -34,6 +34,11 @@
 > allocation, transactional room creation/removal with a data version, and per-crafter progress-value diffing
 > are implemented. Remaining P1 work: tile facade/delegate split, shared GUI tank/tooltip extraction, and a
 > deeper client/server event split.
+>
+> **P1 batch 1 continuation (branch `refactor/p1-batch-1`):** shared GUI tank/tooltip rendering now lives in
+> `AbstractGuiCM`, client-only tooltip/config/disconnect events moved to `CMClientEventHandler`, and the
+> player-rotation packet uses a common dispatcher so the common message class no longer references client
+> classes. Remaining P1 work: the TileEntity facade/integration-delegate split.
 
 ---
 
@@ -1245,7 +1250,7 @@ floor only once the optional-integration surface is excluded or mocked.
 | `refactor/remove-reflection` (done) | `StorageFactory` registry; public Thaumcraft jar icon; no mixin needed | â€” |
 | `fix/critical-batch-1` (done) | C1-C7 + dimension/chunk/storage/network tests; full-int dimension ids for EndlessIDs packs | â€” |
 | `fix/p0-batch-2` (done) | H1/H2/H3/H4/H12/H13/H9; transactional fluid/save paths, NBT-safe item merge, gas simulate, config normalization | — |
-| `refactor/p1-batch-1` (done) | typed storage keys/cache, hopping-only lookup, chunk-ticket free-slot handling, room lifecycle/dataVersion, container diff sync | — |
+| `refactor/p1-batch-1` (done) | typed storage keys/cache, hopping-only lookup, chunk-ticket free-slot handling, room lifecycle/dataVersion, container diff sync, shared GUI base, client event/message split | — |
 | `refactor/dimension-lifecycle` | `DimensionRegistration`, C1, C2, C3, C4, chunk-ticket tests | â€” |
 | `refactor/storage-key` | typed key/factory, C5, remove reflection, per-tile cache | â€” |
 | `refactor/tile-delegates` | facade/delegates, integration split, H3/H4/M9 | storage-key |
