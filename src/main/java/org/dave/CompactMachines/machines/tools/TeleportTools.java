@@ -110,6 +110,9 @@ public class TeleportTools {
 
     public static void teleportPlayerToMachineWorld(EntityPlayerMP player, TileEntityMachine machine) {
         int coords = CompactMachines.instance.machineHandler.createOrGetChunk(machine);
+        if (coords < 0) {
+            return;
+        }
         teleportPlayerToCoords(player, coords, false);
     }
 

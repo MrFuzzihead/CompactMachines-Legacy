@@ -11,9 +11,12 @@ import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Iterator;
 import java.util.LinkedList;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import net.minecraft.nbt.CompressedStreamTools;
 import net.minecraft.nbt.NBTTagCompound;
@@ -48,9 +51,10 @@ public class SharedStorageHandler {
     private static SharedStorageHandler serverStorageHandler;
     private static SharedStorageHandler clientStorageHandler;
 
-    private Map<String, AbstractSharedStorage> storageMap;
+    private Map<StorageKey, AbstractSharedStorage> storageMap;
     private Map<String, List<AbstractSharedStorage>> storageList;
     private Map<String, StorageFactory> factoryMap;
+    private Set<String> hoppingTypes;
 
     public final boolean client;
 
@@ -66,19 +70,34 @@ public class SharedStorageHandler {
     }
 
     public SharedStorageHandler(boolean client) {
+        this(client, true);
+    }
+
+    SharedStorageHandler(boolean client, boolean registerDefaults) {
         this.client = client;
 
-        storageMap = Collections.synchronizedMap(new HashMap<String, AbstractSharedStorage>());
+        storageMap = Collections.synchronizedMap(new HashMap<StorageKey, AbstractSharedStorage>());
         storageList = Collections.synchronizedMap(new HashMap<String, List<AbstractSharedStorage>>());
         dirtyStorage = Collections.synchronizedList(new LinkedList<AbstractSharedStorage>());
         factoryMap = Collections.synchronizedMap(new HashMap<String, StorageFactory>());
+        hoppingTypes = new HashSet<String>();
 
-        registerModInteraction("item", ItemSharedStorage::new);
-        registerModInteraction("liquid", FluidSharedStorage::new);
-        registerModInteraction("flux", FluxSharedStorage::new);
+        if (registerDefaults) {
+            registerDefaultInteractions();
+        }
+
+        if (!client) {
+            load();
+        }
+    }
+
+    private void registerDefaultInteractions() {
+        registerHoppingInteraction("item", ItemSharedStorage::new);
+        registerHoppingInteraction("liquid", FluidSharedStorage::new);
+        registerHoppingInteraction("flux", FluxSharedStorage::new);
 
         if (Reference.MEK_AVAILABLE) {
-            registerModInteraction("gas", GasSharedStorage::new);
+            registerHoppingInteraction("gas", GasSharedStorage::new);
         }
 
         if (Reference.AE_AVAILABLE) {
@@ -98,19 +117,23 @@ public class SharedStorageHandler {
         }
 
         if (Reference.THAUMCRAFT_AVAILABLE) {
-            registerModInteraction("thaumcraft", ThaumcraftSharedStorage::new);
+            registerHoppingInteraction("thaumcraft", ThaumcraftSharedStorage::new);
         }
 
         if (Reference.PNEUMATICCRAFT_AVAILABLE) {
             registerModInteraction("PneumaticCraft", PneumaticCraftSharedStorage::new);
         }
-
-        if (!client) {
-            load();
-        }
     }
 
     public void registerModInteraction(String key, StorageFactory factory) {
+        registerModInteraction(key, factory, false);
+    }
+
+    public void registerHoppingInteraction(String key, StorageFactory factory) {
+        registerModInteraction(key, factory, true);
+    }
+
+    private void registerModInteraction(String key, StorageFactory factory, boolean hopping) {
         if (storageList.containsKey(key)) {
             LogHelper.error("Double registration of abstract storage: " + key);
             return;
@@ -118,6 +141,9 @@ public class SharedStorageHandler {
 
         storageList.put(key, new ArrayList<AbstractSharedStorage>());
         factoryMap.put(key, factory);
+        if (hopping) {
+            hoppingTypes.add(key);
+        }
     }
 
     public void requestSave(AbstractSharedStorage storage) {
@@ -152,9 +178,7 @@ public class SharedStorageHandler {
             return false;
         }
 
-        String key = coord + "|" + side + "|" + type;
-
-        return storageMap.containsKey(key);
+        return storageMap.containsKey(new StorageKey(coord, side, type));
     }
 
     public List<AbstractSharedStorage> getAllStorages(int coord, int side) {
@@ -173,6 +197,58 @@ public class SharedStorageHandler {
         return result;
     }
 
+    /**
+     * Returns only the storage types that can hop items/fluids/gas/RF/essentia. The tile update loops must not create
+     * AE/OC/Botania/PneumaticCraft/BR storages every tick just to discover that they are not hoppers.
+     */
+    public List<AbstractSharedStorage> getAllHoppingStorages(int coord, int side) {
+        if (!isValidLocation(coord, side) || hoppingTypes.isEmpty()) {
+            return Collections.emptyList();
+        }
+
+        List<AbstractSharedStorage> result = Lists.newArrayList();
+        for (String type : hoppingTypes) {
+            AbstractSharedStorage storage = getStorage(coord, side, type);
+            if (storage != null) {
+                result.add(storage);
+            }
+        }
+
+        return result;
+    }
+
+    /**
+     * Removes every storage belonging to a deleted room and prunes the corresponding save-data keys.
+     */
+    public void removeStorages(int coord) {
+        if (coord < 0) {
+            return;
+        }
+
+        synchronized (storageMap) {
+            Iterator<Map.Entry<StorageKey, AbstractSharedStorage>> iterator = storageMap.entrySet()
+                .iterator();
+            while (iterator.hasNext()) {
+                Map.Entry<StorageKey, AbstractSharedStorage> entry = iterator.next();
+                StorageKey key = entry.getKey();
+                if (key.coord != coord) {
+                    continue;
+                }
+
+                AbstractSharedStorage storage = entry.getValue();
+                List<AbstractSharedStorage> storages = storageList.get(key.type);
+                if (storages != null) {
+                    storages.remove(storage);
+                }
+                if (saveTag != null) {
+                    saveTag.removeTag(key.toString());
+                }
+                dirtyStorage.remove(storage);
+                iterator.remove();
+            }
+        }
+    }
+
     public AbstractSharedStorage getStorage(int coord, int side, String type) {
         return getStorage(coord, side, 0, type);
     }
@@ -182,7 +258,8 @@ public class SharedStorageHandler {
             return null;
         }
 
-        String key = coord + "|" + side + "|" + type;
+        StorageKey key = new StorageKey(coord, side, type);
+        String saveKey = key.toString();
 
         AbstractSharedStorage storage = storageMap.get(key);
         if (storage == null) {
@@ -194,17 +271,17 @@ public class SharedStorageHandler {
             try {
                 storage = factory.create(this, coord, side);
             } catch (RuntimeException e) {
-                LogHelper.error("Could not create storage of type '" + type + "' for " + key + ": " + e);
+                LogHelper.error("Could not create storage of type '" + type + "' for " + saveKey + ": " + e);
                 return null;
             }
 
             if (storage == null) {
-                LogHelper.error("Storage factory for type '" + type + "' returned null for " + key);
+                LogHelper.error("Storage factory for type '" + type + "' returned null for " + saveKey);
                 return null;
             }
 
-            if (!client && saveTag.hasKey(key) && storage instanceof AbstractBufferedStorage) {
-                ((AbstractBufferedStorage) storage).loadFromTag(saveTag.getCompoundTag(key));
+            if (!client && saveTag.hasKey(saveKey) && storage instanceof AbstractBufferedStorage) {
+                ((AbstractBufferedStorage) storage).loadFromTag(saveTag.getCompoundTag(saveKey));
             }
 
             storageMap.put(key, storage);

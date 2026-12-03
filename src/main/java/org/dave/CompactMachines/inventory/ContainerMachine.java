@@ -150,7 +150,7 @@ public class ContainerMachine extends ContainerCM {
 
         if (Reference.BOTANIA_AVAILABLE) {
             for (int i = 0; i < crafters.size(); i++) {
-                ((ICrafting) crafters.get(i)).sendProgressBarUpdate(this, 80, tileEntityMachine.getCurrentMana());
+                sendProgress((ICrafting) crafters.get(i), 80, tileEntityMachine.getCurrentMana());
             }
         }
 
@@ -162,13 +162,11 @@ public class ContainerMachine extends ContainerCM {
                 if (tank != null) {
                     for (int i = 0; i < crafters.size(); i++) {
                         if (tank.fluid != null && tank.fluid.amount != 0) {
-                            ((ICrafting) crafters.get(i))
-                                .sendProgressBarUpdate(this, 40 + dir.ordinal(), tank.fluid.amount);
-                            ((ICrafting) crafters.get(i))
-                                .sendProgressBarUpdate(this, 50 + dir.ordinal(), tank.fluid.getFluidID());
+                            sendProgress((ICrafting) crafters.get(i), 40 + dir.ordinal(), tank.fluid.amount);
+                            sendProgress((ICrafting) crafters.get(i), 50 + dir.ordinal(), tank.fluid.getFluidID());
                         } else {
-                            ((ICrafting) crafters.get(i)).sendProgressBarUpdate(this, 40 + dir.ordinal(), 0);
-                            ((ICrafting) crafters.get(i)).sendProgressBarUpdate(this, 50 + dir.ordinal(), 0);
+                            sendProgress((ICrafting) crafters.get(i), 40 + dir.ordinal(), 0);
+                            sendProgress((ICrafting) crafters.get(i), 50 + dir.ordinal(), 0);
                         }
                     }
                 }
@@ -180,16 +178,15 @@ public class ContainerMachine extends ContainerCM {
                 if (gasContents != null) {
                     for (int i = 0; i < crafters.size(); i++) {
                         if (gasContents.amount > 0) {
-                            ((ICrafting) crafters.get(i))
-                                .sendProgressBarUpdate(this, 66 + dir.ordinal(), gasContents.amount);
-                            ((ICrafting) crafters.get(i)).sendProgressBarUpdate(
-                                this,
+                            sendProgress((ICrafting) crafters.get(i), 66 + dir.ordinal(), gasContents.amount);
+                            sendProgress(
+                                (ICrafting) crafters.get(i),
                                 72 + dir.ordinal(),
                                 gasContents.getGas()
                                     .getID());
                         } else {
-                            ((ICrafting) crafters.get(i)).sendProgressBarUpdate(this, 66 + dir.ordinal(), 0);
-                            ((ICrafting) crafters.get(i)).sendProgressBarUpdate(this, 72 + dir.ordinal(), 0);
+                            sendProgress((ICrafting) crafters.get(i), 66 + dir.ordinal(), 0);
+                            sendProgress((ICrafting) crafters.get(i), 72 + dir.ordinal(), 0);
                         }
                     }
                 }
@@ -202,22 +199,21 @@ public class ContainerMachine extends ContainerCM {
                 if (aspect != null) {
                     for (int i = 0; i < crafters.size(); i++) {
                         if (aspectAmount > 0) {
-                            ((ICrafting) crafters.get(i)).sendProgressBarUpdate(this, 81 + dir.ordinal(), aspectAmount);
-                            ((ICrafting) crafters.get(i)).sendProgressBarUpdate(
-                                this,
+                            sendProgress((ICrafting) crafters.get(i), 81 + dir.ordinal(), aspectAmount);
+                            sendProgress(
+                                (ICrafting) crafters.get(i),
                                 87 + dir.ordinal(),
                                 ThaumcraftSharedStorage.getIDForAspect(aspect));
                         } else {
-                            ((ICrafting) crafters.get(i)).sendProgressBarUpdate(this, 81 + dir.ordinal(), 0);
-                            ((ICrafting) crafters.get(i)).sendProgressBarUpdate(this, 87 + dir.ordinal(), 0);
+                            sendProgress((ICrafting) crafters.get(i), 81 + dir.ordinal(), 0);
+                            sendProgress((ICrafting) crafters.get(i), 87 + dir.ordinal(), 0);
                         }
                     }
                 }
             }
 
             for (int i = 0; i < crafters.size(); i++) {
-                ((ICrafting) crafters.get(i))
-                    .sendProgressBarUpdate(this, 60 + dir.ordinal(), tileEntityMachine.getEnergyStored(dir));
+                sendProgress((ICrafting) crafters.get(i), 60 + dir.ordinal(), tileEntityMachine.getEnergyStored(dir));
             }
         }
     }

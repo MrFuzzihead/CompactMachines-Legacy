@@ -16,11 +16,15 @@ import org.dave.CompactMachines.machines.tools.ChunkLoadingTools;
 import org.dave.CompactMachines.machines.tools.CubeTools;
 import org.dave.CompactMachines.reference.Reference;
 import org.dave.CompactMachines.tileentity.TileEntityMachine;
+import org.dave.CompactMachines.utility.LogHelper;
 import org.dave.CompactMachines.utility.PlayerUtils;
 
 public class MachineSaveData extends WorldSavedData {
 
+    public static final int DATA_VERSION = 1;
+
     int nextCoord;
+    int dataVersion = DATA_VERSION;
     private World worldObj;
 
     HashMap<Integer, double[]> spawnPoints = new HashMap<Integer, double[]>();
@@ -54,11 +58,9 @@ public class MachineSaveData extends WorldSavedData {
     }
 
     public double[] getSpawnLocation(int coord) {
-        boolean usingPresetSpawnpoint = false;
         double[] destination = new double[] { coord * ConfigurationHandler.cubeDistance + 1.5, 42, 1.5 };
         if (spawnPoints.containsKey(coord)) {
             destination = spawnPoints.get(coord);
-            usingPresetSpawnpoint = true;
         } else if (roomSizes.containsKey(coord)) {
             int size = Reference.getBoxSize(roomSizes.get(coord));
 
@@ -70,28 +72,68 @@ public class MachineSaveData extends WorldSavedData {
     }
 
     public int createOrGetChunk(TileEntityMachine machine) {
-        if (machine.coords != -1) {
+        if (machine.coords >= 0) {
+            if (!roomSizes.containsKey(machine.coords)) {
+                // A restored/commanded machine can point at a room whose metadata was lost. Rebuild the room around
+                // the existing id rather than leaving the player in a void or reusing the id for another machine.
+                try {
+                    CubeTools.generateCube(machine);
+                    roomSizes.put(machine.coords, machine.meta);
+                    ChunkLoadingTools.forceChunkLoad(machine.coords);
+                    markDirty();
+                } catch (RuntimeException e) {
+                    LogHelper.error("Could not rebuild room " + machine.coords + ": " + e);
+                    return -1;
+                }
+            }
             return machine.coords;
         }
 
-        // LogHelper.info("Reserving new coords...");
-        machine.coords = nextCoord;
-        machine.markDirty();
+        int coord = nextCoord;
+        while (roomSizes.containsKey(coord)) {
+            coord++;
+        }
 
-        nextCoord++;
+        machine.coords = coord;
+        try {
+            CubeTools.generateCube(machine);
+            roomSizes.put(coord, machine.meta);
+            nextCoord = coord + 1;
+            ChunkLoadingTools.forceChunkLoad(coord);
+            machine.markDirty();
+            markDirty();
+            return coord;
+        } catch (RuntimeException e) {
+            // Do not leave a machine pointing at a room that was never recorded.
+            roomSizes.remove(coord);
+            machine.coords = -1;
+            machine.markDirty();
+            LogHelper.error("Could not create room " + coord + ": " + e);
+            return -1;
+        }
+    }
 
-        CubeTools.generateCube(machine);
-        ChunkLoadingTools.forceChunkLoad(machine.coords);
+    /**
+     * Removes a non-upgraded room's metadata. The caller is responsible for removing shared storages and any
+     * remaining world contents.
+     */
+    public void removeRoom(int coord) {
+        if (coord < 0) {
+            return;
+        }
 
-        roomSizes.put(machine.coords, machine.meta);
-        this.markDirty();
-
-        return machine.coords;
+        roomSizes.remove(coord);
+        spawnPoints.remove(coord);
+        markDirty();
     }
 
     @Override
     public void readFromNBT(NBTTagCompound nbt) {
+        dataVersion = nbt.hasKey("dataVersion") ? nbt.getInteger("dataVersion") : 0;
         nextCoord = nbt.getInteger("nextMachineCoord");
+        if (nextCoord < 0) {
+            nextCoord = 0;
+        }
 
         if (nbt.hasKey("spawnpoints")) {
             spawnPoints.clear();
@@ -117,10 +159,21 @@ public class MachineSaveData extends WorldSavedData {
                 roomSizes.put(coords, size);
             }
         }
+
+        int maxCoord = -1;
+        for (int coord : roomSizes.keySet()) {
+            if (coord > maxCoord) {
+                maxCoord = coord;
+            }
+        }
+        if (nextCoord <= maxCoord) {
+            nextCoord = maxCoord + 1;
+        }
     }
 
     @Override
     public void writeToNBT(NBTTagCompound nbt) {
+        nbt.setInteger("dataVersion", DATA_VERSION);
         nbt.setInteger("nextMachineCoord", nextCoord);
 
         NBTTagList sizeList = new NBTTagList();
@@ -169,7 +222,8 @@ public class MachineSaveData extends WorldSavedData {
     }
 
     public int getRoomSize(int coord) {
-        return roomSizes.get(coord);
+        Integer size = roomSizes.get(coord);
+        return size == null ? -1 : size;
     }
 
     public boolean hasRoomSize(int coord) {

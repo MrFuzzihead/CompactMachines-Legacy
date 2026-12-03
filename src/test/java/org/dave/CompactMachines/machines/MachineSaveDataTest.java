@@ -70,6 +70,41 @@ public class MachineSaveDataTest {
     }
 
     @Test
+    public void anUnknownRoomSizeIsMinusOne() {
+        MachineSaveData data = new MachineSaveData("test");
+        Assert.assertEquals(-1, data.getRoomSize(12345));
+    }
+
+    @Test
+    public void readingRepairsANextCoordinateThatWouldCollide() {
+        NBTTagCompound tag = new NBTTagCompound();
+        tag.setInteger("nextMachineCoord", 0);
+        NBTTagList rooms = new NBTTagList();
+        NBTTagCompound room = new NBTTagCompound();
+        room.setInteger("coords", 9);
+        room.setInteger("size", 2);
+        rooms.appendTag(room);
+        tag.setTag("roomsizes", rooms);
+
+        MachineSaveData data = new MachineSaveData("test");
+        data.readFromNBT(tag);
+
+        Assert.assertEquals(10, data.nextCoord);
+    }
+
+    @Test
+    public void removingARoomAlsoDropsItsSpawnPoint() {
+        MachineSaveData data = new MachineSaveData("test");
+        data.roomSizes.put(3, 2);
+        data.spawnPoints.put(3, new double[] { 1.0D, 42.0D, 1.0D });
+
+        data.removeRoom(3);
+
+        Assert.assertFalse(data.hasRoomSize(3));
+        Assert.assertFalse(data.spawnPoints.containsKey(3));
+    }
+
+    @Test
     public void nbtRoundTripsRoomSizesAndSpawnPoints() {
         MachineSaveData original = new MachineSaveData("test");
         original.nextCoord = 9;

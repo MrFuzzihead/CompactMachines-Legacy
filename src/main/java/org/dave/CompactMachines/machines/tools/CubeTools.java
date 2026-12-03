@@ -8,6 +8,7 @@ import net.minecraft.entity.item.EntityItem;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.AxisAlignedBB;
 import net.minecraft.util.Vec3;
 import net.minecraft.world.IBlockAccess;
@@ -159,9 +160,13 @@ public class CubeTools {
         // After creating the Block, make sure the TileEntities inside have their information ready.
         for (ForgeDirection dir : ForgeDirection.VALID_DIRECTIONS) {
             Vec3 pos = CubeTools.getInterfacePosition(machine.coords, machine.meta, dir);
-            TileEntityInterface te = (TileEntityInterface) machineWorld
-                .getTileEntity((int) pos.xCoord, (int) pos.yCoord, (int) pos.zCoord);
-            te.setCoordSide(machine.coords, dir.ordinal());
+            TileEntity tileEntity = machineWorld.getTileEntity((int) pos.xCoord, (int) pos.yCoord, (int) pos.zCoord);
+            if (!(tileEntity instanceof TileEntityInterface)) {
+                throw new IllegalStateException(
+                    "Could not create the " + dir + " interface for room " + machine.coords);
+            }
+
+            ((TileEntityInterface) tileEntity).setCoordSide(machine.coords, dir.ordinal());
         }
     }
 
@@ -234,6 +239,10 @@ public class CubeTools {
 
         for (ForgeDirection dir : ForgeDirection.VALID_DIRECTIONS) {
             ItemSharedStorage storage = machine.getStorage(dir.ordinal());
+            if (storage == null) {
+                continue;
+            }
+
             ItemStack storedStack = storage.getStackInSlot(0);
             if (storedStack != null && storedStack.stackSize > 0) {
                 stacks.add(storedStack);

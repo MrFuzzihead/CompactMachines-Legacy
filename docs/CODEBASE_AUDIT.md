@@ -28,6 +28,12 @@
 > gas transfer honors simulate flags, BR dirtying is change-driven and server-only, shared-storage saves are
 > written atomically before dirty state is cleared, fluid hopping drains the accepted amount, and config
 > validation normalizes dimension/cubeDistance/capacity/RGB values. Added item-storage merge/NBT tests.
+>
+> **P1 batch 1 status (branch `refactor/p1-batch-1`):** typed `StorageKey` lookups, per-tile handler caching,
+> hopping-only storage lookups, null-neighbour skipping, identity-based chunk-ticket handling with free-slot
+> allocation, transactional room creation/removal with a data version, and per-crafter progress-value diffing
+> are implemented. Remaining P1 work: tile facade/delegate split, shared GUI tank/tooltip extraction, and a
+> deeper client/server event split.
 
 ---
 
@@ -1239,6 +1245,7 @@ floor only once the optional-integration surface is excluded or mocked.
 | `refactor/remove-reflection` (done) | `StorageFactory` registry; public Thaumcraft jar icon; no mixin needed | — |
 | `fix/critical-batch-1` (done) | C1-C7 + dimension/chunk/storage/network tests; full-int dimension ids for EndlessIDs packs | — |
 | `fix/p0-batch-2` (done) | H1/H2/H3/H4/H12/H13/H9; transactional fluid/save paths, NBT-safe item merge, gas simulate, config normalization | � |
+| `refactor/p1-batch-1` (done) | typed storage keys/cache, hopping-only lookup, chunk-ticket free-slot handling, room lifecycle/dataVersion, container diff sync | � |
 | `refactor/dimension-lifecycle` | `DimensionRegistration`, C1, C2, C3, C4, chunk-ticket tests | — |
 | `refactor/storage-key` | typed key/factory, C5, remove reflection, per-tile cache | — |
 | `refactor/tile-delegates` | facade/delegates, integration split, H3/H4/M9 | storage-key |

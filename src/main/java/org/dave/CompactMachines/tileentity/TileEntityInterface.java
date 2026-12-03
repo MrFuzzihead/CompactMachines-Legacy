@@ -81,6 +81,8 @@ public class TileEntityInterface extends TileEntityCM
     public int _aspectid;
     public int _aspectamount;
 
+    private SharedStorageHandler cachedStorageHandler;
+
     public TileEntityInterface() {
         super();
         coords = -1;
@@ -100,7 +102,14 @@ public class TileEntityInterface extends TileEntityCM
     }
 
     private SharedStorageHandler storageHandler() {
-        return worldObj == null ? null : SharedStorageHandler.instance(worldObj.isRemote);
+        if (worldObj == null) {
+            return null;
+        }
+
+        if (cachedStorageHandler == null || cachedStorageHandler.client != worldObj.isRemote) {
+            cachedStorageHandler = SharedStorageHandler.instance(worldObj.isRemote);
+        }
+        return cachedStorageHandler;
     }
 
     private AbstractSharedStorage getStorageForSide(String type) {
@@ -298,13 +307,13 @@ public class TileEntityInterface extends TileEntityCM
             .getTileEntity(xCoord + dir.offsetX, yCoord + dir.offsetY, zCoord + dir.offsetZ);
 
         if (tileEntityInside != null) {
-            for (AbstractSharedStorage storage : SharedStorageHandler.instance(false)
-                .getAllStorages(coords, side)) {
-                if (!(storage instanceof AbstractHoppingStorage)) {
-                    continue;
+            SharedStorageHandler handler = storageHandler();
+            if (handler != null) {
+                for (AbstractSharedStorage storage : handler.getAllHoppingStorages(coords, side)) {
+                    if (storage instanceof AbstractHoppingStorage) {
+                        hopStorage((AbstractHoppingStorage) storage, tileEntityInside);
+                    }
                 }
-
-                hopStorage((AbstractHoppingStorage) storage, tileEntityInside);
             }
         }
     }

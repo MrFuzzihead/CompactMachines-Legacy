@@ -71,6 +71,38 @@ public class StorageFactoryTest {
     }
 
     @Test
+    public void onlyHoppingRegistrationsAreReturnedByTheHoppingLookup() {
+        SharedStorageHandler handler = new SharedStorageHandler(true, false);
+        handler.registerHoppingInteraction("test", TestStorage::new);
+        handler.registerModInteraction("other", TestStorage::new);
+
+        AbstractSharedStorage hopping = handler.getStorage(7, 3, "test");
+        AbstractSharedStorage nonHopping = handler.getStorage(7, 3, "other");
+
+        Assert.assertNotNull(hopping);
+        Assert.assertNotNull(nonHopping);
+        Assert.assertEquals(
+            1,
+            handler.getAllHoppingStorages(7, 3)
+                .size());
+        Assert.assertSame(
+            hopping,
+            handler.getAllHoppingStorages(7, 3)
+                .get(0));
+    }
+
+    @Test
+    public void removingARoomRemovesAllOfItsStorages() {
+        SharedStorageHandler handler = new SharedStorageHandler(true, false);
+        handler.registerModInteraction("test", TestStorage::new);
+        Assert.assertNotNull(handler.getStorage(7, 3, "test"));
+
+        handler.removeStorages(7);
+
+        Assert.assertFalse(handler.storageExists(7, 3, 0, "test"));
+    }
+
+    @Test
     public void aFactoryThatReturnsNullIsTreatedAsUnavailable() {
         SharedStorageHandler handler = new SharedStorageHandler(true);
         handler.registerModInteraction("test", (storageHandler, coord, side) -> null);

@@ -81,11 +81,11 @@ public class ContainerInterface extends ContainerCM {
             if (tank != null) {
                 for (int i = 0; i < crafters.size(); i++) {
                     if (tank.fluid != null && tank.fluid.amount != 0) {
-                        ((ICrafting) crafters.get(i)).sendProgressBarUpdate(this, 31, tank.fluid.amount);
-                        ((ICrafting) crafters.get(i)).sendProgressBarUpdate(this, 32, tank.fluid.getFluidID());
+                        sendProgress((ICrafting) crafters.get(i), 31, tank.fluid.amount);
+                        sendProgress((ICrafting) crafters.get(i), 32, tank.fluid.getFluidID());
                     } else {
-                        ((ICrafting) crafters.get(i)).sendProgressBarUpdate(this, 31, 0);
-                        ((ICrafting) crafters.get(i)).sendProgressBarUpdate(this, 32, 0);
+                        sendProgress((ICrafting) crafters.get(i), 31, 0);
+                        sendProgress((ICrafting) crafters.get(i), 32, 0);
                     }
                 }
             }
@@ -97,42 +97,42 @@ public class ContainerInterface extends ContainerCM {
             if (gasContents != null) {
                 for (int i = 0; i < crafters.size(); i++) {
                     if (gasContents.amount > 0) {
-                        ((ICrafting) crafters.get(i)).sendProgressBarUpdate(this, 35, gasContents.amount);
-                        ((ICrafting) crafters.get(i)).sendProgressBarUpdate(
-                            this,
+                        sendProgress((ICrafting) crafters.get(i), 35, gasContents.amount);
+                        sendProgress(
+                            (ICrafting) crafters.get(i),
                             36,
                             gasContents.getGas()
                                 .getID());
                     } else {
-                        ((ICrafting) crafters.get(i)).sendProgressBarUpdate(this, 35, 0);
-                        ((ICrafting) crafters.get(i)).sendProgressBarUpdate(this, 36, 0);
+                        sendProgress((ICrafting) crafters.get(i), 35, 0);
+                        sendProgress((ICrafting) crafters.get(i), 36, 0);
                     }
                 }
             }
         }
 
         for (int i = 0; i < crafters.size(); i++) {
-            ((ICrafting) crafters.get(i))
-                .sendProgressBarUpdate(this, 33, tileEntityInterface.getEnergyStored(ForgeDirection.UNKNOWN));
-            ((ICrafting) crafters.get(i))
-                .sendProgressBarUpdate(this, 34, tileEntityInterface.getHoppingMode(ForgeDirection.UNKNOWN));
+            sendProgress((ICrafting) crafters.get(i), 33, tileEntityInterface.getEnergyStored(ForgeDirection.UNKNOWN));
+            sendProgress((ICrafting) crafters.get(i), 34, tileEntityInterface.getHoppingMode(ForgeDirection.UNKNOWN));
 
             if (Reference.BOTANIA_AVAILABLE) {
-                ((ICrafting) crafters.get(i)).sendProgressBarUpdate(this, 37, tileEntityInterface.getCurrentMana());
+                sendProgress((ICrafting) crafters.get(i), 37, tileEntityInterface.getCurrentMana());
             }
 
             if (Reference.THAUMCRAFT_AVAILABLE) {
                 if (tileEntityInterface.getEssentiaAmount(ForgeDirection.UNKNOWN) > 0) {
-                    ((ICrafting) crafters.get(i))
-                        .sendProgressBarUpdate(this, 38, tileEntityInterface.getEssentiaAmount(ForgeDirection.UNKNOWN));
-                    ((ICrafting) crafters.get(i)).sendProgressBarUpdate(
-                        this,
+                    sendProgress(
+                        (ICrafting) crafters.get(i),
+                        38,
+                        tileEntityInterface.getEssentiaAmount(ForgeDirection.UNKNOWN));
+                    sendProgress(
+                        (ICrafting) crafters.get(i),
                         39,
                         ThaumcraftSharedStorage
                             .getIDForAspect(tileEntityInterface.getEssentiaType(ForgeDirection.UNKNOWN)));
                 } else {
-                    ((ICrafting) crafters.get(i)).sendProgressBarUpdate(this, 38, 0);
-                    ((ICrafting) crafters.get(i)).sendProgressBarUpdate(this, 39, 0);
+                    sendProgress((ICrafting) crafters.get(i), 38, 0);
+                    sendProgress((ICrafting) crafters.get(i), 39, 0);
                 }
             }
         }

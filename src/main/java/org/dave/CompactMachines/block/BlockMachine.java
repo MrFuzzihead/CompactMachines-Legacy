@@ -24,8 +24,10 @@ import net.minecraftforge.fluids.FluidContainerRegistry;
 import org.dave.CompactMachines.CompactMachines;
 import org.dave.CompactMachines.creativetab.CreativeTabCM;
 import org.dave.CompactMachines.handler.ConfigurationHandler;
+import org.dave.CompactMachines.handler.SharedStorageHandler;
 import org.dave.CompactMachines.init.ModItems;
 import org.dave.CompactMachines.item.ItemPersonalShrinkingDevice;
+import org.dave.CompactMachines.machines.MachineSaveData;
 import org.dave.CompactMachines.machines.tools.ChunkLoadingTools;
 import org.dave.CompactMachines.machines.tools.CubeTools;
 import org.dave.CompactMachines.machines.tools.TeleportTools;
@@ -159,6 +161,18 @@ public class BlockMachine extends BlockCM implements ITileEntityProvider {
             if (result) {
                 if (!tileEntityMachine.isUpgraded) {
                     CubeTools.harvestMachine(tileEntityMachine, player);
+
+                    MachineSaveData machineData = CompactMachines.instance.machineHandler;
+                    if (machineData != null && tileEntityMachine.coords >= 0) {
+                        machineData.removeRoom(tileEntityMachine.coords);
+                        SharedStorageHandler storageHandler = SharedStorageHandler.instance(false);
+                        if (storageHandler != null) {
+                            storageHandler.removeStorages(tileEntityMachine.coords);
+                        }
+                        // The tile will be invalidated after this method returns; preventing deinitialize() from
+                        // recreating empty storages for a room that no longer exists.
+                        tileEntityMachine.coords = -1;
+                    }
                 }
 
                 tileEntityMachine.dropAsItem();

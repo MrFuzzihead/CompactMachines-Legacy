@@ -101,6 +101,7 @@ public class TileEntityMachine extends TileEntityCM
 
     private boolean init;
     private Object[] airHandlers;
+    private SharedStorageHandler cachedStorageHandler;
 
     public static final int INVENTORY_SIZE = 6;
 
@@ -134,7 +135,11 @@ public class TileEntityMachine extends TileEntityCM
         if (worldObj == null) {
             return null;
         }
-        return SharedStorageHandler.instance(worldObj.isRemote);
+
+        if (cachedStorageHandler == null || cachedStorageHandler.client != worldObj.isRemote) {
+            cachedStorageHandler = SharedStorageHandler.instance(worldObj.isRemote);
+        }
+        return cachedStorageHandler;
     }
 
     private AbstractSharedStorage getStorageForSide(int side, String type) {
@@ -399,15 +404,19 @@ public class TileEntityMachine extends TileEntityCM
         }
 
         if (!worldObj.isRemote) {
+            SharedStorageHandler handler = storageHandler();
+            if (handler == null) {
+                return;
+            }
+
             for (ForgeDirection dir : ForgeDirection.VALID_DIRECTIONS) {
                 TileEntity outside = worldObj
                     .getTileEntity(xCoord + dir.offsetX, yCoord + dir.offsetY, zCoord + dir.offsetZ);
-                for (AbstractSharedStorage storage : SharedStorageHandler.instance(false)
-                    .getAllStorages(coords, dir.ordinal())) {
-                    if (!(storage instanceof AbstractHoppingStorage)) {
-                        continue;
-                    }
+                if (outside == null) {
+                    continue;
+                }
 
+                for (AbstractSharedStorage storage : handler.getAllHoppingStorages(coords, dir.ordinal())) {
                     hopStorage(storage, outside);
                 }
             }
