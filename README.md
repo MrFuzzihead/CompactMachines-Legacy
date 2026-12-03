@@ -29,7 +29,7 @@ cables and OpenComputers cables are supported, so the room has the corresponding
 3. Use the interfaces in the walls to access the buffers.
 4. Right click again to leave the block.
 
-Don't lose your Personal Shrinking Device while you are inside a machine, or you might get trapped.
+Don't lose your Personal Shrinking Device while you are inside a machine, or you might get trapped. Right-clicking it outside a machine opens the in-game guide.
 
 ## Room ownership and commands
 

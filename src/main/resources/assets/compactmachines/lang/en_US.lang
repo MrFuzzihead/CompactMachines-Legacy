@@ -47,7 +47,7 @@ tooltip.cm:creative.usage=Creative-only fake block; remove with an Atom Shrinkin
 tooltip.cm:interface.usage=Side buffer and hopping control
 tooltip.cm:innerwall.usage=Protected room wall
 tooltip.cm:resizingcube.usage=Crafts Compact Machines
-tooltip.cm:psd.usage=Enters and exits Compact Machines
+tooltip.cm:psd.usage=Enters machines; opens the guide outside
 tooltip.cm:entangler.usage=Links upgraded machines to one room
 tooltip.cm:interfaceitem.usage=Crafting component for Compact Machines
 tooltip.cm:atom.usage=Crafts the World Resizing Interface
@@ -67,6 +67,11 @@ msg.message_machine_not_in_use.txt=Can not entangle: Machine has never been used
 msg.message_spawnpoint_set.txt=Spawnpoint set to your current location.
 msg.message_machine_access_denied=You do not have access to this Compact Machine room.
 hint.cm.cant_sleep_here=You cannot sleep inside a Compact Machine.
+
+# PSD Guide
+guide.cm:page.intro=Getting Started
+guide.cm:intro=Compact Machines adds small rooms inside single blocks.\n\nRight-click a Compact Machine with a Personal Shrinking Device to enter or leave its room. Each side has a buffer for items, fluids, gas and RF, accessible through the wall interfaces.\n\nUse the buttons below to browse the guide.
+gui.cm:psd.close=Close
 
 # NEI Information Pages
 nei.compactmachines.machine.0=Compact Machine: Tiny (3x3x3)\nA single block containing a 3x3x3 room.\n\nRight-click with a Personal Shrinking Device to enter or leave. Wall interfaces expose the side buffers.\n\nUpgrade with a Nether Star before moving it; unupgraded machines may lose their contents. Chunk loading follows the server config.

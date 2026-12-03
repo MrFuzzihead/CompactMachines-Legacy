@@ -14,6 +14,7 @@ import net.minecraftforge.client.MinecraftForgeClient;
 import org.dave.CompactMachines.CompactMachines;
 import org.dave.CompactMachines.client.CMConfigGUI;
 import org.dave.CompactMachines.client.CMGuiFactory;
+import org.dave.CompactMachines.client.gui.psd.GuiPSDScreen;
 import org.dave.CompactMachines.client.render.RenderMachineItem;
 import org.dave.CompactMachines.client.render.RenderPersonalShrinkingDevice;
 import org.dave.CompactMachines.init.ModBlocks;
@@ -67,6 +68,7 @@ public final class ClientGameTests {
         checkTooltips();
         checkMachineNames();
         checkUpgradedMachineVisuals();
+        GameTestSupport.check("PSD guide screen is available", new GuiPSDScreen() != null);
 
         return GameTestSupport.failures();
     }

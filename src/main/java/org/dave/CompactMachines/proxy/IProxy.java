@@ -11,4 +11,6 @@ public interface IProxy {
     public abstract void registerRenderers();
 
     public abstract boolean isClient();
+
+    default void openPSDGuide() {}
 }

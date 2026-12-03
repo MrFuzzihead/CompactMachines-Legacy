@@ -1,9 +1,11 @@
 package org.dave.CompactMachines.proxy;
 
+import net.minecraft.client.Minecraft;
 import net.minecraftforge.client.MinecraftForgeClient;
 import net.minecraftforge.common.MinecraftForge;
 
 import org.dave.CompactMachines.client.CMClientEventHandler;
+import org.dave.CompactMachines.client.gui.psd.GuiPSDScreen;
 import org.dave.CompactMachines.client.network.ClientMachineAccessHandler;
 import org.dave.CompactMachines.client.network.ClientPlayerRotationHandler;
 import org.dave.CompactMachines.client.render.RenderMachineItem;
@@ -31,6 +33,12 @@ public class ClientProxy extends CommonProxy {
         PlayerRotationDispatcher.setHandler(ClientPlayerRotationHandler::apply);
         MachineAccessClientDispatcher.setHandler(ClientMachineAccessHandler::apply);
         NEIInfoPages.register();
+    }
+
+    @Override
+    public void openPSDGuide() {
+        Minecraft.getMinecraft()
+            .displayGuiScreen(new GuiPSDScreen());
     }
 
     @Override

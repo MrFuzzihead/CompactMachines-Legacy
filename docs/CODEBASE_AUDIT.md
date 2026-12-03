@@ -75,6 +75,10 @@
 > message and is rejected, and decorative/creative wall and interface variants now match the inner blocks' light
 > opacity. The remaining P2 work is the PSD guide screen, full spatial-grid allocation/migration, spawnRate/sleep
 > hints beyond the basic rejection, water vaporisation compat, and the larger wall/tunnel polish.
+>
+> **PSD guide status (branch `feat/psd-guide`):** right-clicking the Personal Shrinking Device outside the machine
+> dimension opens a paged in-game guide built from the same documentation as the NEI pages. Spatial-grid allocation
+> and the larger P2 items remain.
 
 ---
 
