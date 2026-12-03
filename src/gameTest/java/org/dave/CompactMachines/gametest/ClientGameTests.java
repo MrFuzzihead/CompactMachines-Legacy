@@ -59,6 +59,7 @@ public final class ClientGameTests {
         checkResourceLocations();
         checkClientRegistries();
         checkNeiInfoPages();
+        checkTooltips();
 
         return GameTestSupport.failures();
     }
@@ -106,6 +107,28 @@ public final class ClientGameTests {
         GameTestSupport.check("PSD item is registered on the client", ModItems.psd != null);
         // RenderingRegistry is a client-only registry that is populated by the proxy during init.
         GameTestSupport.check("rendering registry is initialised", RenderingRegistry.getNextAvailableRenderId() > 0);
+    }
+
+    private static void checkTooltips() {
+        checkTooltip(new ItemStack(ModBlocks.machine), "Use a Personal Shrinking Device to enter");
+        checkTooltip(new ItemStack(ModBlocks.interfaceblock), "Side buffer and hopping control");
+        checkTooltip(new ItemStack(ModBlocks.interfaceblockdecor), "Side buffer and hopping control");
+        checkTooltip(new ItemStack(ModBlocks.innerwall), "Protected room wall");
+        checkTooltip(new ItemStack(ModBlocks.innerwalldecor), "Protected room wall");
+        checkTooltip(new ItemStack(ModBlocks.interfaceblockcreative), "Creative-only fake block");
+        checkTooltip(new ItemStack(ModBlocks.resizingcube), "Crafts Compact Machines");
+        checkTooltip(new ItemStack(ModItems.psd), "Enters and exits Compact Machines");
+        checkTooltip(new ItemStack(ModItems.quantumentangler), "Links upgraded machines to one room");
+        checkTooltip(new ItemStack(ModItems.interfaceitem), "Crafting component for Compact Machines");
+        checkTooltip(new ItemStack(ModItems.shrinker), "Crafts the World Resizing Interface");
+        checkTooltip(new ItemStack(ModItems.enlarger), "Crafts the World Resizing Interface");
+    }
+
+    private static void checkTooltip(ItemStack stack, String expected) {
+        boolean found = stack.getTooltip(Minecraft.getMinecraft().thePlayer, false)
+            .stream()
+            .anyMatch(line -> line.contains(expected));
+        GameTestSupport.check("tooltip for " + stack.getDisplayName(), found);
     }
 
     private static void checkNeiInfoPages() {

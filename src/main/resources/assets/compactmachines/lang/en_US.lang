@@ -35,6 +35,15 @@ tooltip.cm:machine.size.three=Big
 tooltip.cm:machine.size.four=Giant
 tooltip.cm:machine.size.five=Maximum Size
 tooltip.cm:machine.coords=Machine Number
+tooltip.cm:machine.usage=Use a Personal Shrinking Device to enter
+tooltip.cm:creative.usage=Creative-only fake block; remove with an Atom Shrinking Module
+tooltip.cm:interface.usage=Side buffer and hopping control
+tooltip.cm:innerwall.usage=Protected room wall
+tooltip.cm:resizingcube.usage=Crafts Compact Machines
+tooltip.cm:psd.usage=Enters and exits Compact Machines
+tooltip.cm:entangler.usage=Links upgraded machines to one room
+tooltip.cm:interfaceitem.usage=Crafting component for Compact Machines
+tooltip.cm:atom.usage=Crafts the World Resizing Interface
 tooltip.cm:machine.mana=Mana
 tooltip.cm:machine.unknownaspect=Unknown Aspect
 
