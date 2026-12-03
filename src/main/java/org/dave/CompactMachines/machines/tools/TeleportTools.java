@@ -26,6 +26,11 @@ import org.dave.CompactMachines.utility.PlayerUtils;
 public class TeleportTools {
 
     public static void teleportPlayerToCoords(EntityPlayerMP player, int coord, boolean isReturning) {
+        teleportPlayerToCoords(player, coord, isReturning, false);
+    }
+
+    public static void teleportPlayerToCoords(EntityPlayerMP player, int coord, boolean isReturning,
+        boolean authorizedEntry) {
         MachineSaveData machineData = CompactMachines.instance.machineHandler;
         if (machineData != null && !machineData.canAccess(coord, player)) {
             player.addChatMessage(new ChatComponentTranslation("msg.message_machine_access_denied"));
@@ -45,6 +50,10 @@ public class TeleportTools {
         }
 
         if (player.dimension != ConfigurationHandler.dimensionId) {
+            if (authorizedEntry && !ConfigurationHandler.allowEnterWithoutPSD) {
+                playerNBT.setBoolean("isUsingPSD", true);
+            }
+
             cmNBT.setInteger("oldDimension", player.dimension);
             cmNBT.setDouble("oldPosX", player.posX);
             cmNBT.setDouble("oldPosY", player.posY);

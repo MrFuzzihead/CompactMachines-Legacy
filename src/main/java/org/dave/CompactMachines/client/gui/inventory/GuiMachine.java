@@ -52,9 +52,9 @@ public class GuiMachine extends AbstractGuiCM {
         buttonList.add(
             new GuiButton(
                 0,
-                xStart + xSize - 64,
+                xStart + xSize + 4,
                 yStart + 4,
-                60,
+                56,
                 20,
                 StatCollector.translateToLocal("gui.cm:machine.access.button")));
     }

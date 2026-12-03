@@ -66,7 +66,7 @@ public class CommandMachines extends CommandBase {
             if (!data.canAccess(roomId, player)) {
                 throw new WrongUsageException("command.cm.machines.noaccess");
             }
-            TeleportTools.teleportPlayerToCoords(player, roomId, false);
+            TeleportTools.teleportPlayerToCoords(player, roomId, false, true);
         } else if ("lock".equals(subcommand)) {
             int roomId = requireRoom(player, data, args, 1);
             requireOwner(player, data, roomId);
