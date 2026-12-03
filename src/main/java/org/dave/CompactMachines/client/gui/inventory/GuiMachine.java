@@ -52,7 +52,7 @@ public class GuiMachine extends AbstractGuiCM {
         buttonList.add(
             new GuiButton(
                 0,
-                xStart + xSize + 4,
+                xStart - 60,
                 yStart + 4,
                 56,
                 20,
