@@ -52,6 +52,12 @@
 > are removed. In-game documentation now uses NEI's built-in information handler through its `addItemInfo` IMC
 > message; the page definitions live in `NEIInfoPages` and are covered by unit tests. The IGW references below
 > describe the pre-removal revision and are retained as audit history.
+>
+> **P2 API/access/commands status (branch `feat/api-access-ids`):** `apiPackage = api` now publishes
+> `CompactMachinesAPI` and `IRemoteBlockProvider` in a separate API jar. Rooms have an owner, lock and whitelist
+> persisted in `MachineSaveData`; entry, breaking and teleporting enforce access. `/compactmachines
+> list|info|tp|lock|whitelist` exposes the room ids and access controls. Room ids still map to the existing linear
+> room layout; an arbitrary spatial-grid allocator remains future work.
 
 ---
 
