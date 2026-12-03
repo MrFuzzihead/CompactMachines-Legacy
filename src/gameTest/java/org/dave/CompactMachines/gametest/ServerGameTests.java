@@ -192,6 +192,8 @@ public final class ServerGameTests {
                 "the room size is recorded",
                 CompactMachines.instance.machineHandler.hasRoomSize(coords)
                     && CompactMachines.instance.machineHandler.getRoomSize(coords) == MACHINE_META);
+            machine.initialize();
+            GameTestSupport.check("the machine initializes without optional integrations", true);
         } catch (Throwable t) {
             GameTestSupport.check("creating a room does not throw: " + t, false);
         }

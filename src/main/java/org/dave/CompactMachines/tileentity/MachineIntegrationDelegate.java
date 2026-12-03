@@ -59,22 +59,28 @@ public final class MachineIntegrationDelegate {
         }
 
         for (ForgeDirection dir : ForgeDirection.VALID_DIRECTIONS) {
-            OpenComputersSharedStorage storageOC = machine.getStorageOC(dir.ordinal());
-            if (storageOC != null) {
-                Node node = storageOC.getNode();
-                if (node != null) {
-                    node.remove();
+            if (Reference.OC_AVAILABLE) {
+                OpenComputersSharedStorage storageOC = machine.getStorageOC(dir.ordinal());
+                if (storageOC != null) {
+                    Node node = storageOC.getNode();
+                    if (node != null) {
+                        node.remove();
+                    }
                 }
             }
 
-            AESharedStorage storageAE = machine.getStorageAE(dir.ordinal());
-            if (storageAE != null) {
-                storageAE.destroyMachineNode(machine.entangledInstance);
+            if (Reference.AE_AVAILABLE) {
+                AESharedStorage storageAE = machine.getStorageAE(dir.ordinal());
+                if (storageAE != null) {
+                    storageAE.destroyMachineNode(machine.entangledInstance);
+                }
             }
 
-            PneumaticCraftSharedStorage storagePC = machine.getStoragePneumaticCraft(dir.ordinal());
-            if (storagePC != null) {
-                storagePC.removeAirHandler(machine.entangledInstance);
+            if (Reference.PNEUMATICCRAFT_AVAILABLE) {
+                PneumaticCraftSharedStorage storagePC = machine.getStoragePneumaticCraft(dir.ordinal());
+                if (storagePC != null) {
+                    storagePC.removeAirHandler(machine.entangledInstance);
+                }
             }
         }
 
@@ -99,20 +105,27 @@ public final class MachineIntegrationDelegate {
         }
 
         for (ForgeDirection dir : ForgeDirection.VALID_DIRECTIONS) {
-            OpenComputersSharedStorage storageOC = machine.getStorageOC(dir.ordinal());
-            if (storageOC != null) {
-                Node node = storageOC.getNode();
-                if (node != null && node.network() == null) {
-                    li.cil.oc.api.Network.joinOrCreateNetwork(machine);
+            if (Reference.OC_AVAILABLE) {
+                OpenComputersSharedStorage storageOC = machine.getStorageOC(dir.ordinal());
+                if (storageOC != null) {
+                    Node node = storageOC.getNode();
+                    if (node != null && node.network() == null) {
+                        li.cil.oc.api.Network.joinOrCreateNetwork(machine);
+                    }
                 }
             }
+        }
 
-            machine.getGridNode(dir);
+        if (Reference.AE_AVAILABLE) {
+            for (ForgeDirection dir : ForgeDirection.VALID_DIRECTIONS) {
+                machine.getGridNode(dir);
+            }
         }
     }
 
     public void updateIncomingSignals() {
-        if (!ConfigurationHandler.enableIntegrationProjectRed || machine.coords < 0
+        if (!Reference.PR_AVAILABLE || !ConfigurationHandler.enableIntegrationProjectRed
+            || machine.coords < 0
             || machine.getWorldObj() == null
             || machine.getWorldObj().isRemote) {
             return;
