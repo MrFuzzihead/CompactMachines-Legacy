@@ -64,6 +64,12 @@
 > hostile/peaceful spawn toggles are configurable, beds used inside rooms are tracked, unused-machine pickup NBT is
 > controlled by `allowPickupEmptyMachines`, and `dimensionTypeId` is separated from the dimension id. The existing
 > three-mode `chunkLoadingMode` remains the force/smart/never control; wall decorative polish is still open.
+>
+> **Medium hardening status (branch `fix/medium-hardening`):** optional storage values are clamped, Thaumcraft
+> suction/hopping and AE interface-node cleanup are corrected, entangler links validate rooms and merge item NBT,
+> teleport exits guard invalid dimensions, GUI tooltips tolerate missing optional data, commands validate senders,
+> containers enforce interaction distance, and machine metadata is clamped. The remaining teleport NBT namespacing
+> and wall decorative polish are still open.
 
 ---
 

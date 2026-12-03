@@ -33,18 +33,23 @@ public class ThaumcraftSharedStorage extends AbstractHoppingStorage implements I
         this.side = side;
         this.coord = coord;
         super.setHoppingMode(4);
-        if (aspectToID.isEmpty()) {
-            ArrayList<String> aspectNames = new ArrayList<String>();
-            for (Aspect aspect : Aspect.aspects.values()) {
-                aspectNames.add(aspect.getTag());
-            }
-            Collections.sort(aspectNames);
-            int id = 0;
+        ensureAspectMaps();
+    }
 
-            for (String aspect : aspectNames) {
-                aspectToID.put(aspect, id);
-                idToAspect.put(id++, aspect);
-            }
+    private static synchronized void ensureAspectMaps() {
+        if (!aspectToID.isEmpty()) {
+            return;
+        }
+        ArrayList<String> aspectNames = new ArrayList<String>();
+        for (Aspect aspect : Aspect.aspects.values()) {
+            aspectNames.add(aspect.getTag());
+        }
+        Collections.sort(aspectNames);
+        int id = 0;
+
+        for (String aspect : aspectNames) {
+            aspectToID.put(aspect, id);
+            idToAspect.put(id++, aspect);
         }
     }
 
@@ -61,7 +66,10 @@ public class ThaumcraftSharedStorage extends AbstractHoppingStorage implements I
     @Override
     public void loadFromTag(NBTTagCompound tag) {
         aspect = Aspect.getAspect(tag.getString("Aspect"));
-        aspectAmount = tag.getInteger("AspectAmount");
+        aspectAmount = Math.max(0, Math.min(ConfigurationHandler.capacityEssentia, tag.getInteger("AspectAmount")));
+        if (aspect == null) {
+            aspectAmount = 0;
+        }
     }
 
     @Override
@@ -70,7 +78,10 @@ public class ThaumcraftSharedStorage extends AbstractHoppingStorage implements I
     }
 
     @Override
-    public void setHoppingMode(int mode) {}
+    public void setHoppingMode(int mode) {
+        super.setHoppingMode(mode);
+        setDirty();
+    }
 
     @Override
     public boolean isConnectable(ForgeDirection face) {
@@ -112,37 +123,44 @@ public class ThaumcraftSharedStorage extends AbstractHoppingStorage implements I
         if (!ConfigurationHandler.enableIntegrationThaumcraft) {
             return 0;
         }
-        return ConfigurationHandler.capacityEssentia >= aspectAmount ? 48 : 0;
+        return aspectAmount < ConfigurationHandler.capacityEssentia ? 48 : 0;
     }
 
     @Override
     public int takeEssentia(Aspect aspect, int amount, ForgeDirection face) {
-        if (ConfigurationHandler.enableIntegrationThaumcraft) {
-            if ((aspect == null || aspect == this.aspect) && amount <= aspectAmount) {
-                aspectAmount -= amount;
-                if (aspectAmount <= 0) {
-                    this.aspect = null;
-                    aspectAmount = 0;
-                }
-                setDirty();
-                return amount;
-            }
+        if (!ConfigurationHandler.enableIntegrationThaumcraft || amount <= 0
+            || this.aspect == null
+            || (aspect != null && aspect != this.aspect)) {
+            return 0;
         }
-        return 0;
+
+        int taken = Math.min(amount, aspectAmount);
+        if (taken > 0) {
+            aspectAmount -= taken;
+            if (aspectAmount <= 0) {
+                this.aspect = null;
+                aspectAmount = 0;
+            }
+            setDirty();
+        }
+        return taken;
     }
 
     @Override
     public int addEssentia(Aspect aspect, int amount, ForgeDirection face) {
-        if (ConfigurationHandler.enableIntegrationThaumcraft) {
-            if ((this.aspect == null || aspect == this.aspect)) {
-                this.aspect = aspect;
-                int amountToAdd = Math.min(amount, ConfigurationHandler.capacityEssentia - aspectAmount);
-                aspectAmount += amountToAdd;
-                setDirty();
-                return amountToAdd;
-            }
+        if (!ConfigurationHandler.enableIntegrationThaumcraft || aspect == null
+            || amount <= 0
+            || (this.aspect != null && aspect != this.aspect)) {
+            return 0;
         }
-        return 0;
+
+        int amountToAdd = Math.min(amount, ConfigurationHandler.capacityEssentia - aspectAmount);
+        if (amountToAdd > 0) {
+            this.aspect = aspect;
+            aspectAmount += amountToAdd;
+            setDirty();
+        }
+        return amountToAdd;
     }
 
     @Override
@@ -208,10 +226,15 @@ public class ThaumcraftSharedStorage extends AbstractHoppingStorage implements I
     }
 
     public static int getIDForAspect(Aspect aspect) {
-        return aspectToID.get(aspect.getTag());
+        if (aspect == null) {
+            return -1;
+        }
+        Integer id = aspectToID.get(aspect.getTag());
+        return id == null ? -1 : id.intValue();
     }
 
     public static Aspect getAspectForID(int ID) {
-        return Aspect.getAspect(idToAspect.get(ID));
+        String tag = idToAspect.get(ID);
+        return tag == null ? null : Aspect.getAspect(tag);
     }
 }

@@ -98,7 +98,7 @@ public class GuiMachine extends AbstractGuiCM {
                     lines.add("RF: " + energyAmount);
                 }
 
-                if (fluidAmount > 0) {
+                if (fluidAmount > 0 && fluid != null) {
                     FluidStack fluidStack = new FluidStack(fluid, fluidAmount);
                     lines.add(fluidStack.getLocalizedName() + ": " + fluidAmount + "mB");
                 }
@@ -106,8 +106,9 @@ public class GuiMachine extends AbstractGuiCM {
                 if (gasAmount > 0) {
                     GasStack gasStack = new GasStack(gasId, gasAmount);
                     Gas gas = gasStack.getGas();
-
-                    lines.add(gas.getLocalizedName() + ": " + gasAmount);
+                    if (gas != null) {
+                        lines.add(gas.getLocalizedName() + ": " + gasAmount);
+                    }
                 }
 
                 if (manaAmount > 0) {
@@ -181,8 +182,8 @@ public class GuiMachine extends AbstractGuiCM {
                 drawEnergyTank(
                     xPositions[i] + 16,
                     yPositions[i] + 16,
-                    Textures.Gui.INTERFACE,
-                    176,
+                    Textures.Gui.POWERBAR,
+                    0,
                     0,
                     energySize,
                     aspectAmount > 0);

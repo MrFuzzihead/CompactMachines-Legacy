@@ -170,8 +170,9 @@ public class GuiInterface extends AbstractGuiCM {
             if (tileEntityInterface._gasamount > 0) {
                 GasStack gasStack = new GasStack(tileEntityInterface._gasid, tileEntityInterface._gasamount);
                 Gas gas = gasStack.getGas();
-
-                lines.add(gas.getLocalizedName() + ": " + tileEntityInterface._gasamount);
+                if (gas != null) {
+                    lines.add(gas.getLocalizedName() + ": " + tileEntityInterface._gasamount);
+                }
             }
 
             if (tileEntityInterface._mana > 0) {

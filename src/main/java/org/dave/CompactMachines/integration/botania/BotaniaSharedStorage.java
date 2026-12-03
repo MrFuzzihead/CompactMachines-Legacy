@@ -30,7 +30,7 @@ public class BotaniaSharedStorage extends AbstractBufferedStorage implements IMa
 
     @Override
     public void loadFromTag(NBTTagCompound tag) {
-        mana = tag.getInteger("mana");
+        mana = Math.max(0, Math.min(ConfigurationHandler.capacityMana, tag.getInteger("mana")));
     }
 
     @Override
@@ -48,12 +48,13 @@ public class BotaniaSharedStorage extends AbstractBufferedStorage implements IMa
 
     @Override
     public void recieveMana(int mana) {
-        if (!ConfigurationHandler.enableIntegrationBotania) {
+        if (!ConfigurationHandler.enableIntegrationBotania || mana <= 0) {
             return;
         }
 
-        if (mana < 0 || this.mana < ConfigurationHandler.capacityMana) {
-            this.mana += mana;
+        int accepted = Math.min(mana, ConfigurationHandler.capacityMana - this.mana);
+        if (accepted > 0) {
+            this.mana += accepted;
             setDirty();
         }
     }

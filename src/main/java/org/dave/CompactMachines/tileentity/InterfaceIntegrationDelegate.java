@@ -52,6 +52,13 @@ public final class InterfaceIntegrationDelegate {
             }
         }
 
+        if (Reference.AE_AVAILABLE) {
+            AESharedStorage storageAE = machine.getStorageAE();
+            if (storageAE != null) {
+                storageAE.destroyInterfaceNode();
+            }
+        }
+
         PneumaticCraftSharedStorage storagePC = machine.getStoragePneumaticCraft();
         if (Reference.PNEUMATICCRAFT_AVAILABLE && storagePC != null) {
             storagePC.invalidateInterfaceAirHandler();

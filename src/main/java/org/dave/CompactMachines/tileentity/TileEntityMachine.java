@@ -574,7 +574,8 @@ public class TileEntityMachine extends TileEntityCM implements ISidedInventory, 
     }
 
     public ItemStack getItemDrop() {
-        ItemStack stack = new ItemStack(ModBlocks.machine, 1, meta);
+        int safeMeta = meta < 0 || meta >= 6 ? 0 : meta;
+        ItemStack stack = new ItemStack(ModBlocks.machine, 1, safeMeta);
 
         if (isUpgraded) {
             if (stack.stackTagCompound == null) {

@@ -36,15 +36,19 @@ public class FluxSharedStorage extends AbstractHoppingStorage implements IEnergy
     @Override
     public void loadFromTag(NBTTagCompound tag) {
         super.loadFromTag(tag);
-        energy = tag.getInteger("Energy");
+        energy = Math.max(0, Math.min(ConfigurationHandler.capacityRF, tag.getInteger("Energy")));
     }
 
     @Override
     public int receiveEnergy(int maxReceive, boolean simulate) {
-        int energyReceived = Math
-            .min(ConfigurationHandler.capacityRF - energy, Math.min(ConfigurationHandler.capacityRF, maxReceive));
+        if (maxReceive <= 0) {
+            return 0;
+        }
+        int energyReceived = Math.min(
+            Math.max(0, ConfigurationHandler.capacityRF - energy),
+            Math.min(ConfigurationHandler.capacityRF, maxReceive));
 
-        if (!simulate) {
+        if (!simulate && energyReceived > 0) {
             energy += energyReceived;
             setDirty();
         }
@@ -53,9 +57,12 @@ public class FluxSharedStorage extends AbstractHoppingStorage implements IEnergy
 
     @Override
     public int extractEnergy(int maxExtract, boolean simulate) {
-        int energyExtracted = Math.min(energy, Math.min(ConfigurationHandler.capacityRF, maxExtract));
+        if (maxExtract <= 0) {
+            return 0;
+        }
+        int energyExtracted = Math.min(Math.max(0, energy), Math.min(ConfigurationHandler.capacityRF, maxExtract));
 
-        if (!simulate) {
+        if (!simulate && energyExtracted > 0) {
             energy -= energyExtracted;
             setDirty();
         }

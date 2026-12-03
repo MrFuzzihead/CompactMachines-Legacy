@@ -177,7 +177,7 @@ public class ContainerMachine extends ContainerCM {
 
                 if (gasContents != null) {
                     for (int i = 0; i < crafters.size(); i++) {
-                        if (gasContents.amount > 0) {
+                        if (gasContents.amount > 0 && gasContents.getGas() != null) {
                             sendProgress((ICrafting) crafters.get(i), 66 + dir.ordinal(), gasContents.amount);
                             sendProgress(
                                 (ICrafting) crafters.get(i),
@@ -216,6 +216,14 @@ public class ContainerMachine extends ContainerCM {
                 sendProgress((ICrafting) crafters.get(i), 60 + dir.ordinal(), tileEntityMachine.getEnergyStored(dir));
             }
         }
+    }
+
+    @Override
+    public boolean canInteractWith(EntityPlayer player) {
+        return player.getDistanceSq(
+            tileEntityMachine.xCoord + 0.5D,
+            tileEntityMachine.yCoord + 0.5D,
+            tileEntityMachine.zCoord + 0.5D) <= 64.0D;
     }
 
     @Override

@@ -23,7 +23,7 @@ public class ItemBlockMachine extends ItemBlock {
 
     @Override
     public int getMetadata(int meta) {
-        return meta;
+        return meta < 0 || meta > 5 ? 0 : meta;
     }
 
     @Override

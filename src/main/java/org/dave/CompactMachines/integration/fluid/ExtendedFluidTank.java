@@ -90,6 +90,10 @@ public class ExtendedFluidTank implements IFluidTank {
 
     public void fromTag(NBTTagCompound tag) {
         fluid = FluidUtils.read(tag);
+        if (fluid == null || fluid.getFluid() == null) {
+            fluid = new FluidStack(FluidRegistry.WATER, 0);
+        }
+        fluid.amount = Math.max(0, Math.min(getCapacity(), fluid.amount));
     }
 
     public NBTTagCompound toTag() {

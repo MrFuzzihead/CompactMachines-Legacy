@@ -85,6 +85,8 @@ nei.compactmachines.atom=Atom Shrinking / Enlarging Module\nCrafting component o
 # Commands
 command.cm.setCMCoords.usage=/setCMCoords <room-id>
 command.cm.setCMCoords.noblock=You need to hold a CM block in your hand to use this command.
+command.cm.setCMCoords.playeronly=This command must be run by a player.
+command.cm.setCMCoords.noroom=That room does not exist.
 command.cm.setCMCoords.success=Successfully updated CM block.
 command.cm.machines.usage=/compactmachines <list|info|tp|lock|allowlist|give>
 command.cm.machines.playeronly=This command must be run by a player.

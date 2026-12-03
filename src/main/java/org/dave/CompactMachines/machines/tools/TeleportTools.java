@@ -1,9 +1,9 @@
 package org.dave.CompactMachines.machines.tools;
 
-import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
+import net.minecraft.potion.Potion;
 import net.minecraft.potion.PotionEffect;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.util.AxisAlignedBB;
@@ -12,6 +12,7 @@ import net.minecraft.util.ChunkCoordinates;
 import net.minecraft.util.Vec3;
 import net.minecraft.world.World;
 import net.minecraft.world.WorldServer;
+import net.minecraftforge.common.DimensionManager;
 
 import org.dave.CompactMachines.CompactMachines;
 import org.dave.CompactMachines.handler.ConfigurationHandler;
@@ -181,6 +182,16 @@ public class TeleportTools {
                 targetZ = cc.posZ;
             }
 
+        if (targetDimension == ConfigurationHandler.dimensionId
+            || !DimensionManager.isDimensionRegistered(targetDimension)) {
+            ChunkCoordinates spawn = MinecraftServer.getServer()
+                .worldServerForDimension(0).provider.getRandomizedSpawnPoint();
+            targetDimension = 0;
+            targetX = spawn.posX;
+            targetY = spawn.posY;
+            targetZ = spawn.posZ;
+        }
+
         MinecraftServer.getServer()
             .getConfigurationManager()
             .transferPlayerToDimension(
@@ -250,16 +261,22 @@ public class TeleportTools {
     }
 
     public static void checkPlayerPositions() {
+        if (CompactMachines.instance.machineHandler == null) {
+            return;
+        }
         World worldObj = CompactMachines.instance.machineHandler.getWorld();
+        if (worldObj == null) {
+            return;
+        }
         if (worldObj.getTotalWorldTime() % 10 == 0) {
             for (int i = 0; i < worldObj.playerEntities.size(); i++) {
-                if (worldObj.playerEntities.get(i) instanceof EntityPlayer) {
-                    EntityPlayer player = (EntityPlayer) worldObj.playerEntities.get(i);
+                if (worldObj.playerEntities.get(i) instanceof EntityPlayerMP) {
+                    EntityPlayerMP player = (EntityPlayerMP) worldObj.playerEntities.get(i);
 
                     // Protect against falling into the void
                     if (player.posY < 10) {
                         player.fallDistance = 0;
-                        teleportPlayerOutOfMachineDimension((EntityPlayerMP) player);
+                        teleportPlayerOutOfMachineDimension(player);
                         continue;
                     }
 
@@ -288,11 +305,11 @@ public class TeleportTools {
 
                     AxisAlignedBB bb = CubeTools.getBoundingBoxForCube(lastCoord, roomSize);
                     if (!bb.isVecInside(Vec3.createVectorHelper(player.posX, player.posY, player.posZ))) {
-                        teleportPlayerToCoords((EntityPlayerMP) player, lastCoord, true);
+                        teleportPlayerToCoords(player, lastCoord, true);
 
                         // Add potion effects for 200 ticks
-                        player.addPotionEffect(new PotionEffect(2, 200, 5, false)); // Slowness
-                        player.addPotionEffect(new PotionEffect(9, 200, 5, false)); // Nausea
+                        player.addPotionEffect(new PotionEffect(Potion.moveSlowdown.id, 200, 5, false)); // Slowness
+                        player.addPotionEffect(new PotionEffect(Potion.confusion.id, 200, 5, false)); // Nausea
                     }
                 }
             }

@@ -94,7 +94,7 @@ public class FluidUtils {
 
     public static FluidStack read(NBTTagCompound tag) {
         FluidStack stack = FluidStack.loadFluidStackFromNBT(tag);
-        return stack != null ? stack : new FluidStack(FluidRegistry.WATER, 0);
+        return stack != null && stack.getFluid() != null ? stack : new FluidStack(FluidRegistry.WATER, 0);
     }
 
     public static NBTTagCompound write(FluidStack fluid, NBTTagCompound tag) {

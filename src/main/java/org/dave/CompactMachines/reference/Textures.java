@@ -13,6 +13,8 @@ public class Textures {
             .getResourceLocation(GUI_SHEET_LOCATION + "interface.png");
         public static final ResourceLocation MACHINE = ResourceLocationHelper
             .getResourceLocation(GUI_SHEET_LOCATION + "machine.png");
+        public static final ResourceLocation POWERBAR = ResourceLocationHelper
+            .getResourceLocation(GUI_SHEET_LOCATION + "powerbar.png");
     }
 
     public static final class Entities {

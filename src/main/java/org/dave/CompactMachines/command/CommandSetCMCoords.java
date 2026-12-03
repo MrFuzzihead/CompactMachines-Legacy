@@ -8,7 +8,9 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.ChatComponentTranslation;
 
+import org.dave.CompactMachines.CompactMachines;
 import org.dave.CompactMachines.item.ItemBlockMachine;
+import org.dave.CompactMachines.machines.MachineSaveData;
 
 public class CommandSetCMCoords extends CommandBase {
 
@@ -36,7 +38,17 @@ public class CommandSetCMCoords extends CommandBase {
             throw new WrongUsageException("command.cm.setCMCoords.usage");
         }
 
-        ItemStack itemStack = ((EntityPlayer) commandSender).getCurrentEquippedItem();
+        if (!(commandSender instanceof EntityPlayer)) {
+            throw new WrongUsageException("command.cm.setCMCoords.playeronly");
+        }
+
+        EntityPlayer player = (EntityPlayer) commandSender;
+        MachineSaveData machineData = CompactMachines.instance.machineHandler;
+        if (coords < 0 || machineData == null || !machineData.hasRoomSize(coords)) {
+            throw new WrongUsageException("command.cm.setCMCoords.noroom");
+        }
+
+        ItemStack itemStack = player.getCurrentEquippedItem();
         if (itemStack == null || !(itemStack.getItem() instanceof ItemBlockMachine)) {
             throw new WrongUsageException("command.cm.setCMCoords.noblock");
         }
@@ -46,7 +58,7 @@ public class CommandSetCMCoords extends CommandBase {
         }
 
         itemStack.stackTagCompound.setInteger("coords", coords);
-        commandSender.addChatMessage(new ChatComponentTranslation("command.cm.setCMCoords.success"));
+        player.addChatMessage(new ChatComponentTranslation("command.cm.setCMCoords.success"));
     }
 
 }

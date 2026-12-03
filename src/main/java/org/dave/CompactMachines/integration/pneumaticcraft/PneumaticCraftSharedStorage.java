@@ -71,11 +71,7 @@ public class PneumaticCraftSharedStorage extends AbstractBufferedStorage {
     }
 
     public IAirHandler getInterfaceAirHandler() {
-        if (!isInterfaceValid()) {
-            return null;
-        }
-        setDirty();
-        return interfaceAirHandler;
+        return isInterfaceValid() ? interfaceAirHandler : null;
     }
 
     public boolean isInterfaceValid() {

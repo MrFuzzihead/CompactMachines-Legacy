@@ -96,7 +96,7 @@ public class ContainerInterface extends ContainerCM {
 
             if (gasContents != null) {
                 for (int i = 0; i < crafters.size(); i++) {
-                    if (gasContents.amount > 0) {
+                    if (gasContents.amount > 0 && gasContents.getGas() != null) {
                         sendProgress((ICrafting) crafters.get(i), 35, gasContents.amount);
                         sendProgress(
                             (ICrafting) crafters.get(i),
@@ -136,6 +136,14 @@ public class ContainerInterface extends ContainerCM {
                 }
             }
         }
+    }
+
+    @Override
+    public boolean canInteractWith(EntityPlayer player) {
+        return player.getDistanceSq(
+            tileEntityInterface.xCoord + 0.5D,
+            tileEntityInterface.yCoord + 0.5D,
+            tileEntityInterface.zCoord + 0.5D) <= 64.0D;
     }
 
     @Override

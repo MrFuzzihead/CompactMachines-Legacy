@@ -71,7 +71,7 @@ public class BlockMachine extends BlockCM implements ITileEntityProvider {
     @SideOnly(Side.CLIENT)
     @Override
     public IIcon getIcon(int side, int metadata) {
-        return icons[metadata];
+        return icons[clampMeta(metadata)];
     }
 
     @SideOnly(Side.CLIENT)
@@ -94,10 +94,11 @@ public class BlockMachine extends BlockCM implements ITileEntityProvider {
         if (tileEntityMachine == null) {
             return icons[0];
         } else {
+            int meta = clampMeta(tileEntityMachine.meta);
             if (tileEntityMachine.isUpgraded) {
-                return iconsUpg[tileEntityMachine.meta];
+                return iconsUpg[meta];
             } else {
-                return icons[tileEntityMachine.meta];
+                return icons[meta];
             }
         }
     }
@@ -105,7 +106,7 @@ public class BlockMachine extends BlockCM implements ITileEntityProvider {
     @Override
     public TileEntity createNewTileEntity(World world, int metaData) {
         TileEntityMachine tileEntityMachine = new TileEntityMachine();
-        tileEntityMachine.meta = metaData;
+        tileEntityMachine.meta = clampMeta(metaData);
         return tileEntityMachine;
     }
 
@@ -135,6 +136,18 @@ public class BlockMachine extends BlockCM implements ITileEntityProvider {
         if (stack.stackTagCompound.hasKey("coords")) {
             int coords = stack.stackTagCompound.getInteger("coords");
             if (coords != -1) {
+                MachineSaveData machineData = CompactMachines.instance.machineHandler;
+                if (machineData == null || !machineData.hasRoomSize(coords)
+                    || machineData.getRoomSize(coords) != tileEntityMachine.meta) {
+                    if (player instanceof EntityPlayer) {
+                        ((EntityPlayer) player)
+                            .addChatMessage(new ChatComponentTranslation("msg.message_machine_invalid_size.txt"));
+                    }
+                    stack.stackTagCompound.removeTag("coords");
+                    stack.stackTagCompound.removeTag("upgraded");
+                    tileEntityMachine.isUpgraded = false;
+                    return;
+                }
                 tileEntityMachine.coords = coords;
             }
             if (coords != -1 || stack.stackTagCompound.getBoolean("upgraded")) {
@@ -310,11 +323,13 @@ public class BlockMachine extends BlockCM implements ITileEntityProvider {
                                 } else {
 
                                     int size = stackNBT.getInteger("size");
-                                    if (size != tileEntityMachine.meta) {
+                                    int coords = stackNBT.getInteger("coords");
+                                    if (size != tileEntityMachine.meta || machineData == null
+                                        || !machineData.hasRoomSize(coords)
+                                        || machineData.getRoomSize(coords) != size) {
                                         player.addChatMessage(
                                             new ChatComponentTranslation("msg.message_machine_invalid_size.txt"));
                                     } else {
-                                        int coords = stackNBT.getInteger("coords");
                                         tileEntityMachine.coords = coords;
 
                                         if (stackNBT.hasKey("roomname")) {
@@ -323,6 +338,7 @@ public class BlockMachine extends BlockCM implements ITileEntityProvider {
                                         tileEntityMachine.initialize();
                                         tileEntityMachine.markDirty();
 
+                                        world.markBlockForUpdate(x, y, z);
                                         WorldUtils.updateNeighborAEGrids(world, x, y, z);
 
                                         playerStack.stackSize--;
@@ -332,7 +348,8 @@ public class BlockMachine extends BlockCM implements ITileEntityProvider {
                             } else if (tileEntityMachine.isUpgraded && tileEntityMachine.coords != -1) {
                                 // No "coords" tag yet and the machine is in use and upgraded
                                 // --> Save the coords
-                                NBTTagCompound nbt = new NBTTagCompound();
+                                NBTTagCompound nbt = playerStack.hasTagCompound() ? playerStack.getTagCompound()
+                                    : new NBTTagCompound();
                                 nbt.setInteger("coords", tileEntityMachine.coords);
                                 nbt.setInteger("size", tileEntityMachine.meta);
                                 nbt.setString("roomname", tileEntityMachine.getCustomName());
@@ -367,7 +384,11 @@ public class BlockMachine extends BlockCM implements ITileEntityProvider {
 
     @Override
     public int damageDropped(int meta) {
-        return meta;
+        return clampMeta(meta);
+    }
+
+    private static int clampMeta(int meta) {
+        return meta < 0 || meta >= 6 ? 0 : meta;
     }
 
     @Override
