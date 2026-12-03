@@ -6,6 +6,8 @@ import net.minecraft.block.Block;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemBlock;
 import net.minecraft.item.ItemStack;
+import net.minecraft.util.EnumChatFormatting;
+import net.minecraft.util.IIcon;
 import net.minecraft.util.StatCollector;
 
 import cpw.mods.fml.relauncher.Side;
@@ -35,6 +37,18 @@ public class ItemBlockMachine extends ItemBlock {
 
     @Override
     @SideOnly(Side.CLIENT)
+    public IIcon getIconIndex(ItemStack stack) {
+        return ((org.dave.CompactMachines.block.BlockMachine) field_150939_a).getIconForItem(stack);
+    }
+
+    @Override
+    @SideOnly(Side.CLIENT)
+    public IIcon getIcon(ItemStack stack, int pass) {
+        return getIconIndex(stack);
+    }
+
+    @Override
+    @SideOnly(Side.CLIENT)
     public void addInformation(ItemStack itemStack, EntityPlayer entityPlayer, List list, boolean flag) {
         int metaData = itemStack.getItemDamage();
 
@@ -53,6 +67,11 @@ public class ItemBlockMachine extends ItemBlock {
         }
 
         if (itemStack.stackTagCompound != null) {
+            boolean upgraded = itemStack.stackTagCompound.getBoolean("upgraded")
+                || itemStack.stackTagCompound.getInteger("coords") > -1;
+            if (upgraded) {
+                list.add(EnumChatFormatting.GOLD + StatCollector.translateToLocal("tooltip.cm:machine.upgraded"));
+            }
             if (itemStack.stackTagCompound.hasKey("coords")) {
                 int coords = itemStack.stackTagCompound.getInteger("coords");
                 if (coords > -1) {

@@ -4,7 +4,10 @@ import java.lang.reflect.Field;
 import java.util.List;
 
 import net.minecraft.client.Minecraft;
+import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.util.IIcon;
 import net.minecraftforge.client.IItemRenderer.ItemRenderType;
 import net.minecraftforge.client.MinecraftForgeClient;
 
@@ -62,6 +65,7 @@ public final class ClientGameTests {
         checkNeiInfoPages();
         checkTooltips();
         checkMachineNames();
+        checkUpgradedMachineVisuals();
 
         return GameTestSupport.failures();
     }
@@ -118,6 +122,32 @@ public final class ClientGameTests {
             String name = new ItemStack(ModBlocks.machine, 1, meta).getDisplayName();
             GameTestSupport.check("machine name for metadata " + meta, expected[meta].equals(name));
         }
+    }
+
+    private static void checkUpgradedMachineVisuals() {
+        ItemStack normal = new ItemStack(ModBlocks.machine, 1, 0);
+        ItemStack upgraded = new ItemStack(ModBlocks.machine, 1, 0);
+        NBTTagCompound tag = new NBTTagCompound();
+        tag.setBoolean("upgraded", true);
+        upgraded.setTagCompound(tag);
+
+        Item item = Item.getItemFromBlock(ModBlocks.machine);
+        IIcon normalIcon = item.getIconIndex(normal);
+        IIcon upgradedIcon = item.getIconIndex(upgraded);
+        GameTestSupport.check("normal machine icon exists", normalIcon != null);
+        GameTestSupport.check("upgraded machine icon exists", upgradedIcon != null);
+        GameTestSupport.check(
+            "upgraded machine uses the upgraded icon",
+            normalIcon != null && upgradedIcon != null
+                && !normalIcon.getIconName()
+                    .equals(upgradedIcon.getIconName())
+                && upgradedIcon.getIconName()
+                    .contains("_upg"));
+        GameTestSupport.check(
+            "upgraded machine tooltip is visible",
+            upgraded.getTooltip(Minecraft.getMinecraft().thePlayer, false)
+                .stream()
+                .anyMatch(line -> line.contains("Upgraded")));
     }
 
     private static void checkTooltips() {

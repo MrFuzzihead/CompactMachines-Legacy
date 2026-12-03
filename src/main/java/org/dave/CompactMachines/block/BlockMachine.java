@@ -75,6 +75,19 @@ public class BlockMachine extends BlockCM implements ITileEntityProvider {
     }
 
     @SideOnly(Side.CLIENT)
+    public IIcon getIconForItem(ItemStack stack) {
+        int metadata = stack.getItemDamage();
+        if (metadata < 0 || metadata >= icons.length) {
+            metadata = 0;
+        }
+        boolean upgraded = stack.hasTagCompound() && (stack.getTagCompound()
+            .getBoolean("upgraded")
+            || stack.getTagCompound()
+                .getInteger("coords") > -1);
+        return upgraded ? iconsUpg[metadata] : icons[metadata];
+    }
+
+    @SideOnly(Side.CLIENT)
     @Override
     public IIcon getIcon(IBlockAccess blockAccess, int x, int y, int z, int side) {
         TileEntityMachine tileEntityMachine = (TileEntityMachine) blockAccess.getTileEntity(x, y, z);
