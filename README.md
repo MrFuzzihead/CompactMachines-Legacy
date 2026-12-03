@@ -116,7 +116,7 @@ crash.
 the notable options are `dimensionId` for the room dimension, `maxDroppedStacks`, `chunkLoadingMode`, `cubeDistance`,
 the per-buffer `capacity*`/`cooldown*` values, `allowEntanglement`, `keepPlayersInsideOfRooms`,
 `allowEnterWithoutPSD`, `allowRespawning`, `allowHostileSpawns`, `allowPeacefulSpawns`,
-`allowPickupEmptyMachines`, `dimensionTypeId`, `adaptBiomes`/`defaultBiome` and the `psdDisplayColor`/
+`allowPickupEmptyMachines`, `dimensionTypeId`, `doesWaterVaporize`, `adaptBiomes`/`defaultBiome` and the `psdDisplayColor`/
 `psdResolution*` preview settings.
 
 ## License

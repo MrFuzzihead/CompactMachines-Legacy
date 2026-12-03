@@ -57,6 +57,7 @@ public class WorldProviderMachines extends WorldProvider {
     public void registerWorldChunkManager() {
         this.worldChunkMgr = new WorldChunkManagerHell(BiomeGenBase.sky, 0F);
         this.dimensionId = ConfigurationHandler.dimensionId;
+        this.isHellWorld = ConfigurationHandler.doesWaterVaporize;
     }
 
     @Override
