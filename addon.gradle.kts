@@ -59,12 +59,11 @@ configurations.named("testRuntimeClasspath") {
 val jacocoExecFiles = project.files(project.layout.buildDirectory.file("jacoco/test.exec"))
 
 fun jacocoClassDirs() = project.files(mainSourceSet.output.classesDirs).asFileTree.matching {
-    // Generated version holder, client rendering code, the IGW integration and vendored third-party code are not
+    // Generated version holder, client rendering code, and vendored third-party code are not
     // meaningfully unit-testable headless; measuring them would only dilute the number.
     exclude(
         "org/dave/CompactMachines/Tags.class",
         "org/dave/CompactMachines/client/**",
-        "org/dave/CompactMachines/igw/**",
         "org/dave/CompactMachines/thirdparty/**"
     )
 }

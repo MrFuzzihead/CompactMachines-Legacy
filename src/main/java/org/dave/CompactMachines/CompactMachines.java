@@ -48,7 +48,7 @@ import cpw.mods.fml.relauncher.Side;
     modid = Reference.MOD_ID,
     name = Reference.MOD_NAME,
     version = Reference.VERSION,
-    dependencies = "required-after:CoFHCore;after:appliedenergistics2;after:ProjRed|Transmission;after:OpenComputers;after:Waila;after:Botania;after:LookingGlass;after:Thaumcraft;after:PneumaticCraft;after:Mekanism;after:IGWMod;",
+    dependencies = "required-after:CoFHCore;after:appliedenergistics2;after:ProjRed|Transmission;after:OpenComputers;after:Waila;after:Botania;after:LookingGlass;after:Thaumcraft;after:PneumaticCraft;after:Mekanism;",
     guiFactory = "org.dave.CompactMachines.client.CMGuiFactory")
 public class CompactMachines {
 

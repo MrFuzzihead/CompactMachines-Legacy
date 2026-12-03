@@ -50,8 +50,20 @@ msg.message_quantum_entanglement_disabled.txt=Quantum Entanglement is disabled, 
 msg.message_machine_not_in_use.txt=Can not entangle: Machine has never been used before.
 msg.message_spawnpoint_set.txt=Spawnpoint set to your current location.
 
-# IGW Mod Pages
-igwpage.basics=Introduction
+# NEI Information Pages
+nei.compactmachines.machine.0=Compact Machine: Tiny (3x3x3)\nA single block containing a 3x3x3 room.\n\nRight-click with a Personal Shrinking Device to enter or leave. Wall interfaces expose the side buffers.\n\nUpgrade with a Nether Star before moving it; unupgraded machines may lose their contents. Chunk loading follows the server config.
+nei.compactmachines.machine.1=Compact Machine: Small (5x5x5)\nA single block containing a 5x5x5 room.\n\nRight-click with a Personal Shrinking Device to enter or leave. Wall interfaces expose the side buffers.\n\nUpgrade with a Nether Star before moving it; unupgraded machines may lose their contents. Chunk loading follows the server config.
+nei.compactmachines.machine.2=Compact Machine: Normal size (7x7x7)\nA single block containing a 7x7x7 room.\n\nRight-click with a Personal Shrinking Device to enter or leave. Wall interfaces expose the side buffers.\n\nUpgrade with a Nether Star before moving it; unupgraded machines may lose their contents. Chunk loading follows the server config.
+nei.compactmachines.machine.3=Compact Machine: Big (9x9x9)\nA single block containing a 9x9x9 room.\n\nRight-click with a Personal Shrinking Device to enter or leave. Wall interfaces expose the side buffers.\n\nUpgrade with a Nether Star before moving it; unupgraded machines may lose their contents. Chunk loading follows the server config.
+nei.compactmachines.machine.4=Compact Machine: Giant (11x11x11)\nA single block containing an 11x11x11 room.\n\nRight-click with a Personal Shrinking Device to enter or leave. Wall interfaces expose the side buffers.\n\nUpgrade with a Nether Star before moving it; unupgraded machines may lose their contents. Chunk loading follows the server config.
+nei.compactmachines.machine.5=Compact Machine: Maximum Size (13x13x13)\nA single block containing a 13x13x13 room.\n\nRight-click with a Personal Shrinking Device to enter or leave. Wall interfaces expose the side buffers.\n\nUpgrade with a Nether Star before moving it; unupgraded machines may lose their contents. Chunk loading follows the server config.
+nei.compactmachines.interface=Compact Machine Interface\nEach room wall has an interface on every side. It exposes the room's buffers: 1 stack of items, 1 bucket of fluid, 1024 gas, and 10,000 RF.\n\nRight-click to change the side's hopping mode: Disabled, Importing, Exporting, or Auto. From outside, interfaces also connect AE2, Project Red bundled cables, and OpenComputers.
+nei.compactmachines.wall=Compact Machine Wall\nThe protected wall of a room. It cannot be placed or broken normally. Decorative and creative variants are available for building. Interfaces replace wall blocks on each side.
+nei.compactmachines.resizingcube=World Resizing Cube\nCrafting component only. Surround it with wood, iron, gold, obsidian, diamond, or a nether star to craft the matching Compact Machine size.
+nei.compactmachines.psd=Personal Shrinking Device\nRight-click a Compact Machine to enter or leave its room. Sneak-right-click inside a room to set your spawn point there.\n\nDo not lose it while inside a room.
+nei.compactmachines.entangler=Quantum Entangler\nLinks two upgraded Compact Machines to the same room. Right-click the source machine, then an upgraded machine that has never been used. Both machines must be the same size. Requires entanglement to be enabled.
+nei.compactmachines.interfaceitem=World Resizing Interface\nCrafting component used by the Personal Shrinking Device, World Resizing Cube, and Quantum Entangler. Craft it from iron, gold, redstone, and both Atom Modules.
+nei.compactmachines.atom=Atom Shrinking / Enlarging Module\nCrafting component only. One Shrinking and one Enlarging Module are required to craft a World Resizing Interface.
 
 # Commands
 command.cm.setCMCoords.usage=/setCMCoords <room-id>

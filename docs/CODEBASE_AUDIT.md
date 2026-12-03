@@ -47,6 +47,11 @@
 > real container diff tests, storage-facade tests, integration-delegate default/enabled tests, dimension-server
 > and packet-validation tests, a Waila callback-path test, and an in-game machine break/removal assertion.
 > JaCoCo is now 23.6% line / 18.6% branch; the in-game server harness covers 91 checks and the client harness 19.
+>
+> **P2 NEI documentation status (branch `refactor/p2-nei-info`):** the IGW integration, notifier and wiki assets
+> are removed. In-game documentation now uses NEI's built-in information handler through its `addItemInfo` IMC
+> message; the page definitions live in `NEIInfoPages` and are covered by unit tests. The IGW references below
+> describe the pre-removal revision and are retained as audit history.
 
 ---
 
@@ -1257,8 +1262,8 @@ floor only once the optional-integration surface is excluded or mocked.
 |---|---|---|
 | `refactor/remove-reflection` (done) | `StorageFactory` registry; public Thaumcraft jar icon; no mixin needed | — |
 | `fix/critical-batch-1` (done) | C1-C7 + dimension/chunk/storage/network tests; full-int dimension ids for EndlessIDs packs | — |
-| `fix/p0-batch-2` (done) | H1/H2/H3/H4/H12/H13/H9; transactional fluid/save paths, NBT-safe item merge, gas simulate, config normalization | � |
-| `refactor/p1-batch-1` (done) | typed storage keys/cache, chunk-ticket handling, room lifecycle, container diff sync, shared GUI base, client event/message split, storage/integration delegates | � |
+| `fix/p0-batch-2` (done) | H1/H2/H3/H4/H12/H13/H9; transactional fluid/save paths, NBT-safe item merge, gas simulate, config normalization | � |
+| `refactor/p1-batch-1` (done) | typed storage keys/cache, chunk-ticket handling, room lifecycle, container diff sync, shared GUI base, client event/message split, storage/integration delegates | � |
 | `refactor/dimension-lifecycle` | `DimensionRegistration`, C1, C2, C3, C4, chunk-ticket tests | — |
 | `refactor/storage-key` | typed key/factory, C5, remove reflection, per-tile cache | — |
 | `refactor/tile-delegates` | facade/delegates, integration split, H3/H4/M9 | storage-key |

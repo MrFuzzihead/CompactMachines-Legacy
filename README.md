@@ -48,7 +48,7 @@ All integrations are optional and are compiled against, not bundled:
 | [Botania](https://github.com/GTNewHorizons/Botania), Thaumcraft                            | mana and essentia buffers                          |
 | [Mekanism](https://github.com/GTNewHorizons/Mekanism), PneumaticCraft, CoFH Core           | gas and RF buffers                                 |
 | [LookingGlass](https://www.curseforge.com/minecraft/mc-mods/lookingglass)                  | live room preview in the Personal Shrinking Device |
-| [Waila](https://github.com/GTNewHorizons/waila), IGW-Mod                                   | tooltip and in-game wiki support                   |
+| [Waila](https://github.com/GTNewHorizons/waila), [NotEnoughItems](https://github.com/GTNewHorizons/NotEnoughItems) | tooltip support and in-game info pages (U)         |
 
 ## Building
 
