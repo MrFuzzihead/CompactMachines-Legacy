@@ -14,7 +14,6 @@ import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.FluidTankInfo;
 import net.minecraftforge.fluids.IFluidHandler;
 
-import org.dave.CompactMachines.handler.ConfigurationHandler;
 import org.dave.CompactMachines.handler.SharedStorageHandler;
 import org.dave.CompactMachines.integration.AbstractHoppingStorage;
 import org.dave.CompactMachines.integration.AbstractSharedStorage;
@@ -30,7 +29,6 @@ import org.dave.CompactMachines.integration.pneumaticcraft.PneumaticCraftSharedS
 import org.dave.CompactMachines.integration.redstoneflux.FluxSharedStorage;
 import org.dave.CompactMachines.integration.thaumcraft.ThaumcraftSharedStorage;
 import org.dave.CompactMachines.reference.Names;
-import org.dave.CompactMachines.reference.Reference;
 
 import appeng.api.networking.IGridHost;
 import appeng.api.networking.IGridNode;
@@ -45,7 +43,6 @@ import mekanism.api.gas.GasStack;
 import mekanism.api.gas.IGasHandler;
 import mekanism.api.gas.ITubeConnection;
 import mrtjp.projectred.api.IBundledTile;
-import mrtjp.projectred.api.ProjectRedAPI;
 import pneumaticCraft.api.tileentity.IAirHandler;
 import pneumaticCraft.api.tileentity.IManoMeasurable;
 import pneumaticCraft.api.tileentity.ISidedPneumaticMachine;
@@ -83,6 +80,7 @@ public class TileEntityInterface extends TileEntityCM
 
     private SharedStorageHandler cachedStorageHandler;
     private final InterfaceStorageFacade storageFacade = new InterfaceStorageFacade(this);
+    private final InterfaceIntegrationDelegate integrations = new InterfaceIntegrationDelegate(this);
 
     public TileEntityInterface() {
         super();
@@ -182,22 +180,7 @@ public class TileEntityInterface extends TileEntityCM
     }
 
     public void deinitialize() {
-        if (!hasRoom()) {
-            return;
-        }
-
-        OpenComputersSharedStorage storageOC = getStorageOC();
-        if (Reference.OC_AVAILABLE && !worldObj.isRemote && storageOC != null) {
-            Node node = storageOC.getNode();
-            if (node != null) {
-                node.remove();
-            }
-        }
-
-        PneumaticCraftSharedStorage storagePC = getStoragePneumaticCraft();
-        if (Reference.PNEUMATICCRAFT_AVAILABLE && storagePC != null) {
-            storagePC.invalidateInterfaceAirHandler();
-        }
+        integrations.deinitialize();
     }
 
     @Override
@@ -230,11 +213,7 @@ public class TileEntityInterface extends TileEntityCM
 
     @Override
     protected void readSyncNBT(NBTTagCompound tag) {
-        PneumaticCraftSharedStorage storage = getStoragePneumaticCraft();
-        if (Reference.PNEUMATICCRAFT_AVAILABLE && storage != null && storage.isInterfaceValid()) {
-            storage.getInterfaceAirHandler()
-                .readFromNBTI(tag);
-        }
+        integrations.readSyncNBT(tag);
     }
 
     @Override
@@ -246,11 +225,7 @@ public class TileEntityInterface extends TileEntityCM
 
     @Override
     protected void writeSyncNBT(NBTTagCompound tag) {
-        PneumaticCraftSharedStorage storage = getStoragePneumaticCraft();
-        if (Reference.PNEUMATICCRAFT_AVAILABLE && storage != null && storage.isInterfaceValid()) {
-            storage.getInterfaceAirHandler()
-                .writeToNBTI(tag);
-        }
+        integrations.writeSyncNBT(tag);
     }
 
     @Override
@@ -261,46 +236,13 @@ public class TileEntityInterface extends TileEntityCM
             return;
         }
 
-        if (Reference.PR_AVAILABLE) {
-            updateIncomingSignals();
-        }
-
-        if (Reference.PNEUMATICCRAFT_AVAILABLE) {
-            PneumaticCraftSharedStorage storagePC = getStoragePneumaticCraft();
-            if (storagePC != null) {
-                if (!storagePC.isInterfaceValid()) {
-                    storagePC.validateInterfaceAirHandler(this);
-                    ForgeDirection opposite = ForgeDirection.getOrientation(side)
-                        .getOpposite();
-                    int x = xCoord + opposite.offsetX;
-                    int y = yCoord + opposite.offsetY;
-                    int z = zCoord + opposite.offsetZ;
-                    worldObj.notifyBlockOfNeighborChange(x, y, z, worldObj.getBlock(xCoord, yCoord, zCoord));
-                }
-
-                if (storagePC.isInterfaceValid()) {
-                    storagePC.getInterfaceAirHandler()
-                        .updateEntityI();
-                }
-            }
-        }
+        integrations.update();
 
         if (worldObj.isRemote) {
             return;
         }
 
-        if (Reference.OC_AVAILABLE) {
-            OpenComputersSharedStorage storageOC = getStorageOC();
-            Node node = storageOC == null ? null : storageOC.getNode();
-
-            if (node != null && node.network() == null) {
-                li.cil.oc.api.Network.joinOrCreateNetwork(this);
-            }
-        }
-
-        if (Reference.AE_AVAILABLE) {
-            getGridNode(ForgeDirection.UNKNOWN);
-        }
+        integrations.updateServer();
 
         ForgeDirection dir = ForgeDirection.getOrientation(side)
             .getOpposite();
@@ -316,42 +258,6 @@ public class TileEntityInterface extends TileEntityCM
                     }
                 }
             }
-        }
-    }
-
-    private void updateIncomingSignals() {
-        if (!hasRoom() || !ConfigurationHandler.enableIntegrationProjectRed || worldObj.isRemote) {
-            return;
-        }
-
-        BRSharedStorage storage = getStorageBR();
-        if (storage == null) {
-            return;
-        }
-
-        boolean haveChanges = false;
-
-        byte[] previous = storage.interfaceBundledSignal;
-        byte[] current = ProjectRedAPI.transmissionAPI.getBundledInput(
-            worldObj,
-            xCoord,
-            yCoord,
-            zCoord,
-            ForgeDirection.getOrientation(side)
-                .getOpposite()
-                .ordinal());
-        if (current != null) {
-            for (int i = 0; i < current.length; i++) {
-                if (previous[i] != current[i]) {
-                    haveChanges = true;
-                    previous[i] = current[i];
-                }
-            }
-        }
-
-        if (haveChanges) {
-            storage.machineNeedsNotify = true;
-            storage.setDirty();
         }
     }
 
@@ -529,293 +435,178 @@ public class TileEntityInterface extends TileEntityCM
     }
 
     public CMGridBlock getGridBlock(ForgeDirection dir) {
-        if (gridBlock == null) {
-            gridBlock = new CMGridBlock(this);
-        }
-
-        return gridBlock;
+        return integrations.getGridBlock(dir);
     }
 
     @Optional.Method(modid = "appliedenergistics2")
     @Override
     public IGridNode getGridNode(ForgeDirection dir) {
-        if (worldObj.isRemote) {
-            return null;
-        }
-
-        if (!ConfigurationHandler.enableIntegrationAE2) {
-            return null;
-        }
-
-        AESharedStorage storage = getStorageAE();
-        return storage == null ? null : storage.getInterfaceNode(getGridBlock(dir));
+        return integrations.getGridNode(dir);
     }
 
     @Optional.Method(modid = "appliedenergistics2")
     @Override
     public AECableType getCableConnectionType(ForgeDirection dir) {
-        return AECableType.DENSE;
+        return integrations.getCableConnectionType(dir);
     }
 
     @Optional.Method(modid = "appliedenergistics2")
     @Override
-    public void securityBreak() {}
+    public void securityBreak() {
+        integrations.securityBreak();
+    }
 
     @Override
     @Optional.Method(modid = "ProjRed|Transmission")
     public byte[] getBundledSignal(int dir) {
-        if (!ConfigurationHandler.enableIntegrationProjectRed || !hasRoom()) {
-            return null;
-        }
-
-        BRSharedStorage storage = getStorageBR();
-        if (storage == null) {
-            return null;
-        }
-
-        byte[] current = storage.machineBundledSignal;
-
-        if (current == null) {
-            return null;
-        }
-
-        byte[] result = new byte[current.length];
-        for (int i = 0; i < current.length; i++) {
-            // Output = Opposite-Input unless Opposite-Output is made by us
-            int a = current[i] & 255;
-            int b = storage.machineOutputtedSignal[i] & 255;
-            int c = a;
-            if (b > 0) {
-                continue;
-            }
-
-            result[i] = (byte) c;
-        }
-
-        if (!java.util.Arrays.equals(storage.interfaceOutputtedSignal, result)) {
-            storage.interfaceOutputtedSignal = result;
-            storage.setDirty();
-        }
-
-        // LogHelper.info("Interface outputting to " + ForgeDirection.getOrientation(dir) + ": " +
-        // getByteString(result));
-
-        return result;
+        return integrations.getBundledSignal(dir);
     }
 
     @Override
     @Optional.Method(modid = "ProjRed|Transmission")
     public boolean canConnectBundled(int side) {
-        return hasRoom() && side >= 0 && side < 6 && ConfigurationHandler.enableIntegrationProjectRed;
+        return integrations.canConnectBundled(side);
     }
 
     @Override
     @Optional.Method(modid = "OpenComputers")
     public Node node() {
-        if (!ConfigurationHandler.enableIntegrationOpenComputers || !hasRoom()) {
-            return null;
-        }
-
-        OpenComputersSharedStorage storage = getStorageOC();
-        return storage == null ? null : storage.getNode();
+        return integrations.node();
     }
 
     @Override
     @Optional.Method(modid = "OpenComputers")
-    public void onConnect(Node node) {}
+    public void onConnect(Node node) {
+        integrations.onConnect(node);
+    }
 
     @Override
     @Optional.Method(modid = "OpenComputers")
-    public void onDisconnect(Node node) {}
+    public void onDisconnect(Node node) {
+        integrations.onDisconnect(node);
+    }
 
     @Override
     @Optional.Method(modid = "OpenComputers")
-    public void onMessage(Message message) {}
+    public void onMessage(Message message) {
+        integrations.onMessage(message);
+    }
 
     @Override
     @Optional.Method(modid = "Botania")
     public boolean isFull() {
-        BotaniaSharedStorage storage = getStorageBotania();
-        return storage == null || storage.isFull();
+        return integrations.isFull();
     }
 
     @Override
     @Optional.Method(modid = "Botania")
     public void recieveMana(int mana) {
-        BotaniaSharedStorage storage = getStorageBotania();
-        if (storage != null) {
-            storage.recieveMana(mana);
-        }
+        integrations.recieveMana(mana);
     }
 
     @Override
     @Optional.Method(modid = "Botania")
     public boolean canRecieveManaFromBursts() {
-        BotaniaSharedStorage storage = getStorageBotania();
-        return storage != null && storage.canRecieveManaFromBursts();
+        return integrations.canRecieveManaFromBursts();
     }
 
     @Override
     @Optional.Method(modid = "Botania")
     public int getCurrentMana() {
-        BotaniaSharedStorage storage = getStorageBotania();
-        return storage == null ? 0 : storage.getCurrentMana();
+        return integrations.getCurrentMana();
     }
 
     @Override
     @Optional.Method(modid = "Botania")
     public boolean isOutputtingPower() {
-        BotaniaSharedStorage storage = getStorageBotania();
-        return storage != null && storage.isOutputtingPower();
+        return integrations.isOutputtingPower();
     }
 
     @Override
     @Optional.Method(modid = "Thaumcraft")
     public boolean isConnectable(ForgeDirection face) {
-        if (!ConfigurationHandler.enableIntegrationThaumcraft || !hasRoom()) {
-            return false;
-        }
-        ThaumcraftSharedStorage storage = getStorageThaumcraft();
-        return storage != null && storage.isConnectable(face);
+        return integrations.isConnectable(face);
     }
 
     @Override
     @Optional.Method(modid = "Thaumcraft")
     public boolean canInputFrom(ForgeDirection face) {
-        if (!ConfigurationHandler.enableIntegrationThaumcraft || !hasRoom()) {
-            return false;
-        }
-        ThaumcraftSharedStorage storage = getStorageThaumcraft();
-        return storage != null && storage.canInputFrom(face);
+        return integrations.canInputFrom(face);
     }
 
     @Override
     @Optional.Method(modid = "Thaumcraft")
     public boolean canOutputTo(ForgeDirection face) {
-        if (!ConfigurationHandler.enableIntegrationThaumcraft || !hasRoom()) {
-            return false;
-        }
-        ThaumcraftSharedStorage storage = getStorageThaumcraft();
-        return storage != null && storage.canOutputTo(face);
+        return integrations.canOutputTo(face);
     }
 
     @Override
     @Optional.Method(modid = "Thaumcraft")
-    public void setSuction(Aspect aspect, int amount) {}
+    public void setSuction(Aspect aspect, int amount) {
+        integrations.setSuction(aspect, amount);
+    }
 
     @Override
     @Optional.Method(modid = "Thaumcraft")
     public Aspect getSuctionType(ForgeDirection face) {
-        if (!ConfigurationHandler.enableIntegrationThaumcraft || !hasRoom()) {
-            return null;
-        }
-        ThaumcraftSharedStorage storage = getStorageThaumcraft();
-        return storage == null ? null : storage.getSuctionType(face);
+        return integrations.getSuctionType(face);
     }
 
     @Override
     @Optional.Method(modid = "Thaumcraft")
     public int getSuctionAmount(ForgeDirection face) {
-        if (!ConfigurationHandler.enableIntegrationThaumcraft || !hasRoom()) {
-            return 0;
-        }
-        ThaumcraftSharedStorage storage = getStorageThaumcraft();
-        return storage == null ? 0 : storage.getSuctionAmount(face);
+        return integrations.getSuctionAmount(face);
     }
 
     @Override
     @Optional.Method(modid = "Thaumcraft")
     public int takeEssentia(Aspect aspect, int amount, ForgeDirection face) {
-        if (!ConfigurationHandler.enableIntegrationThaumcraft || !hasRoom()) {
-            return 0;
-        }
-        ThaumcraftSharedStorage storage = getStorageThaumcraft();
-        return storage == null ? 0 : storage.takeEssentia(aspect, amount, face);
+        return integrations.takeEssentia(aspect, amount, face);
     }
 
     @Override
     @Optional.Method(modid = "Thaumcraft")
     public int addEssentia(Aspect aspect, int amount, ForgeDirection face) {
-        if (!ConfigurationHandler.enableIntegrationThaumcraft || !hasRoom()) {
-            return 0;
-        }
-        ThaumcraftSharedStorage storage = getStorageThaumcraft();
-        return storage == null ? 0 : storage.addEssentia(aspect, amount, face);
+        return integrations.addEssentia(aspect, amount, face);
     }
 
     @Override
     @Optional.Method(modid = "Thaumcraft")
     public Aspect getEssentiaType(ForgeDirection face) {
-        if (!ConfigurationHandler.enableIntegrationThaumcraft || !hasRoom()) {
-            return null;
-        }
-        ThaumcraftSharedStorage storage = getStorageThaumcraft();
-        return storage == null ? null : storage.getEssentiaType(face);
+        return integrations.getEssentiaType(face);
     }
 
     @Override
     @Optional.Method(modid = "Thaumcraft")
     public int getEssentiaAmount(ForgeDirection face) {
-        if (!ConfigurationHandler.enableIntegrationThaumcraft || !hasRoom()) {
-            return 0;
-        }
-        ThaumcraftSharedStorage storage = getStorageThaumcraft();
-        return storage == null ? 0 : storage.getEssentiaAmount(face);
+        return integrations.getEssentiaAmount(face);
     }
 
     @Override
     @Optional.Method(modid = "Thaumcraft")
     public int getMinimumSuction() {
-        if (!ConfigurationHandler.enableIntegrationThaumcraft || !hasRoom()) {
-            return Integer.MAX_VALUE;
-        }
-        ThaumcraftSharedStorage storage = getStorageThaumcraft();
-        return storage == null ? Integer.MAX_VALUE : storage.getMinimumSuction();
+        return integrations.getMinimumSuction();
     }
 
     @Override
     @Optional.Method(modid = "Thaumcraft")
     public boolean renderExtendedTube() {
-        if (!ConfigurationHandler.enableIntegrationThaumcraft || !hasRoom()) {
-            return false;
-        }
-        ThaumcraftSharedStorage storage = getStorageThaumcraft();
-        return storage != null && storage.renderExtendedTube();
+        return integrations.renderExtendedTube();
     }
 
     @Override
     @Optional.Method(modid = "PneumaticCraft")
     public IAirHandler getAirHandler(ForgeDirection side) {
-        if (!ConfigurationHandler.enableIntegrationPneumaticCraft || !hasRoom()) {
-            return null;
-        }
-
-        PneumaticCraftSharedStorage storage = getStoragePneumaticCraft();
-        return storage != null && storage.isInterfaceValid() ? storage.getInterfaceAirHandler() : null;
+        return integrations.getAirHandler(side);
     }
 
     @Override
     @Optional.Method(modid = "PneumaticCraft")
     public void printManometerMessage(EntityPlayer player, List<String> curInfo) {
-        if (!ConfigurationHandler.enableIntegrationPneumaticCraft) {
-            return;
-        }
-        PneumaticCraftSharedStorage storage = getStoragePneumaticCraft();
-        if (Reference.PNEUMATICCRAFT_AVAILABLE && storage != null && storage.isInterfaceValid()) {
-            storage.getInterfaceAirHandler()
-                .printManometerMessage(player, curInfo);
-        }
+        integrations.printManometerMessage(player, curInfo);
     }
 
     public void onNeighborChange(IBlockAccess world, int x, int y, int z, int tileX, int tileY, int tileZ) {
-        if (!ConfigurationHandler.enableIntegrationPneumaticCraft || !hasRoom()) {
-            return;
-        }
-
-        PneumaticCraftSharedStorage storage = getStoragePneumaticCraft();
-        if (Reference.PNEUMATICCRAFT_AVAILABLE && storage != null && storage.isInterfaceValid()) {
-            storage.getInterfaceAirHandler()
-                .onNeighborChange();
-        }
+        integrations.onNeighborChange(world, x, y, z, tileX, tileY, tileZ);
     }
 }

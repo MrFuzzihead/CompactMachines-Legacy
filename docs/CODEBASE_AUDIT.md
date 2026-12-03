@@ -39,8 +39,9 @@
 > `AbstractGuiCM`, client-only tooltip/config/disconnect events moved to `CMClientEventHandler`, and the
 > player-rotation packet uses a common dispatcher so the common message class no longer references client
 > classes. The repetitive inventory/fluid/gas/energy forwarding has been extracted into
-> `MachineStorageFacade` and `InterfaceStorageFacade`; the remaining P1 work is moving the optional-mod
-> method bodies into integration delegates.
+> `MachineStorageFacade` and `InterfaceStorageFacade`, and the optional-mod methods now live in
+> `MachineIntegrationDelegate` and `InterfaceIntegrationDelegate`. The tile classes are thin facades for
+> lifecycle, room identity, and Forge's optional-interface contract. All P1 items are complete.
 
 ---
 
@@ -1252,7 +1253,7 @@ floor only once the optional-integration surface is excluded or mocked.
 | `refactor/remove-reflection` (done) | `StorageFactory` registry; public Thaumcraft jar icon; no mixin needed | â€” |
 | `fix/critical-batch-1` (done) | C1-C7 + dimension/chunk/storage/network tests; full-int dimension ids for EndlessIDs packs | â€” |
 | `fix/p0-batch-2` (done) | H1/H2/H3/H4/H12/H13/H9; transactional fluid/save paths, NBT-safe item merge, gas simulate, config normalization | — |
-| `refactor/p1-batch-1` (done) | typed storage keys/cache, hopping-only lookup, chunk-ticket free-slot handling, room lifecycle/dataVersion, container diff sync, shared GUI base, client event/message split | — |
+| `refactor/p1-batch-1` (done) | typed storage keys/cache, chunk-ticket handling, room lifecycle, container diff sync, shared GUI base, client event/message split, storage/integration delegates | — |
 | `refactor/dimension-lifecycle` | `DimensionRegistration`, C1, C2, C3, C4, chunk-ticket tests | â€” |
 | `refactor/storage-key` | typed key/factory, C5, remove reflection, per-tile cache | â€” |
 | `refactor/tile-delegates` | facade/delegates, integration split, H3/H4/M9 | storage-key |
