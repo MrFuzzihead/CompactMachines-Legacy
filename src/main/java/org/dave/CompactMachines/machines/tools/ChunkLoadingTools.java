@@ -1,6 +1,5 @@
 package org.dave.CompactMachines.machines.tools;
 
-import java.util.Arrays;
 import java.util.Collections;
 import java.util.IdentityHashMap;
 import java.util.Set;
@@ -40,7 +39,7 @@ public class ChunkLoadingTools {
 
         for (Ticket ticket : uniqueTickets(worldObj)) {
             int[] ticketCoords = getTicketCoords(ticket);
-            int slot = findSlot(ticketCoords, coords);
+            int slot = ChunkTicketData.findSlot(ticketCoords, coords);
             if (slot < 0) {
                 continue;
             }
@@ -48,7 +47,7 @@ public class ChunkLoadingTools {
             ForgeChunkManager.unforceChunk(ticket, roomChunk(coords));
             ticketCoords[slot] = -1;
 
-            if (countUsedSlots(ticketCoords) == 0) {
+            if (ChunkTicketData.countUsedSlots(ticketCoords) == 0) {
                 ForgeChunkManager.releaseTicket(ticket);
             } else {
                 saveTicketCoords(ticket, ticketCoords);
@@ -76,7 +75,7 @@ public class ChunkLoadingTools {
         }
 
         for (Ticket ticket : uniqueTickets(worldObj)) {
-            if (findSlot(getTicketCoords(ticket), coords) >= 0) {
+            if (ChunkTicketData.findSlot(getTicketCoords(ticket), coords) >= 0) {
                 return true;
             }
         }
@@ -104,13 +103,13 @@ public class ChunkLoadingTools {
         }
 
         int[] ticketCoords = getTicketCoords(chunkTicket);
-        if (findSlot(ticketCoords, coord) >= 0) {
+        if (ChunkTicketData.findSlot(ticketCoords, coord) >= 0) {
             // Already recorded by this ticket; make sure the force is still applied after a reload.
             ForgeChunkManager.forceChunk(chunkTicket, roomChunk(coord));
             return;
         }
 
-        int slot = firstFreeSlot(ticketCoords);
+        int slot = ChunkTicketData.firstFreeSlot(ticketCoords);
         if (slot < 0) {
             // A ticket found by findTicketWithFreeSlot should never be full, but guard against a stale array.
             chunkTicket = ForgeChunkManager.requestTicket(CompactMachines.instance, worldObj, Type.NORMAL);
@@ -118,7 +117,7 @@ public class ChunkLoadingTools {
                 return;
             }
             ticketCoords = getTicketCoords(chunkTicket);
-            slot = firstFreeSlot(ticketCoords);
+            slot = ChunkTicketData.firstFreeSlot(ticketCoords);
         }
 
         if (slot < 0) {
@@ -133,7 +132,7 @@ public class ChunkLoadingTools {
 
     private static Ticket findTicketWithFreeSlot(World worldObj) {
         for (Ticket ticket : uniqueTickets(worldObj)) {
-            if (firstFreeSlot(getTicketCoords(ticket)) >= 0) {
+            if (ChunkTicketData.firstFreeSlot(getTicketCoords(ticket)) >= 0) {
                 return ticket;
             }
         }
@@ -151,11 +150,8 @@ public class ChunkLoadingTools {
     private static int[] getTicketCoords(Ticket ticket) {
         NBTTagCompound data = ticket.getModData();
         int maxDepth = ticket.getMaxChunkListDepth();
-        int[] coords = new int[maxDepth];
-        Arrays.fill(coords, -1);
-
         if (!data.hasKey(TICKET_COORDS)) {
-            return coords;
+            return ChunkTicketData.normalize(null, maxDepth);
         }
 
         int[] stored = data.getIntArray(TICKET_COORDS);
@@ -166,43 +162,13 @@ public class ChunkLoadingTools {
                     + maxDepth
                     + "; excess rooms will not be restored.");
         }
-
-        System.arraycopy(stored, 0, coords, 0, Math.min(stored.length, maxDepth));
-        return coords;
+        return ChunkTicketData.normalize(stored, maxDepth);
     }
 
     private static void saveTicketCoords(Ticket ticket, int[] coords) {
         NBTTagCompound data = ticket.getModData();
         data.setIntArray(TICKET_COORDS, coords);
-        data.setInteger(TICKET_USED_CHUNKS, countUsedSlots(coords));
-    }
-
-    private static int firstFreeSlot(int[] coords) {
-        for (int i = 0; i < coords.length; i++) {
-            if (coords[i] == -1) {
-                return i;
-            }
-        }
-        return -1;
-    }
-
-    private static int findSlot(int[] coords, int coord) {
-        for (int i = 0; i < coords.length; i++) {
-            if (coords[i] == coord) {
-                return i;
-            }
-        }
-        return -1;
-    }
-
-    private static int countUsedSlots(int[] coords) {
-        int used = 0;
-        for (int coord : coords) {
-            if (coord != -1) {
-                used++;
-            }
-        }
-        return used;
+        data.setInteger(TICKET_USED_CHUNKS, ChunkTicketData.countUsedSlots(coords));
     }
 
     private static ChunkCoordIntPair roomChunk(int coord) {

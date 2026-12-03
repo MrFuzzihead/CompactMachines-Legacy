@@ -64,6 +64,7 @@ public class SharedStorageHandler {
 
     private List<AbstractSharedStorage> dirtyStorage;
     private NBTTagCompound saveTag;
+    private boolean saveTagDirty;
 
     public static SharedStorageHandler instance(boolean client) {
         return client ? clientStorageHandler : serverStorageHandler;
@@ -74,7 +75,12 @@ public class SharedStorageHandler {
     }
 
     SharedStorageHandler(boolean client, boolean registerDefaults) {
+        this(client, registerDefaults, null);
+    }
+
+    SharedStorageHandler(boolean client, boolean registerDefaults, File directory) {
         this.client = client;
+        this.saveDir = directory;
 
         storageMap = Collections.synchronizedMap(new HashMap<StorageKey, AbstractSharedStorage>());
         storageList = Collections.synchronizedMap(new HashMap<String, List<AbstractSharedStorage>>());
@@ -247,6 +253,7 @@ public class SharedStorageHandler {
                 iterator.remove();
             }
         }
+        saveTagDirty = true;
     }
 
     public AbstractSharedStorage getStorage(int coord, int side, String type) {
@@ -301,7 +308,9 @@ public class SharedStorageHandler {
     }
 
     private void load() {
-        saveDir = new File(DimensionManager.getCurrentSaveRootDirectory(), Reference.MOD_ID);
+        if (saveDir == null) {
+            saveDir = new File(DimensionManager.getCurrentSaveRootDirectory(), Reference.MOD_ID);
+        }
         try {
             if (!saveDir.exists()) {
                 saveDir.mkdirs();
@@ -330,7 +339,7 @@ public class SharedStorageHandler {
         }
     }
 
-    private void save(boolean force) {
+    void save(boolean force) {
         if (saveFiles == null || saveTag == null) {
             LogHelper.error("Shared storage save requested before the storage files were loaded.");
             return;
@@ -338,7 +347,7 @@ public class SharedStorageHandler {
 
         List<AbstractSharedStorage> toSave;
         synchronized (dirtyStorage) {
-            if (dirtyStorage.isEmpty() && !force) {
+            if (dirtyStorage.isEmpty() && !force && !saveTagDirty) {
                 return;
             }
             toSave = new ArrayList<AbstractSharedStorage>(dirtyStorage);
@@ -380,6 +389,7 @@ public class SharedStorageHandler {
                 }
                 dirtyStorage.removeAll(toSave);
             }
+            saveTagDirty = false;
         } catch (Exception e) {
             // Keep the dirty entries so the next world save retries. The previous generation remains valid because
             // the data file is replaced atomically.

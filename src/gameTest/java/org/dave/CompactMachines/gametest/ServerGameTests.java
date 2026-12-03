@@ -2,15 +2,18 @@ package org.dave.CompactMachines.gametest;
 
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 
 import net.minecraft.block.Block;
 import net.minecraft.command.ICommand;
+import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.crafting.CraftingManager;
 import net.minecraft.item.crafting.IRecipe;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.management.ItemInWorldManager;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.AxisAlignedBB;
 import net.minecraft.util.Vec3;
@@ -34,6 +37,8 @@ import org.dave.CompactMachines.reference.Reference;
 import org.dave.CompactMachines.tileentity.TileEntityInterface;
 import org.dave.CompactMachines.tileentity.TileEntityMachine;
 import org.dave.CompactMachines.utility.WorldUtils;
+
+import com.mojang.authlib.GameProfile;
 
 import cpw.mods.fml.common.registry.GameData;
 
@@ -69,6 +74,7 @@ public final class ServerGameTests {
         checkMachineSaveData();
         checkEntangleRegistry();
         checkChunkLoading();
+        checkMachineRemoval();
 
         checkRecipes();
         checkCommand();
@@ -317,6 +323,34 @@ public final class ServerGameTests {
         ChunkLoadingTools.disableMachine(machineCoords);
         GameTestSupport.check(
             "disabling a machine releases its chunk ticket",
+            !ChunkLoadingTools.isCoordChunkLoaded(machineCoords));
+    }
+
+    private static void checkMachineRemoval() {
+        if (machineCoords < 0 || CompactMachines.instance.machineHandler == null) {
+            GameTestSupport.check("a room is available for the removal check", false);
+            return;
+        }
+
+        WorldServer overworld = MinecraftServer.getServer()
+            .worldServerForDimension(0);
+        EntityPlayerMP player = new EntityPlayerMP(
+            MinecraftServer.getServer(),
+            overworld,
+            new GameProfile(UUID.randomUUID(), "cm-gametest"),
+            new ItemInWorldManager(overworld));
+
+        boolean removed = ModBlocks.machine.removedByPlayer(overworld, player, MACHINE_X, MACHINE_Y, MACHINE_Z, true);
+        GameTestSupport.check("the machine can be removed", removed);
+        GameTestSupport.check(
+            "the removed machine no longer has room metadata",
+            !CompactMachines.instance.machineHandler.hasRoomSize(machineCoords));
+        GameTestSupport.check(
+            "the removed machine no longer has item storage",
+            !org.dave.CompactMachines.handler.SharedStorageHandler.instance(false)
+                .storageExists(machineCoords, 0, 0, "item"));
+        GameTestSupport.check(
+            "the removed machine no longer keeps its chunk loaded",
             !ChunkLoadingTools.isCoordChunkLoaded(machineCoords));
     }
 
