@@ -38,7 +38,9 @@
 > **P1 batch 1 continuation (branch `refactor/p1-batch-1`):** shared GUI tank/tooltip rendering now lives in
 > `AbstractGuiCM`, client-only tooltip/config/disconnect events moved to `CMClientEventHandler`, and the
 > player-rotation packet uses a common dispatcher so the common message class no longer references client
-> classes. Remaining P1 work: the TileEntity facade/integration-delegate split.
+> classes. The repetitive inventory/fluid/gas/energy forwarding has been extracted into
+> `MachineStorageFacade` and `InterfaceStorageFacade`; the remaining P1 work is moving the optional-mod
+> method bodies into integration delegates.
 
 ---
 

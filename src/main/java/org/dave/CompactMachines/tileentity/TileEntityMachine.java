@@ -102,6 +102,7 @@ public class TileEntityMachine extends TileEntityCM
     private boolean init;
     private Object[] airHandlers;
     private SharedStorageHandler cachedStorageHandler;
+    private final MachineStorageFacade storageFacade = new MachineStorageFacade(this);
 
     public static final int INVENTORY_SIZE = 6;
 
@@ -464,45 +465,22 @@ public class TileEntityMachine extends TileEntityCM
 
     @Override
     public ItemStack getStackInSlot(int slotIndex) {
-        if (coords < 0) {
-            return null;
-        }
-        ItemSharedStorage storage = getStorage(slotIndex);
-        return storage == null ? null : storage.getStackInSlot(0);
+        return storageFacade.getStackInSlot(slotIndex);
     }
 
     @Override
     public ItemStack decrStackSize(int slotIndex, int decreaseAmount) {
-        if (coords < 0) {
-            return null;
-        }
-        ItemSharedStorage storage = getStorage(slotIndex);
-        return storage == null ? null : storage.decrStackSize(0, decreaseAmount);
+        return storageFacade.decrStackSize(slotIndex, decreaseAmount);
     }
 
     @Override
     public ItemStack getStackInSlotOnClosing(int slotIndex) {
-        if (coords < 0) {
-            return null;
-        }
-        ItemSharedStorage storage = getStorage(slotIndex);
-        return storage == null ? null : storage.getStackInSlotOnClosing(0);
+        return storageFacade.getStackInSlotOnClosing(slotIndex);
     }
 
     @Override
     public void setInventorySlotContents(int slotIndex, ItemStack itemStack) {
-        if (coords < 0) {
-            return;
-        }
-
-        ItemSharedStorage storage = getStorage(slotIndex);
-        if (storage == null) {
-            return;
-        }
-
-        storage.setAutoHoppingToInside(true);
-        storage.setDirty();
-        storage.setInventorySlotContents(0, itemStack);
+        storageFacade.setInventorySlotContents(slotIndex, itemStack);
     }
 
     @Override
@@ -517,15 +495,12 @@ public class TileEntityMachine extends TileEntityCM
 
     @Override
     public int getInventoryStackLimit() {
-        if (coords < 0) {
-            return 0;
-        }
-        return 64;
+        return storageFacade.getInventoryStackLimit();
     }
 
     @Override
-    public boolean isUseableByPlayer(EntityPlayer p_70300_1_) {
-        return false;
+    public boolean isUseableByPlayer(EntityPlayer player) {
+        return storageFacade.isUseableByPlayer(player);
     }
 
     @Override
@@ -535,186 +510,128 @@ public class TileEntityMachine extends TileEntityCM
     public void closeInventory() {}
 
     @Override
-    public boolean isItemValidForSlot(int p_94041_1_, ItemStack p_94041_2_) {
-        return coords >= 0;
+    public boolean isItemValidForSlot(int slot, ItemStack stack) {
+        return storageFacade.isItemValidForSlot(slot, stack);
     }
 
     @Override
     public boolean canInsertItem(int slotIndex, ItemStack itemStack, int side) {
-        return coords >= 0 && getStorage(slotIndex) != null;
+        return storageFacade.canInsertItem(slotIndex, itemStack);
     }
 
     @Override
     public boolean canExtractItem(int slotIndex, ItemStack itemStack, int side) {
-        return coords >= 0 && getStorage(slotIndex) != null;
+        return storageFacade.canExtractItem(slotIndex, itemStack);
     }
 
     @Override
     public int fill(ForgeDirection from, FluidStack resource, boolean doFill) {
-        if (coords < 0 || resource == null) {
-            return 0;
-        }
-
-        FluidSharedStorage fss = getStorageFluid(from.ordinal());
-        if (fss == null) {
-            return 0;
-        }
-
-        if (doFill && resource.amount > 0) {
-            fss.setAutoHoppingToInside(true);
-            fss.setDirty();
-        }
-        return fss.fill(from, resource, doFill);
+        return storageFacade.fill(from, resource, doFill);
     }
 
     @Override
     public FluidStack drain(ForgeDirection from, int maxDrain, boolean doDrain) {
-        FluidSharedStorage storage = getStorageFluid(from.ordinal());
-        return storage == null ? null : storage.drain(from, maxDrain, doDrain);
+        return storageFacade.drain(from, maxDrain, doDrain);
     }
 
     @Override
     public FluidStack drain(ForgeDirection from, FluidStack resource, boolean doDrain) {
-        FluidSharedStorage storage = getStorageFluid(from.ordinal());
-        return storage == null ? null : storage.drain(from, resource, doDrain);
+        return storageFacade.drain(from, resource, doDrain);
     }
 
     @Override
     public boolean canDrain(ForgeDirection from, Fluid fluid) {
-        if (coords < 0) {
-            return false;
-        }
-        FluidSharedStorage storage = getStorageFluid(from.ordinal());
-        return storage != null && storage.canDrain(from, fluid);
+        return storageFacade.canDrain(from, fluid);
     }
 
     @Override
     public boolean canFill(ForgeDirection from, Fluid fluid) {
-        if (coords < 0) {
-            return false;
-        }
-        FluidSharedStorage storage = getStorageFluid(from.ordinal());
-        return storage != null && storage.canFill(from, fluid);
+        return storageFacade.canFill(from, fluid);
     }
 
     @Override
     public FluidTankInfo[] getTankInfo(ForgeDirection from) {
-        FluidSharedStorage storage = getStorageFluid(from.ordinal());
-        return storage == null ? new FluidTankInfo[0] : storage.getTankInfo(from);
+        return storageFacade.getTankInfo(from);
     }
 
     public FluidStack getFluid(int side) {
-        FluidSharedStorage storage = getStorageFluid(side);
-        return storage == null ? null : storage.getFluid();
+        return storageFacade.getFluid(side);
     }
 
     public FluidStack getFluid(ForgeDirection from) {
-        FluidSharedStorage storage = getStorageFluid(from.ordinal());
-        return storage == null ? null : storage.getFluid();
+        return storageFacade.getFluid(from);
     }
 
     @Optional.Method(modid = "Mekanism")
     @Override
     public int receiveGas(ForgeDirection from, GasStack stack) {
-        return receiveGas(from, stack, true);
+        return storageFacade.receiveGas(from, stack, true);
     }
 
     @Optional.Method(modid = "Mekanism")
     @Override
     public int receiveGas(ForgeDirection from, GasStack stack, boolean doTransfer) {
-        if (coords < 0 || !ConfigurationHandler.enableIntegrationMekanism || stack == null || stack.amount <= 0) {
-            return 0;
-        }
-
-        GasSharedStorage gss = getStorageGas(from.ordinal());
-        if (gss == null) {
-            return 0;
-        }
-
-        int received = gss.receiveGas(from, stack, doTransfer);
-        if (doTransfer && received > 0) {
-            gss.setAutoHoppingToInside(true);
-            gss.setDirty();
-        }
-        return received;
+        return storageFacade.receiveGas(from, stack, doTransfer);
     }
 
     @Optional.Method(modid = "Mekanism")
     @Override
     public GasStack drawGas(ForgeDirection from, int amount) {
-        return drawGas(from, amount, true);
+        return storageFacade.drawGas(from, amount, true);
     }
 
     @Optional.Method(modid = "Mekanism")
     @Override
     public GasStack drawGas(ForgeDirection from, int amount, boolean doTransfer) {
-        GasSharedStorage storage = getStorageGas(from.ordinal());
-        return storage == null ? null : storage.drawGas(from, amount, doTransfer);
+        return storageFacade.drawGas(from, amount, doTransfer);
     }
 
     @Optional.Method(modid = "Mekanism")
     @Override
     public boolean canReceiveGas(ForgeDirection from, Gas type) {
-        GasSharedStorage storage = getStorageGas(from.ordinal());
-        return storage != null && storage.canReceiveGas(from, type);
+        return storageFacade.canReceiveGas(from, type);
     }
 
     @Optional.Method(modid = "Mekanism")
     @Override
     public boolean canDrawGas(ForgeDirection from, Gas type) {
-        GasSharedStorage storage = getStorageGas(from.ordinal());
-        return storage != null && storage.canDrawGas(from, type);
+        return storageFacade.canDrawGas(from, type);
     }
 
     @Optional.Method(modid = "Mekanism")
     @Override
     public boolean canTubeConnect(ForgeDirection side) {
-        return coords >= 0 && ConfigurationHandler.enableIntegrationMekanism;
+        return storageFacade.canTubeConnect();
     }
 
     @Optional.Method(modid = "Mekanism")
     public GasStack getGasContents(ForgeDirection from) {
-        GasSharedStorage storage = getStorageGas(from.ordinal());
-        return storage == null ? null : storage.getGasContents();
+        return storageFacade.getGasContents(from);
     }
 
     @Override
     public boolean canConnectEnergy(ForgeDirection from) {
-        return coords >= 0;
+        return storageFacade.canConnectEnergy();
     }
 
     @Override
     public int receiveEnergy(ForgeDirection from, int maxReceive, boolean simulate) {
-        if (coords < 0) {
-            return 0;
-        }
-        FluxSharedStorage fss = getStorageFlux(from.ordinal());
-        if (fss == null) {
-            return 0;
-        }
-        if (!simulate && maxReceive > 0) {
-            fss.setAutoHoppingToInside(true);
-            fss.setDirty();
-        }
-        return fss.receiveEnergy(maxReceive, simulate);
+        return storageFacade.receiveEnergy(from, maxReceive, simulate);
     }
 
     @Override
     public int extractEnergy(ForgeDirection from, int maxExtract, boolean simulate) {
-        FluxSharedStorage storage = getStorageFlux(from.ordinal());
-        return storage == null ? 0 : storage.extractEnergy(maxExtract, simulate);
+        return storageFacade.extractEnergy(from, maxExtract, simulate);
     }
 
     @Override
     public int getEnergyStored(ForgeDirection from) {
-        FluxSharedStorage storage = getStorageFlux(from.ordinal());
-        return storage == null ? 0 : storage.getEnergyStored();
+        return storageFacade.getEnergyStored(from);
     }
 
     @Override
     public int getMaxEnergyStored(ForgeDirection from) {
-        FluxSharedStorage storage = getStorageFlux(from.ordinal());
-        return storage == null ? 0 : storage.getMaxEnergyStored();
+        return storageFacade.getMaxEnergyStored(from);
     }
 
     public CMGridBlock getGridBlock(ForgeDirection dir) {
