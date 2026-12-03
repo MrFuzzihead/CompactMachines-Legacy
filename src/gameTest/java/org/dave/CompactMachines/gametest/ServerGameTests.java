@@ -16,12 +16,15 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.management.ItemInWorldManager;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.AxisAlignedBB;
+import net.minecraft.util.ChunkCoordinates;
 import net.minecraft.util.Vec3;
 import net.minecraft.world.WorldServer;
 import net.minecraftforge.common.DimensionManager;
 import net.minecraftforge.common.util.ForgeDirection;
 
 import org.dave.CompactMachines.CompactMachines;
+import org.dave.CompactMachines.api.CompactMachinesAPI;
+import org.dave.CompactMachines.api.IRemoteBlockProvider;
 import org.dave.CompactMachines.block.BlockMachine;
 import org.dave.CompactMachines.handler.ConfigurationHandler;
 import org.dave.CompactMachines.init.ModBlocks;
@@ -70,6 +73,7 @@ public final class ServerGameTests {
         checkConfiguration();
         checkMachineTileEntity();
         checkCubeGeneration();
+        checkPublicApi();
         checkSpawnLocation();
         checkMachineSaveData();
         checkEntangleRegistry();
@@ -237,6 +241,51 @@ public final class ServerGameTests {
                 .isVecInside(CubeTools.getInterfacePosition(machineCoords, MACHINE_META, ForgeDirection.UP)));
     }
 
+    private static void checkPublicApi() {
+        if (machineCoords < 0) {
+            GameTestSupport.check("a room is available for the API checks", false);
+            return;
+        }
+
+        int size = Reference.getBoxSize(MACHINE_META);
+        int baseX = machineCoords * ConfigurationHandler.cubeDistance;
+        GameTestSupport.check("the public API sees the room", CompactMachinesAPI.roomExists(machineCoords));
+        GameTestSupport.check(
+            "the public API reports the room size",
+            CompactMachinesAPI.getRoomSize(machineCoords) == MACHINE_META);
+        GameTestSupport.check(
+            "the public API reports the interior size",
+            CompactMachinesAPI.getRoomInteriorSize(machineCoords) == size);
+        GameTestSupport.check(
+            "the public API resolves a room position",
+            CompactMachinesAPI.getRoomIdAt(baseX + 1, 41, 1) == machineCoords);
+
+        ChunkCoordinates origin = CompactMachinesAPI.getRoomOrigin(machineCoords);
+        GameTestSupport.check(
+            "the public API origin matches the generated room",
+            origin != null && origin.posX == baseX && origin.posY == 40 && origin.posZ == 0);
+
+        Vec3 interfacePos = CubeTools.getInterfacePosition(machineCoords, MACHINE_META, ForgeDirection.UP);
+        TileEntity tile = machineWorld
+            .getTileEntity((int) interfacePos.xCoord, (int) interfacePos.yCoord, (int) interfacePos.zCoord);
+        GameTestSupport
+            .check("the public API room position contains the interface", tile instanceof TileEntityInterface);
+
+        TileEntity machineTile = MinecraftServer.getServer()
+            .worldServerForDimension(0)
+            .getTileEntity(MACHINE_X, MACHINE_Y, MACHINE_Z);
+        if (machineTile instanceof IRemoteBlockProvider) {
+            IRemoteBlockProvider provider = (IRemoteBlockProvider) machineTile;
+            ChunkCoordinates connected = provider.getConnectedBlockPosition(ForgeDirection.UP);
+            GameTestSupport.check("the machine exposes its connected interface", connected != null);
+            GameTestSupport.check(
+                "the machine reports the machine dimension for its interface",
+                provider.getConnectedDimensionId(ForgeDirection.UP) == ConfigurationHandler.dimensionId);
+        } else {
+            GameTestSupport.check("the machine implements the public remote block API", false);
+        }
+    }
+
     private static void checkSpawnLocation() {
         if (machineCoords < 0 || CompactMachines.instance.machineHandler == null) {
             GameTestSupport.check("a room is available for the spawn check", false);
@@ -340,8 +389,23 @@ public final class ServerGameTests {
             new GameProfile(UUID.randomUUID(), "cm-gametest"),
             new ItemInWorldManager(overworld));
 
+        MachineSaveData data = CompactMachines.instance.machineHandler;
+        data.setRoomOwnerIfAbsent(machineCoords, player);
+        data.setLocked(machineCoords, true);
+
+        EntityPlayerMP intruder = new EntityPlayerMP(
+            MinecraftServer.getServer(),
+            overworld,
+            new GameProfile(UUID.randomUUID(), "cm-gametest-intruder"),
+            new ItemInWorldManager(overworld));
+        boolean denied = ModBlocks.machine.removedByPlayer(overworld, intruder, MACHINE_X, MACHINE_Y, MACHINE_Z, true);
+        GameTestSupport.check("a locked room rejects a non-whitelisted breaker", !denied);
+        GameTestSupport.check(
+            "a rejected break leaves the room intact",
+            CompactMachines.instance.machineHandler.hasRoomSize(machineCoords));
+
         boolean removed = ModBlocks.machine.removedByPlayer(overworld, player, MACHINE_X, MACHINE_Y, MACHINE_Z, true);
-        GameTestSupport.check("the machine can be removed", removed);
+        GameTestSupport.check("the machine can be removed by its owner", removed);
         GameTestSupport.check(
             "the removed machine no longer has room metadata",
             !CompactMachines.instance.machineHandler.hasRoomSize(machineCoords));
@@ -395,6 +459,7 @@ public final class ServerGameTests {
             .getCommandManager()
             .getCommands();
         GameTestSupport.check("the setCMCoords command is registered", commands.containsKey("setCMCoords"));
+        GameTestSupport.check("the compactmachines command is registered", commands.containsKey("compactmachines"));
     }
 
     private static void checkBiome() {

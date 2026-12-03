@@ -10,6 +10,7 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.ChunkCoordinates;
+import net.minecraft.util.Vec3;
 import net.minecraft.world.IBlockAccess;
 import net.minecraftforge.common.util.ForgeDirection;
 import net.minecraftforge.fluids.Fluid;
@@ -18,6 +19,7 @@ import net.minecraftforge.fluids.FluidTankInfo;
 import net.minecraftforge.fluids.IFluidHandler;
 
 import org.dave.CompactMachines.CompactMachines;
+import org.dave.CompactMachines.api.IRemoteBlockProvider;
 import org.dave.CompactMachines.handler.ConfigurationHandler;
 import org.dave.CompactMachines.handler.SharedStorageHandler;
 import org.dave.CompactMachines.init.ModBlocks;
@@ -68,9 +70,9 @@ import vazkii.botania.api.mana.IManaPool;
     @Optional.Interface(iface = "thaumcraft.api.aspects.IEssentiaTransport", modid = "Thaumcraft"),
     @Optional.Interface(iface = "pneumaticCraft.api.tileentity.ISidedPneumaticMachine", modid = "PneumaticCraft"),
     @Optional.Interface(iface = "pneumaticCraft.api.tileentity.IManoMeasurable", modid = "PneumaticCraft") })
-public class TileEntityMachine extends TileEntityCM
-    implements ISidedInventory, IFluidHandler, IGasHandler, ITubeConnection, IEnergyHandler, IGridHost, IMovableTile,
-    IBundledTile, SidedEnvironment, IManaPool, IEssentiaTransport, ISidedPneumaticMachine, IManoMeasurable {
+public class TileEntityMachine extends TileEntityCM implements ISidedInventory, IFluidHandler, IGasHandler,
+    ITubeConnection, IEnergyHandler, IGridHost, IMovableTile, IBundledTile, SidedEnvironment, IManaPool,
+    IEssentiaTransport, ISidedPneumaticMachine, IManoMeasurable, IRemoteBlockProvider {
 
     public int coords = -1;
     public int[] _fluidid;
@@ -115,6 +117,24 @@ public class TileEntityMachine extends TileEntityCM
         gridBlocks = new HashMap<Integer, CMGridBlock>();
         gridNodes = new HashMap<Integer, IGridNode>();
 
+    }
+
+    @Override
+    public ChunkCoordinates getConnectedBlockPosition(ForgeDirection side) {
+        if (coords < 0 || side == null || side == ForgeDirection.UNKNOWN) {
+            return null;
+        }
+
+        Vec3 position = org.dave.CompactMachines.machines.tools.CubeTools.getInterfacePosition(coords, meta, side);
+        return new ChunkCoordinates(
+            (int) Math.floor(position.xCoord),
+            (int) Math.floor(position.yCoord),
+            (int) Math.floor(position.zCoord));
+    }
+
+    @Override
+    public int getConnectedDimensionId(ForgeDirection side) {
+        return getConnectedBlockPosition(side) == null ? 0 : ConfigurationHandler.dimensionId;
     }
 
     @Override

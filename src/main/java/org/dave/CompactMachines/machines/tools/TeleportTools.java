@@ -7,6 +7,7 @@ import net.minecraft.nbt.NBTTagList;
 import net.minecraft.potion.PotionEffect;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.util.AxisAlignedBB;
+import net.minecraft.util.ChatComponentTranslation;
 import net.minecraft.util.ChunkCoordinates;
 import net.minecraft.util.Vec3;
 import net.minecraft.world.World;
@@ -25,6 +26,12 @@ import org.dave.CompactMachines.utility.PlayerUtils;
 public class TeleportTools {
 
     public static void teleportPlayerToCoords(EntityPlayerMP player, int coord, boolean isReturning) {
+        MachineSaveData machineData = CompactMachines.instance.machineHandler;
+        if (machineData != null && !machineData.canAccess(coord, player)) {
+            player.addChatMessage(new ChatComponentTranslation("msg.message_machine_access_denied"));
+            return;
+        }
+
         // LogHelper.info("Teleporting player to: " + coord);
         NBTTagCompound playerNBT = player.getEntityData();
 
@@ -109,7 +116,7 @@ public class TeleportTools {
     }
 
     public static void teleportPlayerToMachineWorld(EntityPlayerMP player, TileEntityMachine machine) {
-        int coords = CompactMachines.instance.machineHandler.createOrGetChunk(machine);
+        int coords = CompactMachines.instance.machineHandler.createOrGetChunk(machine, player);
         if (coords < 0) {
             return;
         }

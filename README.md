@@ -31,6 +31,28 @@ cables and OpenComputers cables are supported, so the room has the corresponding
 
 Don't lose your Personal Shrinking Device while you are inside a machine, or you might get trapped.
 
+## Room ownership and commands
+
+The first player to enter a room becomes its owner. Owners can lock the room and manage a whitelist;
+unlocked rooms remain open to everyone. Operators can inspect and administer all rooms.
+
+```text
+/compactmachines list
+/compactmachines info <room-id>
+/compactmachines tp <room-id>
+/compactmachines lock <room-id> <on|off>
+/compactmachines whitelist <room-id> <add|remove> <player>
+```
+
+## API
+
+The public API lives in `org.dave.CompactMachines.api` and is published as a separate `-api.jar`:
+
+- `CompactMachinesAPI` - room existence/size/position/spawn queries, ownership and access checks.
+- `IRemoteBlockProvider` - implemented by machine tiles to expose the connected interface position and dimension.
+
+Set `apiPackage = api` in `gradle.properties`; `./gradlew apiJar` builds the API artifact.
+
 ## Requirements
 
 | Dependency      | Version      |

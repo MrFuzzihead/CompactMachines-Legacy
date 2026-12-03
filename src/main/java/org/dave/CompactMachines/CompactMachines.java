@@ -4,6 +4,7 @@ import net.minecraft.init.Items;
 import net.minecraftforge.common.ForgeChunkManager;
 import net.minecraftforge.common.MinecraftForge;
 
+import org.dave.CompactMachines.command.CommandMachines;
 import org.dave.CompactMachines.command.CommandSetCMCoords;
 import org.dave.CompactMachines.handler.CMEventHandler;
 import org.dave.CompactMachines.handler.CMTickHandler;
@@ -80,6 +81,7 @@ public class CompactMachines {
     @Mod.EventHandler
     public void onServerStarting(FMLServerStartingEvent event) {
         event.registerServerCommand(new CommandSetCMCoords());
+        event.registerServerCommand(new CommandMachines());
     }
 
     @Mod.EventHandler

@@ -1,12 +1,19 @@
 package org.dave.CompactMachines.machines;
 
+import java.util.Collections;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Iterator;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
 
+import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
 import net.minecraft.util.AxisAlignedBB;
+import net.minecraft.util.ChunkCoordinates;
 import net.minecraft.util.Vec3;
 import net.minecraft.world.World;
 import net.minecraft.world.WorldSavedData;
@@ -21,7 +28,7 @@ import org.dave.CompactMachines.utility.PlayerUtils;
 
 public class MachineSaveData extends WorldSavedData {
 
-    public static final int DATA_VERSION = 1;
+    public static final int DATA_VERSION = 2;
 
     int nextCoord;
     int dataVersion = DATA_VERSION;
@@ -29,6 +36,10 @@ public class MachineSaveData extends WorldSavedData {
 
     HashMap<Integer, double[]> spawnPoints = new HashMap<Integer, double[]>();
     HashMap<Integer, Integer> roomSizes = new HashMap<Integer, Integer>();
+    HashMap<Integer, UUID> roomOwners = new HashMap<Integer, UUID>();
+    HashMap<Integer, String> roomOwnerNames = new HashMap<Integer, String>();
+    HashMap<Integer, Boolean> roomLocks = new HashMap<Integer, Boolean>();
+    HashMap<Integer, HashMap<UUID, String>> roomWhitelists = new HashMap<Integer, HashMap<UUID, String>>();
 
     public MachineSaveData(String s) {
         super(s);
@@ -72,6 +83,10 @@ public class MachineSaveData extends WorldSavedData {
     }
 
     public int createOrGetChunk(TileEntityMachine machine) {
+        return createOrGetChunk(machine, null);
+    }
+
+    public int createOrGetChunk(TileEntityMachine machine, EntityPlayer player) {
         if (machine.coords >= 0) {
             if (!roomSizes.containsKey(machine.coords)) {
                 // A restored/commanded machine can point at a room whose metadata was lost. Rebuild the room around
@@ -79,6 +94,7 @@ public class MachineSaveData extends WorldSavedData {
                 try {
                     CubeTools.generateCube(machine);
                     roomSizes.put(machine.coords, machine.meta);
+                    setRoomOwnerIfAbsent(machine.coords, player);
                     ChunkLoadingTools.forceChunkLoad(machine.coords);
                     markDirty();
                 } catch (RuntimeException e) {
@@ -86,6 +102,7 @@ public class MachineSaveData extends WorldSavedData {
                     return -1;
                 }
             }
+            setRoomOwnerIfAbsent(machine.coords, player);
             return machine.coords;
         }
 
@@ -98,6 +115,7 @@ public class MachineSaveData extends WorldSavedData {
         try {
             CubeTools.generateCube(machine);
             roomSizes.put(coord, machine.meta);
+            setRoomOwnerIfAbsent(coord, player);
             nextCoord = coord + 1;
             ChunkLoadingTools.forceChunkLoad(coord);
             machine.markDirty();
@@ -124,6 +142,10 @@ public class MachineSaveData extends WorldSavedData {
 
         roomSizes.remove(coord);
         spawnPoints.remove(coord);
+        roomOwners.remove(coord);
+        roomOwnerNames.remove(coord);
+        roomLocks.remove(coord);
+        roomWhitelists.remove(coord);
         markDirty();
     }
 
@@ -157,6 +179,36 @@ public class MachineSaveData extends WorldSavedData {
                 int size = tag.getInteger("size");
 
                 roomSizes.put(coords, size);
+            }
+        }
+
+        roomOwners.clear();
+        roomOwnerNames.clear();
+        roomLocks.clear();
+        roomWhitelists.clear();
+        if (nbt.hasKey("roomaccess")) {
+            NBTTagList tagList = nbt.getTagList("roomaccess", 10);
+            for (int i = 0; i < tagList.tagCount(); i++) {
+                NBTTagCompound tag = tagList.getCompoundTagAt(i);
+                int coords = tag.getInteger("coords");
+                if (tag.hasKey("ownerMost") && tag.hasKey("ownerLeast")) {
+                    roomOwners.put(coords, new UUID(tag.getLong("ownerMost"), tag.getLong("ownerLeast")));
+                    roomOwnerNames.put(coords, tag.getString("ownerName"));
+                }
+                if (tag.getBoolean("locked")) {
+                    roomLocks.put(coords, Boolean.TRUE);
+                }
+                if (tag.hasKey("whitelist")) {
+                    HashMap<UUID, String> whitelist = new HashMap<UUID, String>();
+                    NBTTagList whitelistTag = tag.getTagList("whitelist", 10);
+                    for (int j = 0; j < whitelistTag.tagCount(); j++) {
+                        NBTTagCompound entry = whitelistTag.getCompoundTagAt(j);
+                        whitelist.put(
+                            new UUID(entry.getLong("uuidMost"), entry.getLong("uuidLeast")),
+                            entry.getString("name"));
+                    }
+                    roomWhitelists.put(coords, whitelist);
+                }
             }
         }
 
@@ -211,6 +263,47 @@ public class MachineSaveData extends WorldSavedData {
         }
 
         nbt.setTag("spawnpoints", tagList);
+
+        NBTTagList accessList = new NBTTagList();
+        for (int coords : roomSizes.keySet()) {
+            NBTTagCompound tag = new NBTTagCompound();
+            tag.setInteger("coords", coords);
+
+            UUID owner = roomOwners.get(coords);
+            if (owner != null) {
+                tag.setLong("ownerMost", owner.getMostSignificantBits());
+                tag.setLong("ownerLeast", owner.getLeastSignificantBits());
+                String ownerName = roomOwnerNames.get(coords);
+                tag.setString("ownerName", ownerName == null ? "" : ownerName);
+            }
+            if (isLocked(coords)) {
+                tag.setBoolean("locked", true);
+            }
+
+            HashMap<UUID, String> whitelist = roomWhitelists.get(coords);
+            if (whitelist != null && !whitelist.isEmpty()) {
+                NBTTagList whitelistTag = new NBTTagList();
+                for (Map.Entry<UUID, String> entry : whitelist.entrySet()) {
+                    NBTTagCompound whitelistEntry = new NBTTagCompound();
+                    whitelistEntry.setLong(
+                        "uuidMost",
+                        entry.getKey()
+                            .getMostSignificantBits());
+                    whitelistEntry.setLong(
+                        "uuidLeast",
+                        entry.getKey()
+                            .getLeastSignificantBits());
+                    whitelistEntry.setString("name", entry.getValue());
+                    whitelistTag.appendTag(whitelistEntry);
+                }
+                tag.setTag("whitelist", whitelistTag);
+            }
+
+            if (tag.hasKey("ownerMost") || tag.getBoolean("locked") || tag.hasKey("whitelist")) {
+                accessList.appendTag(tag);
+            }
+        }
+        nbt.setTag("roomaccess", accessList);
     }
 
     public World getWorld() {
@@ -219,6 +312,126 @@ public class MachineSaveData extends WorldSavedData {
 
     public void setWorld(World world) {
         this.worldObj = world;
+    }
+
+    public boolean hasRoomOwner(int coord) {
+        return roomOwners.containsKey(coord);
+    }
+
+    public UUID getRoomOwner(int coord) {
+        return roomOwners.get(coord);
+    }
+
+    public String getRoomOwnerName(int coord) {
+        return roomOwnerNames.get(coord);
+    }
+
+    public void setRoomOwnerIfAbsent(int coord, EntityPlayer player) {
+        if (coord < 0 || player == null || roomOwners.containsKey(coord)) {
+            return;
+        }
+
+        roomOwners.put(coord, player.getUniqueID());
+        roomOwnerNames.put(coord, player.getCommandSenderName());
+        markDirty();
+    }
+
+    public boolean isLocked(int coord) {
+        Boolean locked = roomLocks.get(coord);
+        return locked != null && locked.booleanValue();
+    }
+
+    public void setLocked(int coord, boolean locked) {
+        if (coord < 0) {
+            return;
+        }
+
+        roomLocks.put(coord, Boolean.valueOf(locked));
+        markDirty();
+    }
+
+    public boolean canAccess(int coord, EntityPlayer player) {
+        if (coord < 0 || !roomSizes.containsKey(coord) || !isLocked(coord)) {
+            return true;
+        }
+        if (player == null || !roomOwners.containsKey(coord)) {
+            return !roomOwners.containsKey(coord);
+        }
+        return canAccess(coord, player.getUniqueID());
+    }
+
+    public boolean canAccess(int coord, UUID playerId) {
+        if (coord < 0 || !roomSizes.containsKey(coord) || !isLocked(coord) || !roomOwners.containsKey(coord)) {
+            return true;
+        }
+        if (playerId == null) {
+            return false;
+        }
+        if (playerId.equals(roomOwners.get(coord))) {
+            return true;
+        }
+        HashMap<UUID, String> whitelist = roomWhitelists.get(coord);
+        return whitelist != null && whitelist.containsKey(playerId);
+    }
+
+    public Map<UUID, String> getWhitelist(int coord) {
+        HashMap<UUID, String> whitelist = roomWhitelists.get(coord);
+        if (whitelist == null) {
+            return Collections.emptyMap();
+        }
+        return Collections.unmodifiableMap(whitelist);
+    }
+
+    public boolean addWhitelist(int coord, UUID playerId, String playerName) {
+        if (coord < 0 || playerId == null) {
+            return false;
+        }
+        HashMap<UUID, String> whitelist = roomWhitelists.get(coord);
+        if (whitelist == null) {
+            whitelist = new HashMap<UUID, String>();
+            roomWhitelists.put(coord, whitelist);
+        }
+        whitelist.put(playerId, playerName == null ? "" : playerName);
+        markDirty();
+        return true;
+    }
+
+    public boolean removeWhitelist(int coord, UUID playerId) {
+        HashMap<UUID, String> whitelist = roomWhitelists.get(coord);
+        if (whitelist == null || playerId == null) {
+            return false;
+        }
+        boolean removed = whitelist.remove(playerId) != null;
+        if (whitelist.isEmpty()) {
+            roomWhitelists.remove(coord);
+        }
+        if (removed) {
+            markDirty();
+        }
+        return removed;
+    }
+
+    public int getRoomCount() {
+        return roomSizes.size();
+    }
+
+    public Set<Integer> getRoomIds() {
+        return Collections.unmodifiableSet(new HashSet<Integer>(roomSizes.keySet()));
+    }
+
+    public ChunkCoordinates getRoomOrigin(int coord) {
+        return new ChunkCoordinates(coord * ConfigurationHandler.cubeDistance, 40, 0);
+    }
+
+    public int getRoomIdAt(int x, int y, int z) {
+        for (int coord : roomSizes.keySet()) {
+            int size = Reference.getBoxSize(roomSizes.get(coord));
+            int originX = coord * ConfigurationHandler.cubeDistance;
+            if (x >= originX && x <= originX + size && y >= 40 && y <= 40 + size && z >= 0 && z <= size) {
+                return coord;
+            }
+        }
+        return -1;
     }
 
     public int getRoomSize(int coord) {

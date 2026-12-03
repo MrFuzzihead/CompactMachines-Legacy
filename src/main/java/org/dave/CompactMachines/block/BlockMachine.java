@@ -156,13 +156,18 @@ public class BlockMachine extends BlockCM implements ITileEntityProvider {
         if (willHarvest && (world.getTileEntity(x, y, z) instanceof TileEntityMachine)) {
             final TileEntityMachine tileEntityMachine = (TileEntityMachine) world.getTileEntity(x, y, z);
 
+            MachineSaveData machineData = CompactMachines.instance.machineHandler;
+            if (player != null && machineData != null && !machineData.canAccess(tileEntityMachine.coords, player)) {
+                notifyAccessDenied(player);
+                return false;
+            }
+
             boolean result = super.removedByPlayer(world, player, x, y, z, willHarvest);
 
             if (result) {
                 if (!tileEntityMachine.isUpgraded) {
                     CubeTools.harvestMachine(tileEntityMachine, player);
 
-                    MachineSaveData machineData = CompactMachines.instance.machineHandler;
                     if (machineData != null && tileEntityMachine.coords >= 0) {
                         machineData.removeRoom(tileEntityMachine.coords);
                         SharedStorageHandler storageHandler = SharedStorageHandler.instance(false);
@@ -217,6 +222,13 @@ public class BlockMachine extends BlockCM implements ITileEntityProvider {
                 }
 
                 TileEntityMachine tileEntityMachine = (TileEntityMachine) world.getTileEntity(x, y, z);
+                MachineSaveData machineData = CompactMachines.instance.machineHandler;
+                if (tileEntityMachine.coords >= 0 && machineData != null
+                    && !machineData.canAccess(tileEntityMachine.coords, player)) {
+                    notifyAccessDenied(player);
+                    return true;
+                }
+
                 ItemStack playerStack = player.getCurrentEquippedItem();
                 NBTTagCompound stackNBT = null;
                 NBTTagCompound cmNBT = null;
@@ -329,6 +341,12 @@ public class BlockMachine extends BlockCM implements ITileEntityProvider {
             }
 
             return true;
+        }
+    }
+
+    private static void notifyAccessDenied(EntityPlayer player) {
+        if (player instanceof EntityPlayerMP && ((EntityPlayerMP) player).playerNetServerHandler != null) {
+            player.addChatMessage(new ChatComponentTranslation("msg.message_machine_access_denied"));
         }
     }
 

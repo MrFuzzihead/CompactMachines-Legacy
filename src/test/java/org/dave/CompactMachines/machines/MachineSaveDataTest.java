@@ -1,5 +1,8 @@
 package org.dave.CompactMachines.machines;
 
+import java.util.UUID;
+
+import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
@@ -251,4 +254,97 @@ public class MachineSaveDataTest {
 
         Assert.assertFalse(data.spawnPoints.containsKey(2));
     }
+
+    @Test
+    public void anUnlockedOrUnownedRoomIsAccessible() {
+        MachineSaveData data = new MachineSaveData("test");
+        data.roomSizes.put(1, 2);
+
+        EntityPlayer player = Mockito.mock(EntityPlayer.class);
+        Mockito.when(player.getUniqueID())
+            .thenReturn(UUID.randomUUID());
+
+        Assert.assertTrue(data.canAccess(1, player));
+    }
+
+    @Test
+    public void aLockedRoomOnlyAllowsItsOwnerAndWhitelist() {
+        MachineSaveData data = new MachineSaveData("test");
+        data.roomSizes.put(1, 2);
+
+        UUID ownerId = UUID.randomUUID();
+        UUID guestId = UUID.randomUUID();
+        EntityPlayer owner = Mockito.mock(EntityPlayer.class);
+        EntityPlayer guest = Mockito.mock(EntityPlayer.class);
+        Mockito.when(owner.getUniqueID())
+            .thenReturn(ownerId);
+        Mockito.when(owner.getCommandSenderName())
+            .thenReturn("Owner");
+        Mockito.when(guest.getUniqueID())
+            .thenReturn(guestId);
+
+        data.setRoomOwnerIfAbsent(1, owner);
+        data.setLocked(1, true);
+
+        Assert.assertTrue(data.canAccess(1, owner));
+        Assert.assertFalse(data.canAccess(1, guest));
+
+        data.addWhitelist(1, guestId, "Guest");
+        Assert.assertTrue(data.canAccess(1, guest));
+
+        data.removeWhitelist(1, guestId);
+        Assert.assertFalse(data.canAccess(1, guest));
+    }
+
+    @Test
+    public void accessDataRoundTripsAndRemovalClearsIt() {
+        MachineSaveData original = new MachineSaveData("test");
+        original.nextCoord = 2;
+        original.roomSizes.put(1, 2);
+
+        UUID ownerId = UUID.randomUUID();
+        UUID guestId = UUID.randomUUID();
+        EntityPlayer owner = Mockito.mock(EntityPlayer.class);
+        Mockito.when(owner.getUniqueID())
+            .thenReturn(ownerId);
+        Mockito.when(owner.getCommandSenderName())
+            .thenReturn("Owner");
+        original.setRoomOwnerIfAbsent(1, owner);
+        original.setLocked(1, true);
+        original.addWhitelist(1, guestId, "Guest");
+
+        NBTTagCompound tag = new NBTTagCompound();
+        original.writeToNBT(tag);
+
+        MachineSaveData restored = new MachineSaveData("test");
+        restored.readFromNBT(tag);
+
+        Assert.assertEquals(ownerId, restored.getRoomOwner(1));
+        Assert.assertEquals("Owner", restored.getRoomOwnerName(1));
+        Assert.assertTrue(restored.isLocked(1));
+        Assert.assertEquals(
+            "Guest",
+            restored.getWhitelist(1)
+                .get(guestId));
+
+        restored.removeRoom(1);
+        Assert.assertNull(restored.getRoomOwner(1));
+        Assert.assertFalse(restored.isLocked(1));
+        Assert.assertTrue(
+            restored.getWhitelist(1)
+                .isEmpty());
+    }
+
+    @Test
+    public void roomPositionsResolveFromTheMachineDimension() {
+        MachineSaveData data = new MachineSaveData("test");
+        data.roomSizes.put(2, 2);
+
+        Assert.assertEquals(2 * 64, data.getRoomOrigin(2).posX);
+        Assert.assertEquals(40, data.getRoomOrigin(2).posY);
+        Assert.assertEquals(0, data.getRoomOrigin(2).posZ);
+        Assert.assertEquals(2, data.getRoomIdAt(2 * 64 + 4, 44, 4));
+        Assert.assertEquals(-1, data.getRoomIdAt(0, 44, 4));
+    }
+
 }
