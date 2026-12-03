@@ -2,6 +2,8 @@ package org.dave.CompactMachines.integration.nei;
 
 import net.minecraft.nbt.NBTTagCompound;
 
+import org.dave.CompactMachines.reference.Reference;
+
 import cpw.mods.fml.common.Loader;
 import cpw.mods.fml.common.event.FMLInterModComms;
 
@@ -17,28 +19,33 @@ public final class NEIInfoPages {
 
     static final String[][] PAGES = {
         // Machine sizes use an exact metadata so each size gets its own page.
-        { "<compactmachines:machine:0>", "nei.compactmachines.machine.0" },
-        { "<compactmachines:machine:1>", "nei.compactmachines.machine.1" },
-        { "<compactmachines:machine:2>", "nei.compactmachines.machine.2" },
-        { "<compactmachines:machine:3>", "nei.compactmachines.machine.3" },
-        { "<compactmachines:machine:4>", "nei.compactmachines.machine.4" },
-        { "<compactmachines:machine:5>", "nei.compactmachines.machine.5" },
+        { filter("machine:0"), "nei.compactmachines.machine.0" },
+        { filter("machine:1"), "nei.compactmachines.machine.1" },
+        { filter("machine:2"), "nei.compactmachines.machine.2" },
+        { filter("machine:3"), "nei.compactmachines.machine.3" },
+        { filter("machine:4"), "nei.compactmachines.machine.4" },
+        { filter("machine:5"), "nei.compactmachines.machine.5" },
         // Blocks.
-        { "<compactmachines:interface>", "nei.compactmachines.interface" },
-        { "<compactmachines:interfacedecor>", "nei.compactmachines.interface" },
-        { "<compactmachines:interfacecreative>", "nei.compactmachines.interface" },
-        { "<compactmachines:innerwall>", "nei.compactmachines.wall" },
-        { "<compactmachines:innerwalldecor>", "nei.compactmachines.wall" },
-        { "<compactmachines:innerwallcreative>", "nei.compactmachines.wall" },
-        { "<compactmachines:resizingcube>", "nei.compactmachines.resizingcube" },
+        { filter("interface"), "nei.compactmachines.interface" },
+        { filter("interfacedecor"), "nei.compactmachines.interface" },
+        { filter("interfacecreative"), "nei.compactmachines.interface" },
+        { filter("innerwall"), "nei.compactmachines.wall" }, { filter("innerwalldecor"), "nei.compactmachines.wall" },
+        { filter("innerwallcreative"), "nei.compactmachines.wall" },
+        { filter("resizingcube"), "nei.compactmachines.resizingcube" },
         // Items.
-        { "<compactmachines:psd>", "nei.compactmachines.psd" },
-        { "<compactmachines:quantumentangler>", "nei.compactmachines.entangler" },
-        { "<compactmachines:interfaceitem>", "nei.compactmachines.interfaceitem" },
-        { "<compactmachines:shrinker>", "nei.compactmachines.atom" },
-        { "<compactmachines:enlarger>", "nei.compactmachines.atom" } };
+        { filter("psd"), "nei.compactmachines.psd" }, { filter("quantumentangler"), "nei.compactmachines.entangler" },
+        { filter("interfaceitem"), "nei.compactmachines.interfaceitem" },
+        { filter("shrinker"), "nei.compactmachines.atom" }, { filter("enlarger"), "nei.compactmachines.atom" } };
 
     private NEIInfoPages() {}
+
+    private static String filter(String id) {
+        return "<" + Reference.MOD_ID + ":" + id + ">";
+    }
+
+    public static int pageCount() {
+        return PAGES.length;
+    }
 
     public static void register() {
         if (!Loader.isModLoaded(NEI_MOD_ID)) {

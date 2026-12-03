@@ -1,5 +1,8 @@
 package org.dave.CompactMachines.gametest;
 
+import java.lang.reflect.Field;
+import java.util.List;
+
 import net.minecraft.client.Minecraft;
 import net.minecraft.item.ItemStack;
 import net.minecraftforge.client.IItemRenderer.ItemRenderType;
@@ -11,8 +14,10 @@ import org.dave.CompactMachines.client.CMGuiFactory;
 import org.dave.CompactMachines.client.render.RenderPersonalShrinkingDevice;
 import org.dave.CompactMachines.init.ModBlocks;
 import org.dave.CompactMachines.init.ModItems;
+import org.dave.CompactMachines.integration.nei.NEIInfoPages;
 import org.dave.CompactMachines.machines.world.WorldProviderMachines;
 import org.dave.CompactMachines.proxy.ClientProxy;
+import org.dave.CompactMachines.reference.Reference;
 import org.dave.CompactMachines.reference.Textures;
 
 import cpw.mods.fml.client.registry.RenderingRegistry;
@@ -53,6 +58,7 @@ public final class ClientGameTests {
         checkConfigGui();
         checkResourceLocations();
         checkClientRegistries();
+        checkNeiInfoPages();
 
         return GameTestSupport.failures();
     }
@@ -100,5 +106,36 @@ public final class ClientGameTests {
         GameTestSupport.check("PSD item is registered on the client", ModItems.psd != null);
         // RenderingRegistry is a client-only registry that is populated by the proxy during init.
         GameTestSupport.check("rendering registry is initialised", RenderingRegistry.getNextAvailableRenderId() > 0);
+    }
+
+    private static void checkNeiInfoPages() {
+        try {
+            Class<?> informationHandler = Class.forName("codechicken.nei.recipe.InformationHandler");
+            Field pagesField = informationHandler.getDeclaredField("ITEM_INFO");
+            pagesField.setAccessible(true);
+            List<?> pages = (List<?>) pagesField.get(null);
+            GameTestSupport.check(
+                "NEI registered every CompactMachines information page",
+                pages != null && pages.size() == NEIInfoPages.pageCount());
+
+            checkNeiFilter("<" + Reference.MOD_ID + ":machine:0>", new ItemStack(ModBlocks.machine, 1, 0), true);
+            checkNeiFilter("<" + Reference.MOD_ID + ":machine:0>", new ItemStack(ModBlocks.machine, 1, 1), false);
+            checkNeiFilter("<" + Reference.MOD_ID + ":psd>", new ItemStack(ModItems.psd), true);
+        } catch (Throwable t) {
+            GameTestSupport.check("NEI information pages can be inspected: " + t, false);
+        }
+    }
+
+    private static void checkNeiFilter(String filterText, ItemStack stack, boolean expected) throws Exception {
+        Class<?> parser = Class.forName("codechicken.nei.util.ItemStackFilterParser");
+        Object filter = parser.getMethod("parse", String.class)
+            .invoke(null, filterText);
+        Class<?> filterType = Class.forName("codechicken.nei.api.ItemFilter");
+        boolean matched = Boolean.TRUE.equals(
+            filterType.getMethod("matches", ItemStack.class)
+                .invoke(filter, stack));
+        GameTestSupport.check(
+            "NEI filter " + filterText + " matches " + stack.getDisplayName() + " = " + expected,
+            matched == expected);
     }
 }

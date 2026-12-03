@@ -10,6 +10,7 @@ import java.util.Set;
 
 import net.minecraft.nbt.NBTTagCompound;
 
+import org.dave.CompactMachines.reference.Reference;
 import org.junit.Assert;
 import org.junit.Test;
 
@@ -26,7 +27,7 @@ public class NEIInfoPagesTest {
     @Test
     public void everyRegisteredFilterTargetsACompactMachinesEntry() {
         for (String[] page : NEIInfoPages.PAGES) {
-            Assert.assertTrue(page[0], page[0].startsWith("<compactmachines:"));
+            Assert.assertTrue(page[0], page[0].startsWith("<" + Reference.MOD_ID + ":"));
             Assert.assertTrue(page[0], page[0].endsWith(">"));
             Assert.assertTrue(page[1], page[1].startsWith("nei.compactmachines."));
         }
@@ -36,7 +37,7 @@ public class NEIInfoPagesTest {
     public void eachMachineSizeHasItsOwnPage() {
         Set<String> machinePages = new HashSet<>();
         for (String[] page : NEIInfoPages.PAGES) {
-            if (page[0].startsWith("<compactmachines:machine:")) {
+            if (page[0].startsWith("<" + Reference.MOD_ID + ":machine:")) {
                 machinePages.add(page[0]);
                 Assert.assertTrue(page[1], page[1].matches("nei\\.compactmachines\\.machine\\.[0-5]"));
             }
