@@ -6,6 +6,7 @@ import net.minecraftforge.common.MinecraftForge;
 import org.dave.CompactMachines.client.CMClientEventHandler;
 import org.dave.CompactMachines.client.network.ClientMachineAccessHandler;
 import org.dave.CompactMachines.client.network.ClientPlayerRotationHandler;
+import org.dave.CompactMachines.client.render.RenderMachineItem;
 import org.dave.CompactMachines.client.render.RenderPersonalShrinkingDevice;
 import org.dave.CompactMachines.handler.ConfigurationHandler;
 import org.dave.CompactMachines.init.ModItems;
@@ -41,6 +42,9 @@ public class ClientProxy extends CommonProxy {
     @Override
     public void registerRenderers() {
         MinecraftForgeClient.registerItemRenderer(ModItems.psd, new RenderPersonalShrinkingDevice());
+        MinecraftForgeClient.registerItemRenderer(
+            net.minecraft.item.Item.getItemFromBlock(org.dave.CompactMachines.init.ModBlocks.machine),
+            new RenderMachineItem());
     }
 
     @Override

@@ -14,6 +14,7 @@ import net.minecraftforge.client.MinecraftForgeClient;
 import org.dave.CompactMachines.CompactMachines;
 import org.dave.CompactMachines.client.CMConfigGUI;
 import org.dave.CompactMachines.client.CMGuiFactory;
+import org.dave.CompactMachines.client.render.RenderMachineItem;
 import org.dave.CompactMachines.client.render.RenderPersonalShrinkingDevice;
 import org.dave.CompactMachines.init.ModBlocks;
 import org.dave.CompactMachines.init.ModItems;
@@ -82,6 +83,11 @@ public final class ClientGameTests {
         GameTestSupport.check(
             "PSD item renderer leaves the inventory view alone",
             MinecraftForgeClient.getItemRenderer(shrinkingDevice, ItemRenderType.INVENTORY) == null);
+
+        Object machineRenderer = MinecraftForgeClient
+            .getItemRenderer(new ItemStack(ModBlocks.machine), ItemRenderType.INVENTORY);
+        GameTestSupport
+            .check("machine item has a custom inventory renderer", machineRenderer instanceof RenderMachineItem);
     }
 
     private static void checkConfigGui() {
