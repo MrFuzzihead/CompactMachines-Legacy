@@ -50,6 +50,10 @@ public class ConfigurationHandler {
     public static boolean enableIntegrationPneumaticCraft;
 
     public static boolean allowRespawning;
+    public static boolean allowHostileSpawns;
+    public static boolean allowPeacefulSpawns;
+    public static boolean allowPickupEmptyMachines;
+    public static int dimensionTypeId;
 
     public static boolean adaptBiomes;
     public static String defaultBiome;
@@ -259,6 +263,28 @@ public class ConfigurationHandler {
             "CompactMachines",
             false,
             "Allow players to respawn inside of Compact Machines and place their beds there. NOTE: Vanilla currently does not make you change dimensions on death.");
+        allowHostileSpawns = configuration.getBoolean(
+            "allowHostileSpawns",
+            "CompactMachines",
+            false,
+            "Allow hostile creatures to spawn inside Compact Machines.");
+        allowPeacefulSpawns = configuration.getBoolean(
+            "allowPeacefulSpawns",
+            "CompactMachines",
+            false,
+            "Allow peaceful creatures to spawn inside Compact Machines.");
+        allowPickupEmptyMachines = configuration.getBoolean(
+            "allowPickupEmptyMachines",
+            "CompactMachines",
+            true,
+            "Allow unused machine blocks to be picked up without NBT, so they stack. Set to false to retain a coords=-1 tag.");
+        dimensionTypeId = configuration.getInt(
+            "dimensionTypeId",
+            "Internal",
+            -1,
+            Integer.MIN_VALUE,
+            Integer.MAX_VALUE,
+            "Provider type id for the machine dimension. -1 uses the dimension id, preserving legacy worlds.");
 
         adaptBiomes = configuration.getBoolean(
             "adaptBiomes",

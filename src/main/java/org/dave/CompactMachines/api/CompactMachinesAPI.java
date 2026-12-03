@@ -140,6 +140,11 @@ public final class CompactMachinesAPI {
         return data != null && data.isLocked(roomId);
     }
 
+    public static int getBedLocation(EntityPlayer player) {
+        MachineSaveData data = data();
+        return data == null ? -1 : data.getBedLocation(player);
+    }
+
     public static boolean canAccessRoom(EntityPlayer player, int roomId) {
         MachineSaveData data = data();
         return data == null || data.canAccess(roomId, player);

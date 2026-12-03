@@ -40,6 +40,7 @@ public class MachineSaveData extends WorldSavedData {
     HashMap<Integer, String> roomOwnerNames = new HashMap<Integer, String>();
     HashMap<Integer, Boolean> roomLocks = new HashMap<Integer, Boolean>();
     HashMap<Integer, HashMap<UUID, String>> roomAllowlists = new HashMap<Integer, HashMap<UUID, String>>();
+    HashMap<UUID, Integer> bedLocations = new HashMap<UUID, Integer>();
 
     public MachineSaveData(String s) {
         super(s);
@@ -146,6 +147,15 @@ public class MachineSaveData extends WorldSavedData {
         roomOwnerNames.remove(coord);
         roomLocks.remove(coord);
         roomAllowlists.remove(coord);
+        Iterator<Map.Entry<UUID, Integer>> beds = bedLocations.entrySet()
+            .iterator();
+        while (beds.hasNext()) {
+            if (beds.next()
+                .getValue()
+                .intValue() == coord) {
+                beds.remove();
+            }
+        }
         markDirty();
     }
 
@@ -186,6 +196,15 @@ public class MachineSaveData extends WorldSavedData {
         roomOwnerNames.clear();
         roomLocks.clear();
         roomAllowlists.clear();
+        bedLocations.clear();
+        if (nbt.hasKey("bedLocations")) {
+            NBTTagList tagList = nbt.getTagList("bedLocations", 10);
+            for (int i = 0; i < tagList.tagCount(); i++) {
+                NBTTagCompound tag = tagList.getCompoundTagAt(i);
+                bedLocations.put(new UUID(tag.getLong("uuidMost"), tag.getLong("uuidLeast")), tag.getInteger("coords"));
+            }
+        }
+
         if (nbt.hasKey("roomaccess")) {
             NBTTagList tagList = nbt.getTagList("roomaccess", 10);
             for (int i = 0; i < tagList.tagCount(); i++) {
@@ -304,6 +323,22 @@ public class MachineSaveData extends WorldSavedData {
             }
         }
         nbt.setTag("roomaccess", accessList);
+
+        NBTTagList bedList = new NBTTagList();
+        for (Map.Entry<UUID, Integer> entry : bedLocations.entrySet()) {
+            NBTTagCompound tag = new NBTTagCompound();
+            tag.setLong(
+                "uuidMost",
+                entry.getKey()
+                    .getMostSignificantBits());
+            tag.setLong(
+                "uuidLeast",
+                entry.getKey()
+                    .getLeastSignificantBits());
+            tag.setInteger("coords", entry.getValue());
+            bedList.appendTag(tag);
+        }
+        nbt.setTag("bedLocations", bedList);
     }
 
     public World getWorld() {
@@ -409,6 +444,26 @@ public class MachineSaveData extends WorldSavedData {
             markDirty();
         }
         return removed;
+    }
+
+    public void setBedLocation(EntityPlayer player) {
+        if (player == null) {
+            return;
+        }
+        int coord = PlayerUtils.getPlayerCoords(player);
+        if (coord < 0 || !roomSizes.containsKey(coord)) {
+            return;
+        }
+        bedLocations.put(player.getUniqueID(), coord);
+        markDirty();
+    }
+
+    public int getBedLocation(EntityPlayer player) {
+        if (player == null) {
+            return -1;
+        }
+        Integer coord = bedLocations.get(player.getUniqueID());
+        return coord == null ? -1 : coord.intValue();
     }
 
     public int getRoomCount() {

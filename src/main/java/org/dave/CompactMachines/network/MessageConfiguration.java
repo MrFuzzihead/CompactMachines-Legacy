@@ -18,6 +18,7 @@ public class MessageConfiguration implements IMessage, IMessageHandler<MessageCo
         LogHelper.info("Receiving configuration from server");
         ConfigurationHandler.isServerConfig = true;
         ConfigurationHandler.dimensionId = buf.readInt();
+        ConfigurationHandler.dimensionTypeId = buf.readInt();
         ConfigurationHandler.capacityRF = buf.readInt();
         ConfigurationHandler.capacityFluid = buf.readInt();
         ConfigurationHandler.capacityGas = buf.readInt();
@@ -29,6 +30,7 @@ public class MessageConfiguration implements IMessage, IMessageHandler<MessageCo
     @Override
     public void toBytes(ByteBuf buf) {
         buf.writeInt(ConfigurationHandler.dimensionId);
+        buf.writeInt(ConfigurationHandler.dimensionTypeId);
         buf.writeInt(ConfigurationHandler.capacityRF);
         buf.writeInt(ConfigurationHandler.capacityFluid);
         buf.writeInt(ConfigurationHandler.capacityGas);

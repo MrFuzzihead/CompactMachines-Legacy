@@ -347,4 +347,35 @@ public class MachineSaveDataTest {
         Assert.assertEquals(-1, data.getRoomIdAt(0, 44, 4));
     }
 
+    @Test
+    public void bedLocationsRoundTripAndRemovalClearsThem() {
+        MachineSaveData data = new MachineSaveData("test");
+        data.roomSizes.put(2, 2);
+
+        EntityPlayer player = Mockito.mock(EntityPlayer.class);
+        UUID playerId = UUID.randomUUID();
+        Mockito.when(player.getUniqueID())
+            .thenReturn(playerId);
+        NBTTagCompound entityData = new NBTTagCompound();
+        NBTTagList history = new NBTTagList();
+        NBTTagCompound entry = new NBTTagCompound();
+        entry.setInteger("coord", 2);
+        history.appendTag(entry);
+        entityData.setTag("coordHistory", history);
+        Mockito.when(player.getEntityData())
+            .thenReturn(entityData);
+
+        data.setBedLocation(player);
+        Assert.assertEquals(2, data.getBedLocation(player));
+
+        NBTTagCompound tag = new NBTTagCompound();
+        data.writeToNBT(tag);
+        MachineSaveData restored = new MachineSaveData("test");
+        restored.readFromNBT(tag);
+        Assert.assertEquals(2, restored.getBedLocation(player));
+
+        restored.removeRoom(2);
+        Assert.assertEquals(-1, restored.getBedLocation(player));
+    }
+
 }

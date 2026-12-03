@@ -45,7 +45,7 @@ public class WorldProviderMachines extends WorldProvider {
 
     @Override
     public void setAllowedSpawnTypes(boolean allowHostile, boolean allowPeaceful) {
-        super.setAllowedSpawnTypes(false, false);
+        super.setAllowedSpawnTypes(ConfigurationHandler.allowHostileSpawns, ConfigurationHandler.allowPeacefulSpawns);
     }
 
     @Override

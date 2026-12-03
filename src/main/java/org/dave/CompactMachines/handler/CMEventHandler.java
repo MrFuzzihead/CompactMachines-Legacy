@@ -5,6 +5,7 @@ import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.network.NetHandlerPlayServer;
 import net.minecraft.potion.Potion;
 import net.minecraft.potion.PotionEffect;
+import net.minecraftforge.event.entity.player.PlayerSleepInBedEvent;
 import net.minecraftforge.event.world.WorldEvent;
 
 import org.dave.CompactMachines.CompactMachines;
@@ -45,6 +46,20 @@ public class CMEventHandler {
 
             event.world.mapStorage.setData("MachineHandler", machineHandler);
             CompactMachines.instance.machineHandler = machineHandler;
+        }
+    }
+
+    @SubscribeEvent
+    public void playerSleepInBed(PlayerSleepInBedEvent event) {
+        if (event.entityPlayer == null || !ConfigurationHandler.allowRespawning) {
+            return;
+        }
+        if (event.entityPlayer.worldObj == null
+            || event.entityPlayer.worldObj.provider.dimensionId != ConfigurationHandler.dimensionId) {
+            return;
+        }
+        if (CompactMachines.instance.machineHandler != null) {
+            CompactMachines.instance.machineHandler.setBedLocation(event.entityPlayer);
         }
     }
 

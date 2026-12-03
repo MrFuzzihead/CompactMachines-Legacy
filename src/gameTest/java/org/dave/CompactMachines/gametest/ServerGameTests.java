@@ -194,6 +194,21 @@ public final class ServerGameTests {
                     && CompactMachines.instance.machineHandler.getRoomSize(coords) == MACHINE_META);
             machine.initialize();
             GameTestSupport.check("the machine initializes without optional integrations", true);
+
+            boolean originalPickup = ConfigurationHandler.allowPickupEmptyMachines;
+            try {
+                machine.isUpgraded = false;
+                ConfigurationHandler.allowPickupEmptyMachines = true;
+                GameTestSupport
+                    .check("empty pickup drops a stackable item", machine.getItemDrop().stackTagCompound == null);
+                ConfigurationHandler.allowPickupEmptyMachines = false;
+                ItemStack taggedDrop = machine.getItemDrop();
+                GameTestSupport.check(
+                    "disabled empty pickup retains a coords tag",
+                    taggedDrop.stackTagCompound != null && taggedDrop.stackTagCompound.getInteger("coords") == -1);
+            } finally {
+                ConfigurationHandler.allowPickupEmptyMachines = originalPickup;
+            }
         } catch (Throwable t) {
             GameTestSupport.check("creating a room does not throw: " + t, false);
         }

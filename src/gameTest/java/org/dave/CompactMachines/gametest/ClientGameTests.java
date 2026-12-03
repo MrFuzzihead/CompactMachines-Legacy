@@ -61,6 +61,7 @@ public final class ClientGameTests {
         checkClientRegistries();
         checkNeiInfoPages();
         checkTooltips();
+        checkMachineNames();
 
         return GameTestSupport.failures();
     }
@@ -108,6 +109,15 @@ public final class ClientGameTests {
         GameTestSupport.check("PSD item is registered on the client", ModItems.psd != null);
         // RenderingRegistry is a client-only registry that is populated by the proxy during init.
         GameTestSupport.check("rendering registry is initialised", RenderingRegistry.getNextAvailableRenderId() > 0);
+    }
+
+    private static void checkMachineNames() {
+        String[] expected = { "Tiny Compact Machine", "Small Compact Machine", "Compact Machine",
+            "Large Compact Machine", "Giant Compact Machine", "Maximum Compact Machine" };
+        for (int meta = 0; meta < expected.length; meta++) {
+            String name = new ItemStack(ModBlocks.machine, 1, meta).getDisplayName();
+            GameTestSupport.check("machine name for metadata " + meta, expected[meta].equals(name));
+        }
     }
 
     private static void checkTooltips() {

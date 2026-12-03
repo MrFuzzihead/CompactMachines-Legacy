@@ -25,6 +25,15 @@ public class ItemBlockMachine extends ItemBlock {
     }
 
     @Override
+    public String getItemStackDisplayName(ItemStack itemStack) {
+        int meta = itemStack.getItemDamage();
+        if (meta >= 0 && meta <= 5) {
+            return StatCollector.translateToLocal("tile.compactmachines:machine.name." + meta);
+        }
+        return super.getItemStackDisplayName(itemStack);
+    }
+
+    @Override
     @SideOnly(Side.CLIENT)
     public void addInformation(ItemStack itemStack, EntityPlayer entityPlayer, List list, boolean flag) {
         int metaData = itemStack.getItemDamage();

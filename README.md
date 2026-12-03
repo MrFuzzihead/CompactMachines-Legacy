@@ -115,7 +115,8 @@ crash.
 `config/CompactMachines.cfg`, generated on first launch. Every integration has an `enableIntegration*` flag, and
 the notable options are `dimensionId` for the room dimension, `maxDroppedStacks`, `chunkLoadingMode`, `cubeDistance`,
 the per-buffer `capacity*`/`cooldown*` values, `allowEntanglement`, `keepPlayersInsideOfRooms`,
-`allowEnterWithoutPSD`, `allowRespawning`, `adaptBiomes`/`defaultBiome` and the `psdDisplayColor`/
+`allowEnterWithoutPSD`, `allowRespawning`, `allowHostileSpawns`, `allowPeacefulSpawns`,
+`allowPickupEmptyMachines`, `dimensionTypeId`, `adaptBiomes`/`defaultBiome` and the `psdDisplayColor`/
 `psdResolution*` preview settings.
 
 ## License

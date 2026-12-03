@@ -59,6 +59,11 @@
 > list|info|tp|lock|allowlist|give` exposes the room ids and access controls, and the machine GUI links to an
 > in-game access screen. Room ids still map to the existing linear room layout; an arbitrary spatial-grid allocator
 > remains future work.
+>
+> **P2 room/config polish status (branch `feat/room-config-polish`):** machine items now have per-size names,
+> hostile/peaceful spawn toggles are configurable, beds used inside rooms are tracked, unused-machine pickup NBT is
+> controlled by `allowPickupEmptyMachines`, and `dimensionTypeId` is separated from the dimension id. The existing
+> three-mode `chunkLoadingMode` remains the force/smart/never control; wall decorative polish is still open.
 
 ---
 

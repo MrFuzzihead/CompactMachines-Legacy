@@ -24,6 +24,7 @@ public final class DimensionRegistration {
     private static final int MAX_ALLOCATION_ATTEMPTS = 10_000;
 
     private static Integer registeredDimensionId;
+    private static Integer registeredProviderType;
     private static boolean ownsRegistration;
 
     private DimensionRegistration() {}
@@ -105,8 +106,10 @@ public final class DimensionRegistration {
         }
 
         int dimensionId = registeredDimensionId;
+        Integer providerType = registeredProviderType;
         boolean owned = ownsRegistration;
         registeredDimensionId = null;
+        registeredProviderType = null;
         ownsRegistration = false;
 
         if (!owned) {
@@ -117,7 +120,7 @@ public final class DimensionRegistration {
             DimensionManager.unregisterDimension(dimensionId);
         }
 
-        int[] remaining = DimensionManager.unregisterProviderType(dimensionId);
+        int[] remaining = DimensionManager.unregisterProviderType(providerType == null ? dimensionId : providerType);
         if (remaining != null && remaining.length > 0) {
             LogHelper.warn(
                 "Unregistering machine dimension provider type " + dimensionId
@@ -129,6 +132,10 @@ public final class DimensionRegistration {
 
     public static synchronized Integer getRegisteredDimensionId() {
         return registeredDimensionId;
+    }
+
+    static int providerTypeId(int dimensionId) {
+        return ConfigurationHandler.dimensionTypeId >= 0 ? ConfigurationHandler.dimensionTypeId : dimensionId;
     }
 
     static boolean isAllowedDimensionId(int dimensionId) {
@@ -163,11 +170,25 @@ public final class DimensionRegistration {
             return false;
         }
 
-        if (!DimensionManager.registerProviderType(dimensionId, WorldProviderMachines.class, true)) {
+        int providerType = providerTypeId(dimensionId);
+        if (registerProviderType(dimensionId, providerType)) {
+            return true;
+        }
+        if (providerType != dimensionId && registerProviderType(dimensionId, dimensionId)) {
+            LogHelper.warn(
+                "Provider type " + providerType + " is unavailable; using dimension id " + dimensionId + " instead.");
+            return true;
+        }
+        return false;
+    }
+
+    private static boolean registerProviderType(int dimensionId, int providerType) {
+        if (!DimensionManager.registerProviderType(providerType, WorldProviderMachines.class, true)) {
             return false;
         }
 
-        DimensionManager.registerDimension(dimensionId, dimensionId);
+        DimensionManager.registerDimension(dimensionId, providerType);
+        registeredProviderType = providerType;
         return true;
     }
 }

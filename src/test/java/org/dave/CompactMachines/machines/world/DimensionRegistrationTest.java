@@ -2,6 +2,7 @@ package org.dave.CompactMachines.machines.world;
 
 import net.minecraftforge.common.DimensionManager;
 
+import org.dave.CompactMachines.handler.ConfigurationHandler;
 import org.junit.Assert;
 import org.junit.Test;
 
@@ -55,4 +56,19 @@ public class DimensionRegistrationTest {
         Assert.assertFalse(DimensionManager.isDimensionRegistered(dimensionId));
         Assert.assertNull(DimensionRegistration.getRegisteredDimensionId());
     }
+
+    @Test
+    public void providerTypeUsesTheConfiguredIdOrFallsBackToTheDimensionId() {
+        int original = ConfigurationHandler.dimensionTypeId;
+        try {
+            ConfigurationHandler.dimensionTypeId = 144;
+            Assert.assertEquals(144, DimensionRegistration.providerTypeId(123456));
+
+            ConfigurationHandler.dimensionTypeId = -1;
+            Assert.assertEquals(123456, DimensionRegistration.providerTypeId(123456));
+        } finally {
+            ConfigurationHandler.dimensionTypeId = original;
+        }
+    }
+
 }
