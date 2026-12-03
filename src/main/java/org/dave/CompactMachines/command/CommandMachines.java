@@ -10,10 +10,13 @@ import net.minecraft.command.CommandBase;
 import net.minecraft.command.ICommandSender;
 import net.minecraft.command.WrongUsageException;
 import net.minecraft.entity.player.EntityPlayerMP;
+import net.minecraft.item.ItemStack;
+import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.util.ChatComponentTranslation;
 
 import org.dave.CompactMachines.CompactMachines;
+import org.dave.CompactMachines.init.ModBlocks;
 import org.dave.CompactMachines.machines.MachineSaveData;
 import org.dave.CompactMachines.machines.tools.TeleportTools;
 import org.dave.CompactMachines.utility.PlayerUtils;
@@ -73,8 +76,22 @@ public class CommandMachines extends CommandBase {
                 new ChatComponentTranslation(
                     locked ? "command.cm.machines.locked" : "command.cm.machines.unlocked",
                     roomId));
-        } else if ("whitelist".equals(subcommand)) {
-            changeWhitelist(player, data, args);
+        } else if ("give".equals(subcommand)) {
+            int roomId = requireRoom(player, data, args, 1);
+            if (!PlayerUtils.isPlayerOpped(player)) {
+                throw new WrongUsageException("command.cm.machines.notowner");
+            }
+            ItemStack stack = new ItemStack(ModBlocks.machine, 1, data.getRoomSize(roomId));
+            NBTTagCompound tag = new NBTTagCompound();
+            tag.setInteger("coords", roomId);
+            tag.setInteger("size", data.getRoomSize(roomId));
+            stack.setTagCompound(tag);
+            if (!player.inventory.addItemStackToInventory(stack)) {
+                player.entityDropItem(stack, 0.5F);
+            }
+            player.addChatMessage(new ChatComponentTranslation("command.cm.machines.give", roomId));
+        } else if ("allowlist".equals(subcommand) || "whitelist".equals(subcommand)) {
+            changeAllowlist(player, data, args);
         } else {
             throw new WrongUsageException("command.cm.machines.usage");
         }
@@ -115,19 +132,19 @@ public class CommandMachines extends CommandBase {
                 data.getRoomOrigin(roomId).posZ,
                 ownerName(data, roomId),
                 data.isLocked(roomId) ? "locked" : "open"));
-        for (Map.Entry<UUID, String> entry : data.getWhitelist(roomId)
+        for (Map.Entry<UUID, String> entry : data.getAllowlist(roomId)
             .entrySet()) {
             player
-                .addChatMessage(new ChatComponentTranslation("command.cm.machines.whitelist.entry", entry.getValue()));
+                .addChatMessage(new ChatComponentTranslation("command.cm.machines.allowlist.entry", entry.getValue()));
         }
     }
 
-    private static void changeWhitelist(EntityPlayerMP player, MachineSaveData data, String[] args) {
+    private static void changeAllowlist(EntityPlayerMP player, MachineSaveData data, String[] args) {
         int roomId = requireRoom(player, data, args, 1);
         requireOwner(player, data, roomId);
 
         if (args.length < 4 || !("add".equalsIgnoreCase(args[1]) || "remove".equalsIgnoreCase(args[1]))) {
-            throw new WrongUsageException("command.cm.machines.whitelist.usage");
+            throw new WrongUsageException("command.cm.machines.allowlist.usage");
         }
 
         EntityPlayerMP target = MinecraftServer.getServer()
@@ -138,17 +155,17 @@ public class CommandMachines extends CommandBase {
         }
 
         if ("add".equalsIgnoreCase(args[1])) {
-            data.addWhitelist(roomId, target.getUniqueID(), target.getCommandSenderName());
+            data.addAllowlist(roomId, target.getUniqueID(), target.getCommandSenderName());
             player.addChatMessage(
                 new ChatComponentTranslation(
-                    "command.cm.machines.whitelist.added",
+                    "command.cm.machines.allowlist.added",
                     target.getCommandSenderName(),
                     roomId));
         } else {
-            data.removeWhitelist(roomId, target.getUniqueID());
+            data.removeAllowlist(roomId, target.getUniqueID());
             player.addChatMessage(
                 new ChatComponentTranslation(
-                    "command.cm.machines.whitelist.removed",
+                    "command.cm.machines.allowlist.removed",
                     target.getCommandSenderName(),
                     roomId));
         }

@@ -39,7 +39,7 @@ public class MachineSaveData extends WorldSavedData {
     HashMap<Integer, UUID> roomOwners = new HashMap<Integer, UUID>();
     HashMap<Integer, String> roomOwnerNames = new HashMap<Integer, String>();
     HashMap<Integer, Boolean> roomLocks = new HashMap<Integer, Boolean>();
-    HashMap<Integer, HashMap<UUID, String>> roomWhitelists = new HashMap<Integer, HashMap<UUID, String>>();
+    HashMap<Integer, HashMap<UUID, String>> roomAllowlists = new HashMap<Integer, HashMap<UUID, String>>();
 
     public MachineSaveData(String s) {
         super(s);
@@ -145,7 +145,7 @@ public class MachineSaveData extends WorldSavedData {
         roomOwners.remove(coord);
         roomOwnerNames.remove(coord);
         roomLocks.remove(coord);
-        roomWhitelists.remove(coord);
+        roomAllowlists.remove(coord);
         markDirty();
     }
 
@@ -185,7 +185,7 @@ public class MachineSaveData extends WorldSavedData {
         roomOwners.clear();
         roomOwnerNames.clear();
         roomLocks.clear();
-        roomWhitelists.clear();
+        roomAllowlists.clear();
         if (nbt.hasKey("roomaccess")) {
             NBTTagList tagList = nbt.getTagList("roomaccess", 10);
             for (int i = 0; i < tagList.tagCount(); i++) {
@@ -198,16 +198,16 @@ public class MachineSaveData extends WorldSavedData {
                 if (tag.getBoolean("locked")) {
                     roomLocks.put(coords, Boolean.TRUE);
                 }
-                if (tag.hasKey("whitelist")) {
-                    HashMap<UUID, String> whitelist = new HashMap<UUID, String>();
-                    NBTTagList whitelistTag = tag.getTagList("whitelist", 10);
-                    for (int j = 0; j < whitelistTag.tagCount(); j++) {
-                        NBTTagCompound entry = whitelistTag.getCompoundTagAt(j);
-                        whitelist.put(
+                if (tag.hasKey("allowlist") || tag.hasKey("whitelist")) {
+                    HashMap<UUID, String> allowlist = new HashMap<UUID, String>();
+                    NBTTagList allowlistTag = tag.getTagList(tag.hasKey("allowlist") ? "allowlist" : "whitelist", 10);
+                    for (int j = 0; j < allowlistTag.tagCount(); j++) {
+                        NBTTagCompound entry = allowlistTag.getCompoundTagAt(j);
+                        allowlist.put(
                             new UUID(entry.getLong("uuidMost"), entry.getLong("uuidLeast")),
                             entry.getString("name"));
                     }
-                    roomWhitelists.put(coords, whitelist);
+                    roomAllowlists.put(coords, allowlist);
                 }
             }
         }
@@ -280,26 +280,26 @@ public class MachineSaveData extends WorldSavedData {
                 tag.setBoolean("locked", true);
             }
 
-            HashMap<UUID, String> whitelist = roomWhitelists.get(coords);
-            if (whitelist != null && !whitelist.isEmpty()) {
-                NBTTagList whitelistTag = new NBTTagList();
-                for (Map.Entry<UUID, String> entry : whitelist.entrySet()) {
-                    NBTTagCompound whitelistEntry = new NBTTagCompound();
-                    whitelistEntry.setLong(
+            HashMap<UUID, String> allowlist = roomAllowlists.get(coords);
+            if (allowlist != null && !allowlist.isEmpty()) {
+                NBTTagList allowlistTag = new NBTTagList();
+                for (Map.Entry<UUID, String> entry : allowlist.entrySet()) {
+                    NBTTagCompound allowlistEntry = new NBTTagCompound();
+                    allowlistEntry.setLong(
                         "uuidMost",
                         entry.getKey()
                             .getMostSignificantBits());
-                    whitelistEntry.setLong(
+                    allowlistEntry.setLong(
                         "uuidLeast",
                         entry.getKey()
                             .getLeastSignificantBits());
-                    whitelistEntry.setString("name", entry.getValue());
-                    whitelistTag.appendTag(whitelistEntry);
+                    allowlistEntry.setString("name", entry.getValue());
+                    allowlistTag.appendTag(allowlistEntry);
                 }
-                tag.setTag("whitelist", whitelistTag);
+                tag.setTag("allowlist", allowlistTag);
             }
 
-            if (tag.hasKey("ownerMost") || tag.getBoolean("locked") || tag.hasKey("whitelist")) {
+            if (tag.hasKey("ownerMost") || tag.getBoolean("locked") || tag.hasKey("allowlist")) {
                 accessList.appendTag(tag);
             }
         }
@@ -370,40 +370,40 @@ public class MachineSaveData extends WorldSavedData {
         if (playerId.equals(roomOwners.get(coord))) {
             return true;
         }
-        HashMap<UUID, String> whitelist = roomWhitelists.get(coord);
-        return whitelist != null && whitelist.containsKey(playerId);
+        HashMap<UUID, String> allowlist = roomAllowlists.get(coord);
+        return allowlist != null && allowlist.containsKey(playerId);
     }
 
-    public Map<UUID, String> getWhitelist(int coord) {
-        HashMap<UUID, String> whitelist = roomWhitelists.get(coord);
-        if (whitelist == null) {
+    public Map<UUID, String> getAllowlist(int coord) {
+        HashMap<UUID, String> allowlist = roomAllowlists.get(coord);
+        if (allowlist == null) {
             return Collections.emptyMap();
         }
-        return Collections.unmodifiableMap(whitelist);
+        return Collections.unmodifiableMap(allowlist);
     }
 
-    public boolean addWhitelist(int coord, UUID playerId, String playerName) {
+    public boolean addAllowlist(int coord, UUID playerId, String playerName) {
         if (coord < 0 || playerId == null) {
             return false;
         }
-        HashMap<UUID, String> whitelist = roomWhitelists.get(coord);
-        if (whitelist == null) {
-            whitelist = new HashMap<UUID, String>();
-            roomWhitelists.put(coord, whitelist);
+        HashMap<UUID, String> allowlist = roomAllowlists.get(coord);
+        if (allowlist == null) {
+            allowlist = new HashMap<UUID, String>();
+            roomAllowlists.put(coord, allowlist);
         }
-        whitelist.put(playerId, playerName == null ? "" : playerName);
+        allowlist.put(playerId, playerName == null ? "" : playerName);
         markDirty();
         return true;
     }
 
-    public boolean removeWhitelist(int coord, UUID playerId) {
-        HashMap<UUID, String> whitelist = roomWhitelists.get(coord);
-        if (whitelist == null || playerId == null) {
+    public boolean removeAllowlist(int coord, UUID playerId) {
+        HashMap<UUID, String> allowlist = roomAllowlists.get(coord);
+        if (allowlist == null || playerId == null) {
             return false;
         }
-        boolean removed = whitelist.remove(playerId) != null;
-        if (whitelist.isEmpty()) {
-            roomWhitelists.remove(coord);
+        boolean removed = allowlist.remove(playerId) != null;
+        if (allowlist.isEmpty()) {
+            roomAllowlists.remove(coord);
         }
         if (removed) {
             markDirty();

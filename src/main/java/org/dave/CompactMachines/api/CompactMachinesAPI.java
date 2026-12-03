@@ -145,8 +145,8 @@ public final class CompactMachinesAPI {
         return data == null || data.canAccess(roomId, player);
     }
 
-    public static Map<UUID, String> getRoomWhitelist(int roomId) {
+    public static Map<UUID, String> getRoomAllowlist(int roomId) {
         MachineSaveData data = data();
-        return data == null ? Collections.<UUID, String>emptyMap() : data.getWhitelist(roomId);
+        return data == null ? Collections.<UUID, String>emptyMap() : data.getAllowlist(roomId);
     }
 }

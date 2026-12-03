@@ -33,7 +33,7 @@ Don't lose your Personal Shrinking Device while you are inside a machine, or you
 
 ## Room ownership and commands
 
-The first player to enter a room becomes its owner. Owners can lock the room and manage a whitelist;
+The first player to enter a room becomes its owner. Owners can lock the room and manage an allowlist;
 unlocked rooms remain open to everyone. Operators can inspect and administer all rooms.
 
 ```text
@@ -41,7 +41,7 @@ unlocked rooms remain open to everyone. Operators can inspect and administer all
 /compactmachines info <room-id>
 /compactmachines tp <room-id>
 /compactmachines lock <room-id> <on|off>
-/compactmachines whitelist <room-id> <add|remove> <player>
+/compactmachines allowlist <room-id> <add|remove> <player>
 ```
 
 ## API

@@ -54,10 +54,11 @@
 > describe the pre-removal revision and are retained as audit history.
 >
 > **P2 API/access/commands status (branch `feat/api-access-ids`):** `apiPackage = api` now publishes
-> `CompactMachinesAPI` and `IRemoteBlockProvider` in a separate API jar. Rooms have an owner, lock and whitelist
+> `CompactMachinesAPI` and `IRemoteBlockProvider` in a separate API jar. Rooms have an owner, lock and allowlist
 > persisted in `MachineSaveData`; entry, breaking and teleporting enforce access. `/compactmachines
-> list|info|tp|lock|whitelist` exposes the room ids and access controls. Room ids still map to the existing linear
-> room layout; an arbitrary spatial-grid allocator remains future work.
+> list|info|tp|lock|allowlist|give` exposes the room ids and access controls, and the machine GUI links to an
+> in-game access screen. Room ids still map to the existing linear room layout; an arbitrary spatial-grid allocator
+> remains future work.
 
 ---
 

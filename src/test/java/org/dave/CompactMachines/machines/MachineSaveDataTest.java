@@ -268,7 +268,7 @@ public class MachineSaveDataTest {
     }
 
     @Test
-    public void aLockedRoomOnlyAllowsItsOwnerAndWhitelist() {
+    public void aLockedRoomOnlyAllowsItsOwnerAndAllowlist() {
         MachineSaveData data = new MachineSaveData("test");
         data.roomSizes.put(1, 2);
 
@@ -289,10 +289,10 @@ public class MachineSaveDataTest {
         Assert.assertTrue(data.canAccess(1, owner));
         Assert.assertFalse(data.canAccess(1, guest));
 
-        data.addWhitelist(1, guestId, "Guest");
+        data.addAllowlist(1, guestId, "Guest");
         Assert.assertTrue(data.canAccess(1, guest));
 
-        data.removeWhitelist(1, guestId);
+        data.removeAllowlist(1, guestId);
         Assert.assertFalse(data.canAccess(1, guest));
     }
 
@@ -311,7 +311,7 @@ public class MachineSaveDataTest {
             .thenReturn("Owner");
         original.setRoomOwnerIfAbsent(1, owner);
         original.setLocked(1, true);
-        original.addWhitelist(1, guestId, "Guest");
+        original.addAllowlist(1, guestId, "Guest");
 
         NBTTagCompound tag = new NBTTagCompound();
         original.writeToNBT(tag);
@@ -324,14 +324,14 @@ public class MachineSaveDataTest {
         Assert.assertTrue(restored.isLocked(1));
         Assert.assertEquals(
             "Guest",
-            restored.getWhitelist(1)
+            restored.getAllowlist(1)
                 .get(guestId));
 
         restored.removeRoom(1);
         Assert.assertNull(restored.getRoomOwner(1));
         Assert.assertFalse(restored.isLocked(1));
         Assert.assertTrue(
-            restored.getWhitelist(1)
+            restored.getAllowlist(1)
                 .isEmpty());
     }
 

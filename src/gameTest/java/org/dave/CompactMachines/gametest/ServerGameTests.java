@@ -399,7 +399,7 @@ public final class ServerGameTests {
             new GameProfile(UUID.randomUUID(), "cm-gametest-intruder"),
             new ItemInWorldManager(overworld));
         boolean denied = ModBlocks.machine.removedByPlayer(overworld, intruder, MACHINE_X, MACHINE_Y, MACHINE_Z, true);
-        GameTestSupport.check("a locked room rejects a non-whitelisted breaker", !denied);
+        GameTestSupport.check("a locked room rejects a non-allowlisted breaker", !denied);
         GameTestSupport.check(
             "a rejected break leaves the room intact",
             CompactMachines.instance.machineHandler.hasRoomSize(machineCoords));

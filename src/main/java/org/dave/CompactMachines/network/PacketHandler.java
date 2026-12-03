@@ -15,6 +15,10 @@ public class PacketHandler {
         INSTANCE.registerMessage(MessageHoppingModeChange.class, MessageHoppingModeChange.class, 1, Side.SERVER);
         INSTANCE.registerMessage(MessagePlayerRotation.class, MessagePlayerRotation.class, 2, Side.CLIENT);
         INSTANCE.registerMessage(MessageConfiguration.class, MessageConfiguration.class, 3, Side.CLIENT);
+        INSTANCE.registerMessage(MessageMachineAccessRequest.class, MessageMachineAccessRequest.class, 4, Side.SERVER);
+        INSTANCE.registerMessage(MessageMachineAccessAction.class, MessageMachineAccessAction.class, 5, Side.SERVER);
+        INSTANCE
+            .registerMessage(MessageMachineAccessResponse.class, MessageMachineAccessResponse.class, 6, Side.CLIENT);
     }
 
 }

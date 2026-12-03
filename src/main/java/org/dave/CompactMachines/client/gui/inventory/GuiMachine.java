@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiButton;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.InventoryPlayer;
 import net.minecraft.util.StatCollector;
@@ -41,6 +42,28 @@ public class GuiMachine extends AbstractGuiCM {
         this.tileEntityMachine = tileEntityMachine;
         xSize = 176;
         ySize = 187;
+    }
+
+    @Override
+    public void initGui() {
+        super.initGui();
+        int xStart = (width - xSize) / 2;
+        int yStart = (height - ySize) / 2;
+        buttonList.add(
+            new GuiButton(
+                0,
+                xStart + xSize - 64,
+                yStart + 4,
+                60,
+                20,
+                StatCollector.translateToLocal("gui.cm:machine.access.button")));
+    }
+
+    @Override
+    protected void actionPerformed(GuiButton button) {
+        if (button.id == 0) {
+            mc.displayGuiScreen(new GuiMachineAccess(tileEntityMachine.coords));
+        }
     }
 
     @Override

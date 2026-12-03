@@ -4,11 +4,13 @@ import net.minecraftforge.client.MinecraftForgeClient;
 import net.minecraftforge.common.MinecraftForge;
 
 import org.dave.CompactMachines.client.CMClientEventHandler;
+import org.dave.CompactMachines.client.network.ClientMachineAccessHandler;
 import org.dave.CompactMachines.client.network.ClientPlayerRotationHandler;
 import org.dave.CompactMachines.client.render.RenderPersonalShrinkingDevice;
 import org.dave.CompactMachines.handler.ConfigurationHandler;
 import org.dave.CompactMachines.init.ModItems;
 import org.dave.CompactMachines.integration.nei.NEIInfoPages;
+import org.dave.CompactMachines.network.MachineAccessClientDispatcher;
 import org.dave.CompactMachines.network.PlayerRotationDispatcher;
 import org.dave.CompactMachines.reference.Textures;
 
@@ -26,6 +28,7 @@ public class ClientProxy extends CommonProxy {
             .register(clientEventHandler);
 
         PlayerRotationDispatcher.setHandler(ClientPlayerRotationHandler::apply);
+        MachineAccessClientDispatcher.setHandler(ClientMachineAccessHandler::apply);
         NEIInfoPages.register();
     }
 
