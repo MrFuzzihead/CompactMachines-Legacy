@@ -123,10 +123,12 @@ public class BlockMachine extends BlockCM implements ITileEntityProvider {
             int coords = stack.stackTagCompound.getInteger("coords");
             if (coords != -1) {
                 tileEntityMachine.coords = coords;
+            }
+            if (coords != -1 || stack.stackTagCompound.getBoolean("upgraded")) {
                 tileEntityMachine.isUpgraded = true;
             }
 
-            if (!world.isRemote && ConfigurationHandler.adaptBiomes) {
+            if (coords != -1 && !world.isRemote && ConfigurationHandler.adaptBiomes) {
                 CubeTools.setCubeBiome(coords, CubeTools.getMachineBiome(tileEntityMachine));
             }
         }

@@ -209,6 +209,20 @@ public final class ServerGameTests {
             } finally {
                 ConfigurationHandler.allowPickupEmptyMachines = originalPickup;
             }
+
+            boolean originalUpgraded = machine.isUpgraded;
+            int originalCoords = machine.coords;
+            try {
+                machine.isUpgraded = true;
+                machine.coords = -1;
+                ItemStack upgradedDrop = machine.getItemDrop();
+                GameTestSupport.check(
+                    "an upgraded unused machine keeps its upgraded flag",
+                    upgradedDrop.stackTagCompound != null && upgradedDrop.stackTagCompound.getBoolean("upgraded"));
+            } finally {
+                machine.isUpgraded = originalUpgraded;
+                machine.coords = originalCoords;
+            }
         } catch (Throwable t) {
             GameTestSupport.check("creating a room does not throw: " + t, false);
         }

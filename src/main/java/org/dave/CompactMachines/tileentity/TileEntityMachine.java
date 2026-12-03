@@ -582,6 +582,7 @@ public class TileEntityMachine extends TileEntityCM implements ISidedInventory, 
             }
             // LogHelper.info("Dropping item stack with coords: " + coords);
             stack.stackTagCompound.setInteger("coords", coords);
+            stack.stackTagCompound.setBoolean("upgraded", true);
         } else if (!ConfigurationHandler.allowPickupEmptyMachines) {
             if (stack.stackTagCompound == null) {
                 stack.stackTagCompound = new NBTTagCompound();
