@@ -323,7 +323,7 @@ public class ConfigurationHandler {
     }
 
     public static void saveConfiguration() {
-        if (isServerConfig) {
+        if (isServerConfig || configuration == null) {
             return;
         }
 

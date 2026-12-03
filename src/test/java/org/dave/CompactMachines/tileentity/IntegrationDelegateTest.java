@@ -3,6 +3,8 @@ package org.dave.CompactMachines.tileentity;
 import net.minecraftforge.common.util.ForgeDirection;
 
 import org.dave.CompactMachines.handler.ConfigurationHandler;
+import org.dave.CompactMachines.integration.botania.BotaniaSharedStorage;
+import org.dave.CompactMachines.integration.thaumcraft.ThaumcraftSharedStorage;
 import org.junit.After;
 import org.junit.Assert;
 import org.junit.Before;
@@ -58,6 +60,65 @@ public class IntegrationDelegateTest {
         Assert.assertNull(delegate.getSuctionType(ForgeDirection.UP));
         Assert.assertEquals(Integer.MAX_VALUE, delegate.getMinimumSuction());
         Assert.assertNull(delegate.getGridNode(ForgeDirection.UP));
+    }
+
+    @Test
+    public void enabledMachineIntegrationsForwardToTheirStorages() {
+        ConfigurationHandler.enableIntegrationBotania = true;
+        ConfigurationHandler.enableIntegrationThaumcraft = true;
+        ConfigurationHandler.enableIntegrationProjectRed = true;
+
+        TileEntityMachine machine = Mockito.mock(TileEntityMachine.class);
+        machine.coords = 0;
+        BotaniaSharedStorage botania = Mockito.mock(BotaniaSharedStorage.class);
+        ThaumcraftSharedStorage thaumcraft = Mockito.mock(ThaumcraftSharedStorage.class);
+        Mockito.when(machine.getStorageBotania(0))
+            .thenReturn(botania);
+        Mockito.when(machine.getStorageThaumcraft(Mockito.anyInt()))
+            .thenReturn(thaumcraft);
+        Mockito.when(botania.isFull())
+            .thenReturn(false);
+        Mockito.when(botania.getCurrentMana())
+            .thenReturn(123);
+        Mockito.when(thaumcraft.isConnectable(ForgeDirection.UP))
+            .thenReturn(true);
+
+        MachineIntegrationDelegate delegate = new MachineIntegrationDelegate(machine);
+
+        Assert.assertFalse(delegate.isFull());
+        Assert.assertEquals(123, delegate.getCurrentMana());
+        Assert.assertTrue(delegate.isConnectable(ForgeDirection.UP));
+        Assert.assertTrue(delegate.canConnectBundled(0));
+        delegate.recieveMana(50);
+        Mockito.verify(botania)
+            .recieveMana(50);
+    }
+
+    @Test
+    public void enabledInterfaceIntegrationsForwardToTheirStorages() {
+        ConfigurationHandler.enableIntegrationBotania = true;
+        ConfigurationHandler.enableIntegrationThaumcraft = true;
+        ConfigurationHandler.enableIntegrationProjectRed = true;
+
+        TileEntityInterface machine = Mockito.mock(TileEntityInterface.class);
+        Mockito.when(machine.hasRoom())
+            .thenReturn(true);
+        BotaniaSharedStorage botania = Mockito.mock(BotaniaSharedStorage.class);
+        ThaumcraftSharedStorage thaumcraft = Mockito.mock(ThaumcraftSharedStorage.class);
+        Mockito.when(machine.getStorageBotania())
+            .thenReturn(botania);
+        Mockito.when(machine.getStorageThaumcraft())
+            .thenReturn(thaumcraft);
+        Mockito.when(botania.isFull())
+            .thenReturn(false);
+        Mockito.when(thaumcraft.canInputFrom(ForgeDirection.UP))
+            .thenReturn(true);
+
+        InterfaceIntegrationDelegate delegate = new InterfaceIntegrationDelegate(machine);
+
+        Assert.assertFalse(delegate.isFull());
+        Assert.assertTrue(delegate.canInputFrom(ForgeDirection.UP));
+        Assert.assertTrue(delegate.canConnectBundled(0));
     }
 
     @Test

@@ -40,4 +40,8 @@ public final class ServerThreadExecutor {
     public static void clear() {
         QUEUE.clear();
     }
+
+    public static int pendingTasks() {
+        return QUEUE.size();
+    }
 }
