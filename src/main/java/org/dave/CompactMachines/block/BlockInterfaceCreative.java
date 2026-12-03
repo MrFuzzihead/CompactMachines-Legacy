@@ -9,6 +9,7 @@ public class BlockInterfaceCreative extends BlockProtected {
         super();
         this.setBlockName(Names.Blocks.INTERFACE_CREATIVE);
         this.setBlockTextureName(Names.Blocks.INTERFACE);
+        this.setLightOpacity(1);
         this.setCreativeTab(CreativeTabCM.CM_TAB);
     }
 }

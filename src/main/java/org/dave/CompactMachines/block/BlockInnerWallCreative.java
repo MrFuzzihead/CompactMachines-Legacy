@@ -9,6 +9,7 @@ public class BlockInnerWallCreative extends BlockProtected {
         super();
         this.setBlockName(Names.Blocks.INNERWALL_CREATIVE);
         this.setBlockTextureName(Names.Blocks.INNERWALL);
+        this.setLightOpacity(1);
         this.setCreativeTab(CreativeTabCM.CM_TAB);
     }
 }

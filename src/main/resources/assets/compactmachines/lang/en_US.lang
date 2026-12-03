@@ -66,6 +66,7 @@ msg.message_quantum_entanglement_disabled.txt=Quantum Entanglement is disabled, 
 msg.message_machine_not_in_use.txt=Can not entangle: Machine has never been used before.
 msg.message_spawnpoint_set.txt=Spawnpoint set to your current location.
 msg.message_machine_access_denied=You do not have access to this Compact Machine room.
+hint.cm.cant_sleep_here=You cannot sleep inside a Compact Machine.
 
 # NEI Information Pages
 nei.compactmachines.machine.0=Compact Machine: Tiny (3x3x3)\nA single block containing a 3x3x3 room.\n\nRight-click with a Personal Shrinking Device to enter or leave. Wall interfaces expose the side buffers.\n\nUpgrade with a Nether Star before moving it; unupgraded machines may lose their contents. Chunk loading follows the server config.

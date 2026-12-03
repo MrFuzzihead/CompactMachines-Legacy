@@ -4,7 +4,9 @@ import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.potion.Potion;
 import net.minecraft.potion.PotionEffect;
+import net.minecraftforge.event.entity.player.PlayerSleepInBedEvent;
 
+import org.dave.CompactMachines.testutil.FakeWorld;
 import org.junit.After;
 import org.junit.Assert;
 import org.junit.Before;
@@ -74,4 +76,18 @@ public class CMEventHandlerTest {
         Mockito.verify(player, Mockito.never())
             .addPotionEffect(Mockito.any(PotionEffect.class));
     }
+
+    @Test
+    public void sleepingIsRejectedWhenRespawningIsDisabled() {
+        EntityPlayer player = playerWithData(new NBTTagCompound());
+        player.worldObj = FakeWorld.withDimension(2);
+
+        PlayerSleepInBedEvent event = new PlayerSleepInBedEvent(player, 0, 64, 0);
+        new CMEventHandler().playerSleepInBed(event);
+
+        Assert.assertEquals(EntityPlayer.EnumStatus.NOT_POSSIBLE_HERE, event.result);
+        Mockito.verify(player)
+            .addChatMessage(Mockito.any());
+    }
+
 }

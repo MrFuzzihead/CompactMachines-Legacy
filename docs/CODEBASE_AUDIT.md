@@ -70,6 +70,11 @@
 > teleport exits guard invalid dimensions, GUI tooltips tolerate missing optional data, commands validate senders,
 > containers enforce interaction distance, and machine metadata is clamped. The remaining teleport NBT namespacing
 > and wall decorative polish are still open.
+>
+> **P2 polish status (branch `feat/p2-polish`):** sleeping in a room with respawning disabled now gives a clear
+> message and is rejected, and decorative/creative wall and interface variants now match the inner blocks' light
+> opacity. The remaining P2 work is the PSD guide screen, full spatial-grid allocation/migration, spawnRate/sleep
+> hints beyond the basic rejection, water vaporisation compat, and the larger wall/tunnel polish.
 
 ---
 

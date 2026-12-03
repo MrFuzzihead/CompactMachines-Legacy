@@ -51,11 +51,14 @@ public class CMEventHandler {
 
     @SubscribeEvent
     public void playerSleepInBed(PlayerSleepInBedEvent event) {
-        if (event.entityPlayer == null || !ConfigurationHandler.allowRespawning) {
+        if (event.entityPlayer == null || event.entityPlayer.worldObj == null
+            || event.entityPlayer.worldObj.provider.dimensionId != ConfigurationHandler.dimensionId) {
             return;
         }
-        if (event.entityPlayer.worldObj == null
-            || event.entityPlayer.worldObj.provider.dimensionId != ConfigurationHandler.dimensionId) {
+        if (!ConfigurationHandler.allowRespawning) {
+            event.result = net.minecraft.entity.player.EntityPlayer.EnumStatus.NOT_POSSIBLE_HERE;
+            event.entityPlayer
+                .addChatMessage(new net.minecraft.util.ChatComponentTranslation("hint.cm.cant_sleep_here"));
             return;
         }
         if (CompactMachines.instance.machineHandler != null) {
