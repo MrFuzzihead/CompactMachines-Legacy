@@ -13,6 +13,18 @@ public final class ClientMachineAccessHandler {
 
     private ClientMachineAccessHandler() {}
 
+    public static void open(final int roomId) {
+        Minecraft.getMinecraft()
+            .func_152344_a(new Runnable() {
+
+                @Override
+                public void run() {
+                    Minecraft.getMinecraft()
+                        .displayGuiScreen(new GuiMachineAccess(roomId));
+                }
+            });
+    }
+
     public static void apply(final MessageMachineAccessResponse response) {
         Minecraft.getMinecraft()
             .func_152344_a(new Runnable() {

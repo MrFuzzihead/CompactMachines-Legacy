@@ -39,6 +39,7 @@ unlocked rooms remain open to everyone. Operators can inspect and administer all
 ```text
 /compactmachines list
 /compactmachines info <room-id>
+/compactmachines view <room-id>
 /compactmachines tp <room-id>
 /compactmachines lock <room-id> <on|off>
 /compactmachines allowlist <room-id> <add|remove> <player>

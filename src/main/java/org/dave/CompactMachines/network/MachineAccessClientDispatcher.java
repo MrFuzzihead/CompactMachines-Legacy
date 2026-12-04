@@ -8,6 +8,8 @@ public final class MachineAccessClientDispatcher {
     public interface Handler {
 
         void apply(MessageMachineAccessResponse response);
+
+        default void open(int roomId) {}
     }
 
     private static Handler handler;
@@ -22,6 +24,13 @@ public final class MachineAccessClientDispatcher {
         Handler current = handler;
         if (current != null) {
             current.apply(response);
+        }
+    }
+
+    public static void open(int roomId) {
+        Handler current = handler;
+        if (current != null) {
+            current.open(roomId);
         }
     }
 }

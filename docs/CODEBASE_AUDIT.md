@@ -91,6 +91,9 @@
 > **Spatial-grid status (branch `feat/spatial-grid`):** room positions are now stored independently of room ids,
 > reusable grid slots replace the hard-wired `coord * cubeDistance` layout, legacy rooms migrate from the old
 > positions, and room positions/sizes are synced to clients. The remaining P2 item is the larger wall/tunnel polish.
+>
+> **Command-view status (branch `feat/command-view`):** `/compactmachines view <id>` opens the machine access
+> screen for players with access or operators. The remaining P2 item is the larger wall/tunnel polish.
 
 ---
 

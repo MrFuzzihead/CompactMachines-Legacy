@@ -19,6 +19,8 @@ import org.dave.CompactMachines.CompactMachines;
 import org.dave.CompactMachines.init.ModBlocks;
 import org.dave.CompactMachines.machines.MachineSaveData;
 import org.dave.CompactMachines.machines.tools.TeleportTools;
+import org.dave.CompactMachines.network.MessageOpenMachineAccess;
+import org.dave.CompactMachines.network.PacketHandler;
 import org.dave.CompactMachines.utility.PlayerUtils;
 
 public class CommandMachines extends CommandBase {
@@ -76,6 +78,12 @@ public class CommandMachines extends CommandBase {
                 new ChatComponentTranslation(
                     locked ? "command.cm.machines.locked" : "command.cm.machines.unlocked",
                     roomId));
+        } else if ("view".equals(subcommand)) {
+            int roomId = requireRoom(player, data, args, 1);
+            if (!data.canAccess(roomId, player) && !PlayerUtils.isPlayerOpped(player)) {
+                throw new WrongUsageException("command.cm.machines.noaccess");
+            }
+            PacketHandler.INSTANCE.sendTo(new MessageOpenMachineAccess(roomId), player);
         } else if ("give".equals(subcommand)) {
             int roomId = requireRoom(player, data, args, 1);
             if (!PlayerUtils.isPlayerOpped(player)) {
