@@ -306,6 +306,7 @@ public final class ServerGameTests {
             GameTestSupport.check("the tunnel keeps the room", tunnel.coords == machineCoords);
             GameTestSupport.check("the tunnel keeps the side", tunnel.side == ForgeDirection.UP.ordinal());
             GameTestSupport.check("the tunnel shares room item storage", tunnel.getStorageItem() != null);
+            GameTestSupport.check("the tunnel can create a description packet", tunnel.getDescriptionPacket() != null);
         }
     }
 
