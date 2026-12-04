@@ -278,7 +278,7 @@ public final class ServerGameTests {
             }
         }
 
-        convertInterfaceToTunnel();
+        checkInterfaceTunnelRejected();
         checkManualWallTunnel();
 
         // The inside of the cube is one block narrower than the wall-to-wall bounding box.
@@ -288,7 +288,7 @@ public final class ServerGameTests {
                 .isVecInside(CubeTools.getInterfacePosition(machineCoords, MACHINE_META, ForgeDirection.UP)));
     }
 
-    private static void convertInterfaceToTunnel() {
+    private static void checkInterfaceTunnelRejected() {
         if (machineCoords < 0) {
             GameTestSupport.check("a room is available for the tunnel check", false);
             return;
@@ -301,45 +301,43 @@ public final class ServerGameTests {
 
         boolean converted = new ItemTunnelTool()
             .onItemUse(new ItemStack(ModItems.tunneltool), null, machineWorld, x, y, z, 0, 0.5F, 0.5F, 0.5F);
-        GameTestSupport.check("the tunnel tool converts an interface", converted);
-        GameTestSupport.check("the converted block is a tunnel", machineWorld.getBlock(x, y, z) == ModBlocks.tunnel);
-        TileEntity tile = machineWorld.getTileEntity(x, y, z);
-        GameTestSupport.check("the tunnel tile entity is present", tile instanceof TileEntityTunnel);
-        if (tile instanceof TileEntityTunnel) {
-            TileEntityTunnel tunnel = (TileEntityTunnel) tile;
-            GameTestSupport.check("the tunnel keeps the room", tunnel.coords == machineCoords);
-            GameTestSupport.check("the tunnel keeps the side", tunnel.side == ForgeDirection.UP.ordinal());
-            GameTestSupport.check("the tunnel shares room item storage", tunnel.getStorageItem() != null);
-            GameTestSupport.check("the tunnel can create a description packet", tunnel.getDescriptionPacket() != null);
+        GameTestSupport.check("the tunnel tool rejects an interface", !converted);
+        GameTestSupport.check(
+            "a rejected interface remains an interface",
+            machineWorld.getBlock(x, y, z) == ModBlocks.interfaceblock);
 
-            EntityPlayerMP player = new EntityPlayerMP(
-                MinecraftServer.getServer(),
-                machineWorld,
-                new GameProfile(UUID.randomUUID(), "cm-gametest-interface-tunnel"),
-                new ItemInWorldManager(machineWorld));
-            player.setSneaking(false);
-            boolean ignored = new ItemTunnelTool()
-                .onItemUse(new ItemStack(ModItems.tunneltool), player, machineWorld, x, y, z, 0, 0.5F, 0.5F, 0.5F);
-            GameTestSupport.check("a tunnel requires sneaking to remove", !ignored);
-            GameTestSupport
-                .check("a non-sneaking click keeps the tunnel", machineWorld.getBlock(x, y, z) == ModBlocks.tunnel);
+        // Legacy interface tunnels have no stored original block. Removal must still restore the interface.
+        machineWorld.setBlock(x, y, z, ModBlocks.tunnel, 0, 3);
+        TileEntity legacy = machineWorld.getTileEntity(x, y, z);
+        GameTestSupport.check("a legacy interface tunnel can be created", legacy instanceof TileEntityTunnel);
+        if (!(legacy instanceof TileEntityTunnel)) {
+            return;
+        }
 
-            player.setSneaking(true);
-            boolean removed = new ItemTunnelTool()
-                .onItemUse(new ItemStack(ModItems.tunneltool), player, machineWorld, x, y, z, 0, 0.5F, 0.5F, 0.5F);
-            GameTestSupport.check("sneak-right-click removes an interface tunnel", removed);
-            GameTestSupport.check(
-                "the removed interface tunnel restores the interface",
-                machineWorld.getBlock(x, y, z) == ModBlocks.interfaceblock);
-            TileEntity restored = machineWorld.getTileEntity(x, y, z);
+        ((TileEntityTunnel) legacy).setCoordSide(machineCoords, ForgeDirection.UP.ordinal());
+        legacy.markDirty();
+        machineWorld.markBlockForUpdate(x, y, z);
+
+        EntityPlayerMP player = new EntityPlayerMP(
+            MinecraftServer.getServer(),
+            machineWorld,
+            new GameProfile(UUID.randomUUID(), "cm-gametest-legacy-tunnel"),
+            new ItemInWorldManager(machineWorld));
+        player.setSneaking(true);
+        boolean removed = new ItemTunnelTool()
+            .onItemUse(new ItemStack(ModItems.tunneltool), player, machineWorld, x, y, z, 0, 0.5F, 0.5F, 0.5F);
+        GameTestSupport.check("sneak-right-click removes a legacy interface tunnel", removed);
+        GameTestSupport.check(
+            "a legacy interface tunnel restores the interface",
+            machineWorld.getBlock(x, y, z) == ModBlocks.interfaceblock);
+        TileEntity restored = machineWorld.getTileEntity(x, y, z);
+        GameTestSupport
+            .check("the restored legacy interface tile entity is present", restored instanceof TileEntityInterface);
+        if (restored instanceof TileEntityInterface) {
+            TileEntityInterface iface = (TileEntityInterface) restored;
+            GameTestSupport.check("the restored legacy interface keeps the room", iface.coords == machineCoords);
             GameTestSupport
-                .check("the restored interface tile entity is present", restored instanceof TileEntityInterface);
-            if (restored instanceof TileEntityInterface) {
-                TileEntityInterface iface = (TileEntityInterface) restored;
-                GameTestSupport.check("the restored interface keeps the room", iface.coords == machineCoords);
-                GameTestSupport
-                    .check("the restored interface keeps the side", iface.side == ForgeDirection.UP.ordinal());
-            }
+                .check("the restored legacy interface keeps the side", iface.side == ForgeDirection.UP.ordinal());
         }
     }
 
@@ -407,10 +405,12 @@ public final class ServerGameTests {
         MessageHoppingModeChange.applyChange(player, x, y, z, tunnel.coords, tunnel.side, 2);
         GameTestSupport.check("the tunnel hopping mode can be changed", flux.getHoppingMode() == 2);
 
+        // Simulate a legacy tunnel whose tile entity was lost. Removal must still work from the tunnel block alone.
+        machineWorld.removeTileEntity(x, y, z);
         player.setSneaking(true);
         boolean removed = new ItemTunnelTool()
             .onItemUse(new ItemStack(ModItems.tunneltool), player, machineWorld, x, y, z, 0, 0.5F, 0.5F, 0.5F);
-        GameTestSupport.check("sneak-right-click removes a wall tunnel", removed);
+        GameTestSupport.check("sneak-right-click removes a tile-less legacy tunnel", removed);
         GameTestSupport.check(
             "the removed wall tunnel restores the inner wall",
             machineWorld.getBlock(x, y, z) == ModBlocks.innerwall);

@@ -56,7 +56,7 @@ Rewrite this file for the next batch after the pending checks are validated.
 
 **Setup:** Craft/use the Tunnel Tool; have a Compact Machine room with an interface and an inner wall.
 
-- [ ] Right-click the room interface with the Tunnel Tool; it becomes a tunnel.
+- [ ] Right-click an interface with the Tunnel Tool; it is rejected and remains an interface.
 - [ ] Right-click an inner wall block on a room boundary; it becomes a tunnel with the correct room/side.
 - [ ] Sneak-right-click a tunnel with the Tunnel Tool to remove it.
 - [ ] Removing an interface tunnel restores the interface; removing a wall tunnel restores the inner wall.

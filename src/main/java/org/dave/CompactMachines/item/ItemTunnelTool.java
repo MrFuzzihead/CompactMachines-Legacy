@@ -40,31 +40,32 @@ public class ItemTunnelTool extends ItemCM {
             return false;
         }
 
+        Block currentBlock = world.getBlock(x, y, z);
+        if (currentBlock instanceof BlockTunnel) {
+            if (player == null || !player.isSneaking()) {
+                return false;
+            }
+            return removeTunnel(world, x, y, z, data);
+        }
+
+        // Keep the split implementation honest: tunnels are extra wall ports, not a replacement for the six
+        // generated interfaces. Existing interface tunnels can still be removed with sneak-right-click.
+        if (world.getTileEntity(x, y, z) instanceof TileEntityInterface) {
+            return false;
+        }
+
         int roomId = -1;
         int side = -1;
-        TileEntity tile = world.getTileEntity(x, y, z);
-        if (tile instanceof TileEntityInterface) {
-            TileEntityInterface iface = (TileEntityInterface) tile;
-            roomId = iface.coords;
-            side = iface.side;
-        } else
-            if (world.getBlock(x, y, z) == ModBlocks.innerwall || world.getBlock(x, y, z) == ModBlocks.innerwalldecor) {
-                roomId = data.getRoomIdAt(x, y, z);
-                side = sideForWall(data, roomId, x, y, z);
-            }
+        if (currentBlock == ModBlocks.innerwall || currentBlock == ModBlocks.innerwalldecor) {
+            roomId = data.getRoomIdAt(x, y, z);
+            side = sideForWall(data, roomId, x, y, z);
+        }
 
         if (roomId < 0 || side < 0 || !data.hasRoomSize(roomId)) {
             return false;
         }
 
-        if (world.getBlock(x, y, z) instanceof BlockTunnel) {
-            if (player == null || !player.isSneaking()) {
-                return false;
-            }
-            return removeTunnel(world, x, y, z, data, roomId, side);
-        }
-
-        Block previousBlock = world.getBlock(x, y, z);
+        Block previousBlock = currentBlock;
         int previousMeta = world.getBlockMetadata(x, y, z);
         world.setBlock(x, y, z, ModBlocks.tunnel, 0, 3);
         TileEntity placed = world.getTileEntity(x, y, z);
@@ -83,13 +84,18 @@ public class ItemTunnelTool extends ItemCM {
         return true;
     }
 
-    private static boolean removeTunnel(World world, int x, int y, int z, MachineSaveData data, int roomId, int side) {
+    private static boolean removeTunnel(World world, int x, int y, int z, MachineSaveData data) {
         TileEntity tile = world.getTileEntity(x, y, z);
         Block restore = null;
         int restoreMeta = 0;
+        int roomId = -1;
+        int side = -1;
 
         if (tile instanceof TileEntityTunnel) {
             TileEntityTunnel tunnel = (TileEntityTunnel) tile;
+            roomId = tunnel.coords;
+            side = tunnel.side;
+
             Block original = tunnel.getOriginalBlock();
             if (original != null && !(original instanceof BlockTunnel)) {
                 restore = original;
@@ -98,12 +104,17 @@ public class ItemTunnelTool extends ItemCM {
         }
 
         if (restore == null) {
+            if (roomId < 0 || side < 0 || !data.hasRoomSize(roomId)) {
+                roomId = data.getRoomIdAt(x, y, z);
+                side = sideForWall(data, roomId, x, y, z);
+            }
+
             restore = isPresetInterface(data, roomId, side, x, y, z) ? ModBlocks.interfaceblock : ModBlocks.innerwall;
         }
 
         world.setBlock(x, y, z, restore, restoreMeta, 3);
         TileEntity placed = world.getTileEntity(x, y, z);
-        if (placed instanceof TileEntityInterface) {
+        if (placed instanceof TileEntityInterface && roomId >= 0 && side >= 0 && side < 6) {
             ((TileEntityInterface) placed).setCoordSide(roomId, side);
             placed.markDirty();
         }
@@ -114,6 +125,10 @@ public class ItemTunnelTool extends ItemCM {
     }
 
     private static boolean isPresetInterface(MachineSaveData data, int roomId, int side, int x, int y, int z) {
+        if (roomId < 0 || side < 0 || side > 5 || !data.hasRoomSize(roomId)) {
+            return false;
+        }
+
         Vec3 position = CubeTools
             .getInterfacePosition(roomId, data.getRoomSize(roomId), ForgeDirection.getOrientation(side));
         return (int) Math.floor(position.xCoord) == x && (int) Math.floor(position.yCoord) == y
