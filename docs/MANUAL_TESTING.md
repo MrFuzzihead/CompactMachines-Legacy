@@ -1,6 +1,6 @@
 # Manual In-Game Testing
 
-**Last updated:** current P3 tunnel slice (`0e7a6820`)
+**Last updated:** optional CoFH batch (`1f021737`)
 **Purpose:** track only checks that are not covered by `check`, `gameTestServer`, or `gameTestClient`.
 
 Automated status for this revision:
