@@ -98,6 +98,8 @@ the baseline recorded in `addon.gradle.kts`.
 ./gradlew check              # tests, coverage verification and format checks
 ```
 
+See [docs/MANUAL_TESTING.md](docs/MANUAL_TESTING.md) for the current in-game checks that automation cannot cover.
+
 The in-game harness is a separate, non-shipped `@Mod` in `src/gameTest/java`. It is only put on the classpath by the
 game-test tasks (or by passing `-PgameTest` to a normal run task), so it never reaches the published jar:
 
