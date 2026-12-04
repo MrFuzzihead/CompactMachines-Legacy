@@ -52,6 +52,7 @@ public class ConfigurationHandler {
     public static boolean allowRespawning;
     public static boolean allowHostileSpawns;
     public static boolean allowPeacefulSpawns;
+    public static int spawnRate;
     public static boolean allowPickupEmptyMachines;
     public static int dimensionTypeId;
     public static boolean doesWaterVaporize;
@@ -274,6 +275,13 @@ public class ConfigurationHandler {
             "CompactMachines",
             false,
             "Allow peaceful creatures to spawn inside Compact Machines.");
+        spawnRate = configuration.getInt(
+            "spawnRate",
+            "CompactMachines",
+            1200,
+            1,
+            Integer.MAX_VALUE,
+            "Ticks between natural spawn attempts inside machine rooms.");
         allowPickupEmptyMachines = configuration.getBoolean(
             "allowPickupEmptyMachines",
             "CompactMachines",

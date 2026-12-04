@@ -83,6 +83,10 @@
 > **Water-vapor status (branch `feat/water-vapor`):** `doesWaterVaporize` is now a config option and sets the
 > machine provider's hell-world flag, making water buckets vaporize when enabled. Spatial-grid allocation,
 > spawnRate and the larger wall/tunnel polish remain.
+>
+> **Spawn-rate status (branch `feat/spawn-rate`):** `spawnRate` is now configurable and rooms make periodic natural
+> spawn attempts using the biome spawn lists when hostile/peaceful spawning is enabled. Spatial-grid allocation and
+> the larger wall/tunnel polish remain.
 
 ---
 
