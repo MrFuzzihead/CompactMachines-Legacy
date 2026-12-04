@@ -103,6 +103,10 @@
 > interface tile, a tunnel tool that converts interface or wall blocks into tunnels, shared room-side storage,
 > textures, recipes and tooltips. This is the fixed-port slice; arbitrary wall placement, rotation and redstone
 > tunnels remain.
+>
+> **Optional CoFH status (branch `feat/optional-cofh`):** CoFH is now compile-time only and optional at runtime.
+> RF storage lives behind `FluxStorageAccess`, the flux factory registers only when CoFH is loaded, and the machine/
+> interface tiles use `@Optional.Interface`. The no-CoFH server and client harnesses pass.
 
 ---
 

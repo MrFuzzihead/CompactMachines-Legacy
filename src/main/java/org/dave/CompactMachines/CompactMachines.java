@@ -43,13 +43,12 @@ import cpw.mods.fml.relauncher.Side;
 
 // Keep in sync with src/main/resources/mcmod.info: FML only reads this string when that file sets
 // "useDependencyInformation": false, otherwise the (empty) requiredMods/dependencies lists there win.
-// CoFH Core is required because TileEntityMachine/TileEntityInterface implement cofh.api.energy.IEnergyHandler
-// without an @Optional.Interface entry and SharedStorageHandler references FluxSharedStorage.class unconditionally.
+// CoFH Core supplies the optional RF API; all CoFH-facing code is guarded by @Optional.Interface and a runtime flag.
 @Mod(
     modid = Reference.MOD_ID,
     name = Reference.MOD_NAME,
     version = Reference.VERSION,
-    dependencies = "required-after:CoFHCore;after:appliedenergistics2;after:ProjRed|Transmission;after:OpenComputers;after:Waila;after:Botania;after:LookingGlass;after:Thaumcraft;after:PneumaticCraft;after:Mekanism;",
+    dependencies = "after:CoFHCore;after:appliedenergistics2;after:ProjRed|Transmission;after:OpenComputers;after:Waila;after:Botania;after:LookingGlass;after:Thaumcraft;after:PneumaticCraft;after:Mekanism;",
     guiFactory = "org.dave.CompactMachines.client.CMGuiFactory")
 public class CompactMachines {
 
@@ -91,6 +90,7 @@ public class CompactMachines {
             .bus()
             .register(new ConfigurationHandler());
 
+        Reference.COFH_AVAILABLE = Loader.isModLoaded("CoFHCore");
         Reference.AE_AVAILABLE = Loader.isModLoaded("appliedenergistics2");
         Reference.PR_AVAILABLE = Loader.isModLoaded("ProjRed|Transmission");
         Reference.OC_AVAILABLE = Loader.isModLoaded("OpenComputers");

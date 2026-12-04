@@ -34,7 +34,7 @@ import org.dave.CompactMachines.integration.gas.GasSharedStorage;
 import org.dave.CompactMachines.integration.item.ItemSharedStorage;
 import org.dave.CompactMachines.integration.opencomputers.OpenComputersSharedStorage;
 import org.dave.CompactMachines.integration.pneumaticcraft.PneumaticCraftSharedStorage;
-import org.dave.CompactMachines.integration.redstoneflux.FluxSharedStorage;
+import org.dave.CompactMachines.integration.redstoneflux.FluxStorageAccess;
 import org.dave.CompactMachines.integration.thaumcraft.ThaumcraftSharedStorage;
 import org.dave.CompactMachines.machines.tools.ChunkLoadingTools;
 import org.dave.CompactMachines.reference.Names;
@@ -62,6 +62,7 @@ import vazkii.botania.api.mana.IManaPool;
 
 @Optional.InterfaceList({ @Optional.Interface(iface = "appeng.api.networking.IGridHost", modid = "appliedenergistics2"),
     @Optional.Interface(iface = "appeng.api.movable.IMovableTile", modid = "appliedenergistics2"),
+    @Optional.Interface(iface = "cofh.api.energy.IEnergyHandler", modid = "CoFHCore"),
     @Optional.Interface(iface = "mrtjp.projectred.api.IBundledTile", modid = "ProjRed|Transmission"),
     @Optional.Interface(iface = "li.cil.oc.api.network.SidedEnvironment", modid = "OpenComputers"),
     @Optional.Interface(iface = "mekanism.api.gas.IGasHandler", modid = "Mekanism"),
@@ -179,8 +180,9 @@ public class TileEntityMachine extends TileEntityCM implements ISidedInventory, 
         return (GasSharedStorage) getStorageForSide(side, "gas");
     }
 
-    public FluxSharedStorage getStorageFlux(int side) {
-        return (FluxSharedStorage) getStorageForSide(side, "flux");
+    public FluxStorageAccess getStorageFlux(int side) {
+        AbstractSharedStorage storage = getStorageForSide(side, "flux");
+        return storage instanceof FluxStorageAccess ? (FluxStorageAccess) storage : null;
     }
 
     public AESharedStorage getStorageAE(int side) {

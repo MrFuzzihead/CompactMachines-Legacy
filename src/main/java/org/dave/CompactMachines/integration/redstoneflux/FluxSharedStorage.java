@@ -11,7 +11,7 @@ import org.dave.CompactMachines.integration.AbstractHoppingStorage;
 import cofh.api.energy.IEnergyHandler;
 import cofh.api.energy.IEnergyStorage;
 
-public class FluxSharedStorage extends AbstractHoppingStorage implements IEnergyStorage {
+public class FluxSharedStorage extends AbstractHoppingStorage implements IEnergyStorage, FluxStorageAccess {
 
     protected int energy = 0;
 

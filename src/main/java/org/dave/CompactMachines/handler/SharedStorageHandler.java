@@ -100,7 +100,9 @@ public class SharedStorageHandler {
     private void registerDefaultInteractions() {
         registerHoppingInteraction("item", ItemSharedStorage::new);
         registerHoppingInteraction("liquid", FluidSharedStorage::new);
-        registerHoppingInteraction("flux", FluxSharedStorage::new);
+        if (Reference.COFH_AVAILABLE) {
+            registerHoppingInteraction("flux", FluxSharedStorage::new);
+        }
 
         if (Reference.MEK_AVAILABLE) {
             registerHoppingInteraction("gas", GasSharedStorage::new);

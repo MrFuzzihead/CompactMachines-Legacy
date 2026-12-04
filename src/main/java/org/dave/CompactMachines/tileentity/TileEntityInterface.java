@@ -26,7 +26,7 @@ import org.dave.CompactMachines.integration.gas.GasSharedStorage;
 import org.dave.CompactMachines.integration.item.ItemSharedStorage;
 import org.dave.CompactMachines.integration.opencomputers.OpenComputersSharedStorage;
 import org.dave.CompactMachines.integration.pneumaticcraft.PneumaticCraftSharedStorage;
-import org.dave.CompactMachines.integration.redstoneflux.FluxSharedStorage;
+import org.dave.CompactMachines.integration.redstoneflux.FluxStorageAccess;
 import org.dave.CompactMachines.integration.thaumcraft.ThaumcraftSharedStorage;
 import org.dave.CompactMachines.reference.Names;
 
@@ -51,6 +51,7 @@ import thaumcraft.api.aspects.IEssentiaTransport;
 import vazkii.botania.api.mana.IManaPool;
 
 @Optional.InterfaceList({ @Optional.Interface(iface = "appeng.api.networking.IGridHost", modid = "appliedenergistics2"),
+    @Optional.Interface(iface = "cofh.api.energy.IEnergyHandler", modid = "CoFHCore"),
     @Optional.Interface(iface = "mrtjp.projectred.api.IBundledTile", modid = "ProjRed|Transmission"),
     @Optional.Interface(iface = "li.cil.oc.api.network.Environment", modid = "OpenComputers"),
     @Optional.Interface(iface = "mekanism.api.gas.IGasHandler", modid = "Mekanism"),
@@ -132,8 +133,9 @@ public class TileEntityInterface extends TileEntityCM
         return (GasSharedStorage) getStorageForSide("gas");
     }
 
-    public FluxSharedStorage getStorageFlux() {
-        return (FluxSharedStorage) getStorageForSide("flux");
+    public FluxStorageAccess getStorageFlux() {
+        AbstractSharedStorage storage = getStorageForSide("flux");
+        return storage instanceof FluxStorageAccess ? (FluxStorageAccess) storage : null;
     }
 
     public AESharedStorage getStorageAE() {

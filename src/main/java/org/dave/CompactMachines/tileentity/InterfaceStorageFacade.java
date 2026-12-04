@@ -10,7 +10,7 @@ import org.dave.CompactMachines.handler.ConfigurationHandler;
 import org.dave.CompactMachines.integration.fluid.FluidSharedStorage;
 import org.dave.CompactMachines.integration.gas.GasSharedStorage;
 import org.dave.CompactMachines.integration.item.ItemSharedStorage;
-import org.dave.CompactMachines.integration.redstoneflux.FluxSharedStorage;
+import org.dave.CompactMachines.integration.redstoneflux.FluxStorageAccess;
 
 import mekanism.api.gas.Gas;
 import mekanism.api.gas.GasStack;
@@ -159,7 +159,7 @@ public final class InterfaceStorageFacade {
             return 0;
         }
 
-        FluxSharedStorage storage = machine.getStorageFlux();
+        FluxStorageAccess storage = machine.getStorageFlux();
         if (storage == null) {
             return 0;
         }
@@ -172,22 +172,22 @@ public final class InterfaceStorageFacade {
     }
 
     public int extractEnergy(ForgeDirection from, int maxExtract, boolean simulate) {
-        FluxSharedStorage storage = machine.getStorageFlux();
+        FluxStorageAccess storage = machine.getStorageFlux();
         return storage == null ? 0 : storage.extractEnergy(maxExtract, simulate);
     }
 
     public int getEnergyStored(ForgeDirection from) {
-        FluxSharedStorage storage = machine.getStorageFlux();
+        FluxStorageAccess storage = machine.getStorageFlux();
         return storage == null ? 0 : storage.getEnergyStored();
     }
 
     public int getMaxEnergyStored(ForgeDirection from) {
-        FluxSharedStorage storage = machine.getStorageFlux();
+        FluxStorageAccess storage = machine.getStorageFlux();
         return storage == null ? 0 : storage.getMaxEnergyStored();
     }
 
     public int getHoppingMode(ForgeDirection from) {
-        FluxSharedStorage storage = machine.getStorageFlux();
+        FluxStorageAccess storage = machine.getStorageFlux();
         return storage == null ? 0 : storage.getHoppingMode();
     }
 }

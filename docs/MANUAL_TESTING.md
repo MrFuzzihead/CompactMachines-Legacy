@@ -82,7 +82,14 @@ Rewrite this file for the next batch after the pending checks are validated.
 - [ ] The screen still supports lock/unlock and allowlist add/remove.
 - [ ] Access changes are reflected by entry/break/teleport checks.
 
-### 7. Optional-mod runtime paths
+### 7. CoFH Core absent/present
+
+- [ ] Remove CoFH Core from the runtime `mods` folder; the game boots and a machine can be placed/entered.
+- [ ] The machine/interface GUI opens without an RF crash and reports zero RF.
+- [ ] Item, fluid, gas, AE2/OC/PR/Botania/Thaumcraft/PneumaticCraft paths still work without CoFH.
+- [ ] Add CoFH Core back; RF buffers and energy hopping work again.
+
+### 8. Optional-mod runtime paths
 
 Test with the actual mods loaded, not only compiled stubs:
 

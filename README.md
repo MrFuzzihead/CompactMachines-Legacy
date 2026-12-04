@@ -73,6 +73,9 @@ All integrations are optional and are compiled against, not bundled:
 | [LookingGlass](https://www.curseforge.com/minecraft/mc-mods/lookingglass)                  | live room preview in the Personal Shrinking Device |
 | [Waila](https://github.com/GTNewHorizons/waila), [NotEnoughItems](https://github.com/GTNewHorizons/NotEnoughItems) | tooltip support and in-game info pages (U)         |
 
+CoFH Core is optional. Without it, the RF buffer and energy hopping are unavailable; item, fluid, gas, mana,
+essentia, AE2, OpenComputers, Project Red and PneumaticCraft support still work.
+
 ## Building
 
 Everything is handled by the `com.gtnewhorizons.gtnhconvention` plugin:
