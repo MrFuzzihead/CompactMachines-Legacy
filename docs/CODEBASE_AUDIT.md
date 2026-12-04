@@ -79,6 +79,10 @@
 > **PSD guide status (branch `feat/psd-guide`):** right-clicking the Personal Shrinking Device outside the machine
 > dimension opens a paged in-game guide built from the same documentation as the NEI pages. Spatial-grid allocation
 > and the larger P2 items remain.
+>
+> **Water-vapor status (branch `feat/water-vapor`):** `doesWaterVaporize` is now a config option and sets the
+> machine provider's hell-world flag, making water buckets vaporize when enabled. Spatial-grid allocation,
+> spawnRate and the larger wall/tunnel polish remain.
 
 ---
 

@@ -54,6 +54,7 @@ public class ConfigurationHandler {
     public static boolean allowPeacefulSpawns;
     public static boolean allowPickupEmptyMachines;
     public static int dimensionTypeId;
+    public static boolean doesWaterVaporize;
 
     public static boolean adaptBiomes;
     public static String defaultBiome;
@@ -285,6 +286,11 @@ public class ConfigurationHandler {
             Integer.MIN_VALUE,
             Integer.MAX_VALUE,
             "Provider type id for the machine dimension. -1 uses the dimension id, preserving legacy worlds.");
+        doesWaterVaporize = configuration.getBoolean(
+            "doesWaterVaporize",
+            "CompactMachines",
+            false,
+            "Make water buckets vaporize inside Compact Machines.");
 
         adaptBiomes = configuration.getBoolean(
             "adaptBiomes",
