@@ -28,9 +28,11 @@ import org.dave.CompactMachines.api.IRemoteBlockProvider;
 import org.dave.CompactMachines.block.BlockMachine;
 import org.dave.CompactMachines.block.BlockProtected;
 import org.dave.CompactMachines.handler.ConfigurationHandler;
+import org.dave.CompactMachines.handler.SharedStorageHandler;
 import org.dave.CompactMachines.init.ModBlocks;
 import org.dave.CompactMachines.init.ModItems;
 import org.dave.CompactMachines.init.Recipes;
+import org.dave.CompactMachines.integration.item.ItemSharedStorage;
 import org.dave.CompactMachines.integration.redstoneflux.FluxSharedStorage;
 import org.dave.CompactMachines.item.ItemBlockMachine;
 import org.dave.CompactMachines.item.ItemTunnelTool;
@@ -49,6 +51,7 @@ import org.dave.CompactMachines.utility.WorldUtils;
 import com.mojang.authlib.GameProfile;
 
 import cofh.api.energy.IEnergyHandler;
+import cofh.api.transport.IItemDuct;
 import cpw.mods.fml.common.registry.GameData;
 
 /**
@@ -89,6 +92,7 @@ public final class ServerGameTests {
         checkRecipes();
         checkCommand();
         checkBiome();
+        checkItemDuctBridge();
 
         return GameTestSupport.failures();
     }
@@ -677,5 +681,27 @@ public final class ServerGameTests {
         GameTestSupport.check(
             "the configured default biome resolves",
             WorldUtils.getBiomeByName(ConfigurationHandler.defaultBiome) != null);
+    }
+
+    private static void checkItemDuctBridge() {
+        ItemSharedStorage storage = new ItemSharedStorage(new SharedStorageHandler(true), 0, 0);
+        storage.setInventorySlotContents(0, new ItemStack(new Item(), 7));
+        TestItemDuct duct = new TestItemDuct();
+
+        storage.hopToTileEntity(duct, false);
+
+        GameTestSupport.check("the item duct bridge inserts the buffer stack", duct.inserted == 7);
+        GameTestSupport.check("the item duct bridge drains the buffer", storage.getStackInSlot(0) == null);
+    }
+
+    private static final class TestItemDuct extends TileEntity implements IItemDuct {
+
+        private int inserted;
+
+        @Override
+        public ItemStack insertItem(ForgeDirection from, ItemStack stack) {
+            inserted += stack.stackSize;
+            return null;
+        }
     }
 }

@@ -11,6 +11,7 @@ import net.minecraftforge.common.util.ForgeDirection;
 import org.dave.CompactMachines.handler.ConfigurationHandler;
 import org.dave.CompactMachines.handler.SharedStorageHandler;
 import org.dave.CompactMachines.integration.AbstractHoppingStorage;
+import org.dave.CompactMachines.reference.Reference;
 import org.dave.CompactMachines.utility.ItemHelper;
 
 public class ItemSharedStorage extends AbstractHoppingStorage implements IInventory {
@@ -130,16 +131,31 @@ public class ItemSharedStorage extends AbstractHoppingStorage implements IInvent
             return;
         }
 
+        ForgeDirection hoppingSide = ForgeDirection.getOrientation(side);
+        if (opposite) {
+            hoppingSide = hoppingSide.getOpposite();
+        }
+
+        // Thermal Dynamics item ducts are not IInventory; they expose IItemDuct. Insert directly when CoFH is
+        // loaded, then fall through to the normal inventory path if the duct rejected or only partly accepted it.
+        if (Reference.COFH_AVAILABLE) {
+            int originalSize = stack.stackSize;
+            ItemStack remainder = ItemDuctIntegration.insert(tileEntity, hoppingSide, stack.copy());
+            int moved = originalSize - (remainder == null ? 0 : remainder.stackSize);
+            if (moved > 0) {
+                stack.stackSize = originalSize - moved;
+                setInventorySlotContents(0, stack.stackSize <= 0 ? null : stack);
+                tileEntity.markDirty();
+                if (stack.stackSize <= 0) {
+                    return;
+                }
+            }
+        }
+
         int targetSlot = -1;
         if (tileEntity instanceof IInventory) {
             if (tileEntity instanceof ISidedInventory) {
                 ISidedInventory inv = (ISidedInventory) tileEntity;
-
-                ForgeDirection hoppingSide = ForgeDirection.getOrientation(side);
-                if (opposite) {
-                    hoppingSide = hoppingSide.getOpposite();
-                }
-
                 targetSlot = ItemHelper.findBestSlotForSidedInventory(inv, stack, hoppingSide);
             } else {
                 IInventory inv = (IInventory) tileEntity;
