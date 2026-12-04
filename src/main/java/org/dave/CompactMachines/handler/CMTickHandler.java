@@ -1,6 +1,7 @@
 package org.dave.CompactMachines.handler;
 
 import org.dave.CompactMachines.CompactMachines;
+import org.dave.CompactMachines.machines.tools.MachineSpawner;
 import org.dave.CompactMachines.machines.tools.TeleportTools;
 
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
@@ -19,6 +20,7 @@ public class CMTickHandler {
 
             if (CompactMachines.instance.machineHandler != null) {
                 TeleportTools.checkPlayerPositions();
+                MachineSpawner.tick();
             }
         }
     }

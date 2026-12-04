@@ -75,6 +75,10 @@
 > message and is rejected, and decorative/creative wall and interface variants now match the inner blocks' light
 > opacity. The remaining P2 work is the PSD guide screen, full spatial-grid allocation/migration, spawnRate/sleep
 > hints beyond the basic rejection, water vaporisation compat, and the larger wall/tunnel polish.
+>
+> **Spawn-rate status (branch `feat/spawn-rate`):** `spawnRate` is now configurable and rooms make periodic natural
+> spawn attempts using the biome spawn lists when hostile/peaceful spawning is enabled. Spatial-grid allocation and
+> the larger wall/tunnel polish remain.
 
 ---
 
