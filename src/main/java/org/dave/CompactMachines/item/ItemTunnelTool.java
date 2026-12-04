@@ -67,6 +67,9 @@ public class ItemTunnelTool extends ItemCM {
         ((TileEntityTunnel) placed).setCoordSide(roomId, side);
         placed.markDirty();
         world.markBlockForUpdate(x, y, z);
+        // The setBlock call above notifies neighbors before the new tunnel knows its room/side. Notify again now
+        // that it can report a valid energy/fluid/item connection, so adjacent pipes rescan this block.
+        world.notifyBlocksOfNeighborChange(x, y, z, ModBlocks.tunnel);
         return true;
     }
 

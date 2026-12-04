@@ -31,6 +31,7 @@ import org.dave.CompactMachines.handler.ConfigurationHandler;
 import org.dave.CompactMachines.init.ModBlocks;
 import org.dave.CompactMachines.init.ModItems;
 import org.dave.CompactMachines.init.Recipes;
+import org.dave.CompactMachines.integration.redstoneflux.FluxSharedStorage;
 import org.dave.CompactMachines.item.ItemBlockMachine;
 import org.dave.CompactMachines.item.ItemTunnelTool;
 import org.dave.CompactMachines.machines.EntangleRegistry;
@@ -46,6 +47,7 @@ import org.dave.CompactMachines.utility.WorldUtils;
 
 import com.mojang.authlib.GameProfile;
 
+import cofh.api.energy.IEnergyHandler;
 import cpw.mods.fml.common.registry.GameData;
 
 /**
@@ -276,6 +278,7 @@ public final class ServerGameTests {
         }
 
         convertInterfaceToTunnel();
+        checkManualWallTunnel();
 
         // The inside of the cube is one block narrower than the wall-to-wall bounding box.
         GameTestSupport.check(
@@ -307,6 +310,97 @@ public final class ServerGameTests {
             GameTestSupport.check("the tunnel keeps the side", tunnel.side == ForgeDirection.UP.ordinal());
             GameTestSupport.check("the tunnel shares room item storage", tunnel.getStorageItem() != null);
             GameTestSupport.check("the tunnel can create a description packet", tunnel.getDescriptionPacket() != null);
+        }
+    }
+
+    private static void checkManualWallTunnel() {
+        int baseX = machineCoords * ConfigurationHandler.cubeDistance;
+        int x = baseX + 1;
+        int y = 41;
+        int z = 0;
+
+        GameTestSupport.check(
+            "the north wall is available for the tunnel check",
+            machineWorld.getBlock(x, y, z) == ModBlocks.innerwall);
+        boolean converted = new ItemTunnelTool()
+            .onItemUse(new ItemStack(ModItems.tunneltool), null, machineWorld, x, y, z, 0, 0.5F, 0.5F, 0.5F);
+        GameTestSupport.check("the tunnel tool converts an inner wall", converted);
+        GameTestSupport
+            .check("the converted wall block is a tunnel", machineWorld.getBlock(x, y, z) == ModBlocks.tunnel);
+
+        TileEntity tile = machineWorld.getTileEntity(x, y, z);
+        GameTestSupport.check("the wall tunnel tile entity is present", tile instanceof TileEntityTunnel);
+        if (!(tile instanceof TileEntityTunnel)) {
+            return;
+        }
+
+        TileEntityTunnel tunnel = (TileEntityTunnel) tile;
+        GameTestSupport.check("the wall tunnel keeps the room", tunnel.coords == machineCoords);
+        GameTestSupport.check("the wall tunnel keeps the north side", tunnel.side == ForgeDirection.NORTH.ordinal());
+        GameTestSupport
+            .check("the wall tunnel accepts energy connections", tunnel.canConnectEnergy(ForgeDirection.NORTH));
+
+        FluxSharedStorage flux = (FluxSharedStorage) tunnel.getStorageFlux();
+        GameTestSupport.check("the wall tunnel has shared flux storage", flux != null);
+        if (flux == null) {
+            return;
+        }
+
+        int insideZ = z + 1;
+        EnergyTarget target = new EnergyTarget();
+        machineWorld.setBlock(x, y, insideZ, ModBlocks.tunnel, 0, 3);
+        machineWorld.setTileEntity(x, y, insideZ, target);
+
+        GameTestSupport.check(
+            "the energy target is adjacent to the wall tunnel",
+            machineWorld.getTileEntity(x, y, insideZ) == target);
+        flux.setHoppingMode(1);
+        int accepted = tunnel.receiveEnergy(ForgeDirection.NORTH, 100, false);
+        GameTestSupport.check("the wall tunnel accepts RF", accepted > 0);
+        GameTestSupport.check("the wall tunnel stores RF", tunnel.getEnergyStored(ForgeDirection.NORTH) > 0);
+        tunnel.updateEntity();
+
+        GameTestSupport.check(
+            "the wall tunnel pushes RF to the inside (received=" + target.received
+                + ", stored="
+                + tunnel.getEnergyStored(ForgeDirection.NORTH)
+                + ")",
+            target.received > 0);
+    }
+
+    private static final class EnergyTarget extends TileEntity implements IEnergyHandler {
+
+        private int stored;
+        private int received;
+
+        @Override
+        public boolean canConnectEnergy(ForgeDirection from) {
+            return true;
+        }
+
+        @Override
+        public int receiveEnergy(ForgeDirection from, int maxReceive, boolean simulate) {
+            int accepted = Math.min(maxReceive, 1000 - stored);
+            if (!simulate) {
+                stored += accepted;
+                received += accepted;
+            }
+            return accepted;
+        }
+
+        @Override
+        public int extractEnergy(ForgeDirection from, int maxExtract, boolean simulate) {
+            return 0;
+        }
+
+        @Override
+        public int getEnergyStored(ForgeDirection from) {
+            return stored;
+        }
+
+        @Override
+        public int getMaxEnergyStored(ForgeDirection from) {
+            return 1000;
         }
     }
 
