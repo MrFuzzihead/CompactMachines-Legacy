@@ -28,20 +28,18 @@ public class MessageHoppingModeChangeTest {
     }
 
     @Test
-    public void malformedCoordinateIsRejectedBeforeQueueing() {
-        MessageHoppingModeChange message = new MessageHoppingModeChange(-1, 0, 0);
+    public void malformedModeIsRejectedBeforeQueueing() {
+        MessageHoppingModeChange message = new MessageHoppingModeChange(0, 41, 0, 9);
         message.onMessage(message, contextWithPlayer());
 
         Assert.assertEquals(0, ServerThreadExecutor.pendingTasks());
     }
 
     @Test
-    public void malformedSideAndModeAreRejectedBeforeQueueing() {
-        MessageHoppingModeChange badSide = new MessageHoppingModeChange(1, 6, 0);
-        badSide.onMessage(badSide, contextWithPlayer());
-        MessageHoppingModeChange badMode = new MessageHoppingModeChange(1, 0, 9);
-        badMode.onMessage(badMode, contextWithPlayer());
+    public void validChangeIsQueuedForTheServerThread() {
+        MessageHoppingModeChange message = new MessageHoppingModeChange(0, 41, 0, 1);
+        message.onMessage(message, contextWithPlayer());
 
-        Assert.assertEquals(0, ServerThreadExecutor.pendingTasks());
+        Assert.assertEquals(1, ServerThreadExecutor.pendingTasks());
     }
 }
