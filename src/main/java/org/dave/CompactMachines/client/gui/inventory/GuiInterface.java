@@ -75,6 +75,8 @@ public class GuiInterface extends AbstractGuiCM {
             tileEntityInterface.xCoord,
             tileEntityInterface.yCoord,
             tileEntityInterface.zCoord,
+            tileEntityInterface.coords,
+            tileEntityInterface.side,
             nextHoppingMode);
         PacketHandler.INSTANCE.sendToServer(packet);
     }
@@ -108,7 +110,7 @@ public class GuiInterface extends AbstractGuiCM {
 
         if (tileEntityInterface._energy > 0) {
             int energySize = tileEntityInterface._energy * tankHeight / ConfigurationHandler.capacityRF;
-            drawEnergyTank(92, 61, Textures.Gui.INTERFACE, 176, 0, energySize, false);
+            drawEnergyTank(80, 61, Textures.Gui.INTERFACE, 176, 0, energySize, 16);
         }
 
         if (tileEntityInterface._aspectamount > 0) {

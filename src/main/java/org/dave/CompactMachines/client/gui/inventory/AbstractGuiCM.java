@@ -65,7 +65,7 @@ public abstract class AbstractGuiCM extends GuiContainer {
     }
 
     protected void drawEnergyTank(int xOffset, int yOffset, ResourceLocation texture, int u, int v, int level,
-        boolean halfWidth) {
+        int width) {
         int verticalOffset = 0;
 
         GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
@@ -81,13 +81,7 @@ public abstract class AbstractGuiCM extends GuiContainer {
                 level = 0;
             }
 
-            drawTexturedModalRect(
-                xOffset,
-                yOffset - textureHeight - verticalOffset,
-                u,
-                v,
-                halfWidth ? 2 : 4,
-                textureHeight);
+            drawTexturedModalRect(xOffset, yOffset - textureHeight - verticalOffset, u, v, width, textureHeight);
             verticalOffset += 4;
         }
     }

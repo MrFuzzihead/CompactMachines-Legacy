@@ -14,6 +14,7 @@ import org.dave.CompactMachines.handler.SharedStorageHandler;
 import org.dave.CompactMachines.machines.MachineSaveData;
 import org.dave.CompactMachines.machines.tools.CubeTools;
 import org.dave.CompactMachines.tileentity.TileEntityInterface;
+import org.dave.CompactMachines.utility.PlayerUtils;
 
 import cpw.mods.fml.common.network.simpleimpl.IMessage;
 import cpw.mods.fml.common.network.simpleimpl.IMessageHandler;
@@ -25,14 +26,16 @@ public class MessageHoppingModeChange implements IMessage, IMessageHandler<Messa
     private static final int MIN_HOPPING_MODE = 0;
     private static final int MAX_HOPPING_MODE = 4;
 
-    private int x, y, z, hoppingMode;
+    private int x, y, z, coord, side, hoppingMode;
 
     public MessageHoppingModeChange() {}
 
-    public MessageHoppingModeChange(int x, int y, int z, int hoppingMode) {
+    public MessageHoppingModeChange(int x, int y, int z, int coord, int side, int hoppingMode) {
         this.x = x;
         this.y = y;
         this.z = z;
+        this.coord = coord;
+        this.side = side;
         this.hoppingMode = hoppingMode;
     }
 
@@ -51,14 +54,14 @@ public class MessageHoppingModeChange implements IMessage, IMessageHandler<Messa
 
             @Override
             public void run() {
-                applyChange(player, message.x, message.y, message.z, message.hoppingMode);
+                applyChange(player, message.x, message.y, message.z, message.coord, message.side, message.hoppingMode);
             }
         });
 
         return null;
     }
 
-    private static void applyChange(EntityPlayerMP player, int x, int y, int z, int hoppingMode) {
+    public static void applyChange(EntityPlayerMP player, int x, int y, int z, int coord, int side, int hoppingMode) {
         if (player.dimension != ConfigurationHandler.dimensionId) {
             return;
         }
@@ -69,23 +72,27 @@ public class MessageHoppingModeChange implements IMessage, IMessageHandler<Messa
             return;
         }
 
-        TileEntity tile = world.getTileEntity(x, y, z);
-        if (!(tile instanceof TileEntityInterface)) {
-            return;
-        }
-
-        TileEntityInterface iface = (TileEntityInterface) tile;
-        int coord = iface.coords;
-        int side = iface.side;
         MachineSaveData machineData = CompactMachines.instance.machineHandler;
-        if (machineData == null || coord < 0 || side < 0 || side > 5 || !machineData.hasRoomSize(coord)) {
+        if (machineData == null) {
             return;
         }
 
-        // The hopping button only exists on the interface/tunnel GUI inside a machine room. Require the sender to
-        // still be physically in that room; this prevents changing another player's room with a crafted packet and
-        // does not depend on client-side tile synchronization or the player's teleport history.
-        if (!isPlayerInRoom(player, coord, machineData)) {
+        boolean resolvedFromTile = false;
+        TileEntity tile = world.getTileEntity(x, y, z);
+        if (tile instanceof TileEntityInterface) {
+            TileEntityInterface iface = (TileEntityInterface) tile;
+            coord = iface.coords;
+            side = iface.side;
+            resolvedFromTile = true;
+        }
+
+        if (coord < 0 || side < 0 || side > 5 || !machineData.hasRoomSize(coord)) {
+            return;
+        }
+
+        // Accept either a valid tile position or the interface's room data. The latter is a fallback for a client
+        // whose tile position is stale, and the room check keeps crafted packets from changing another player's room.
+        if (!isPlayerNearTile(player, x, y, z, resolvedFromTile) && !isPlayerInRoom(player, coord, machineData)) {
             return;
         }
 
@@ -97,7 +104,15 @@ public class MessageHoppingModeChange implements IMessage, IMessageHandler<Messa
         storageHandler.setHoppingModeForAll(coord, side, hoppingMode);
     }
 
+    private static boolean isPlayerNearTile(EntityPlayerMP player, int x, int y, int z, boolean resolvedFromTile) {
+        return resolvedFromTile && player.getDistanceSq(x + 0.5D, y + 0.5D, z + 0.5D) <= 64.0D;
+    }
+
     private static boolean isPlayerInRoom(EntityPlayerMP player, int coord, MachineSaveData machineData) {
+        if (PlayerUtils.getPlayerCoords(player) == coord) {
+            return true;
+        }
+
         AxisAlignedBB room = CubeTools.getBoundingBoxForCube(coord, machineData.getRoomSize(coord));
         return room.isVecInside(Vec3.createVectorHelper(player.posX, player.posY, player.posZ));
     }
@@ -107,6 +122,8 @@ public class MessageHoppingModeChange implements IMessage, IMessageHandler<Messa
         x = buf.readInt();
         y = buf.readInt();
         z = buf.readInt();
+        coord = buf.readInt();
+        side = buf.readInt();
         hoppingMode = buf.readInt();
     }
 
@@ -115,6 +132,8 @@ public class MessageHoppingModeChange implements IMessage, IMessageHandler<Messa
         buf.writeInt(x);
         buf.writeInt(y);
         buf.writeInt(z);
+        buf.writeInt(coord);
+        buf.writeInt(side);
         buf.writeInt(hoppingMode);
     }
 

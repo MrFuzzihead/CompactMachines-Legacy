@@ -39,6 +39,7 @@ import org.dave.CompactMachines.machines.MachineSaveData;
 import org.dave.CompactMachines.machines.tools.ChunkLoadingTools;
 import org.dave.CompactMachines.machines.tools.CubeTools;
 import org.dave.CompactMachines.machines.world.WorldProviderMachines;
+import org.dave.CompactMachines.network.MessageHoppingModeChange;
 import org.dave.CompactMachines.reference.Reference;
 import org.dave.CompactMachines.tileentity.TileEntityInterface;
 import org.dave.CompactMachines.tileentity.TileEntityMachine;
@@ -366,6 +367,16 @@ public final class ServerGameTests {
                 + tunnel.getEnergyStored(ForgeDirection.NORTH)
                 + ")",
             target.received > 0);
+
+        EntityPlayerMP player = new EntityPlayerMP(
+            MinecraftServer.getServer(),
+            machineWorld,
+            new GameProfile(UUID.randomUUID(), "cm-gametest-tunnel"),
+            new ItemInWorldManager(machineWorld));
+        player.dimension = ConfigurationHandler.dimensionId;
+        player.setPosition(x + 0.5D, y, z + 1.5D);
+        MessageHoppingModeChange.applyChange(player, x, y, z, tunnel.coords, tunnel.side, 2);
+        GameTestSupport.check("the tunnel hopping mode can be changed", flux.getHoppingMode() == 2);
     }
 
     private static final class EnergyTarget extends TileEntity implements IEnergyHandler {

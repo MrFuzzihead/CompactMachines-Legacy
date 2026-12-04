@@ -179,7 +179,7 @@ public class GuiMachine extends AbstractGuiCM {
             int aspectAmount = tileEntityMachine._aspectamount[i];
             if (energyAmount > 0) {
                 int energySize = energyAmount * tankHeight / ConfigurationHandler.capacityRF;
-                drawEnergyTank(xPositions[i] + 12, yPositions[i] + 16, Textures.Gui.POWERBAR, 0, 0, energySize, false);
+                drawEnergyTank(xPositions[i], yPositions[i] + 16, Textures.Gui.POWERBAR, 0, 0, energySize, 16);
             }
 
             if (aspectAmount > 0) {
