@@ -311,6 +311,35 @@ public final class ServerGameTests {
             GameTestSupport.check("the tunnel keeps the side", tunnel.side == ForgeDirection.UP.ordinal());
             GameTestSupport.check("the tunnel shares room item storage", tunnel.getStorageItem() != null);
             GameTestSupport.check("the tunnel can create a description packet", tunnel.getDescriptionPacket() != null);
+
+            EntityPlayerMP player = new EntityPlayerMP(
+                MinecraftServer.getServer(),
+                machineWorld,
+                new GameProfile(UUID.randomUUID(), "cm-gametest-interface-tunnel"),
+                new ItemInWorldManager(machineWorld));
+            player.setSneaking(false);
+            boolean ignored = new ItemTunnelTool()
+                .onItemUse(new ItemStack(ModItems.tunneltool), player, machineWorld, x, y, z, 0, 0.5F, 0.5F, 0.5F);
+            GameTestSupport.check("a tunnel requires sneaking to remove", !ignored);
+            GameTestSupport
+                .check("a non-sneaking click keeps the tunnel", machineWorld.getBlock(x, y, z) == ModBlocks.tunnel);
+
+            player.setSneaking(true);
+            boolean removed = new ItemTunnelTool()
+                .onItemUse(new ItemStack(ModItems.tunneltool), player, machineWorld, x, y, z, 0, 0.5F, 0.5F, 0.5F);
+            GameTestSupport.check("sneak-right-click removes an interface tunnel", removed);
+            GameTestSupport.check(
+                "the removed interface tunnel restores the interface",
+                machineWorld.getBlock(x, y, z) == ModBlocks.interfaceblock);
+            TileEntity restored = machineWorld.getTileEntity(x, y, z);
+            GameTestSupport
+                .check("the restored interface tile entity is present", restored instanceof TileEntityInterface);
+            if (restored instanceof TileEntityInterface) {
+                TileEntityInterface iface = (TileEntityInterface) restored;
+                GameTestSupport.check("the restored interface keeps the room", iface.coords == machineCoords);
+                GameTestSupport
+                    .check("the restored interface keeps the side", iface.side == ForgeDirection.UP.ordinal());
+            }
         }
     }
 
@@ -377,6 +406,14 @@ public final class ServerGameTests {
         player.setPosition(x + 0.5D, y, z + 1.5D);
         MessageHoppingModeChange.applyChange(player, x, y, z, tunnel.coords, tunnel.side, 2);
         GameTestSupport.check("the tunnel hopping mode can be changed", flux.getHoppingMode() == 2);
+
+        player.setSneaking(true);
+        boolean removed = new ItemTunnelTool()
+            .onItemUse(new ItemStack(ModItems.tunneltool), player, machineWorld, x, y, z, 0, 0.5F, 0.5F, 0.5F);
+        GameTestSupport.check("sneak-right-click removes a wall tunnel", removed);
+        GameTestSupport.check(
+            "the removed wall tunnel restores the inner wall",
+            machineWorld.getBlock(x, y, z) == ModBlocks.innerwall);
     }
 
     private static final class EnergyTarget extends TileEntity implements IEnergyHandler {

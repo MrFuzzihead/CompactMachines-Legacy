@@ -58,6 +58,9 @@ Rewrite this file for the next batch after the pending checks are validated.
 
 - [ ] Right-click the room interface with the Tunnel Tool; it becomes a tunnel.
 - [ ] Right-click an inner wall block on a room boundary; it becomes a tunnel with the correct room/side.
+- [ ] Sneak-right-click a tunnel with the Tunnel Tool to remove it.
+- [ ] Removing an interface tunnel restores the interface; removing a wall tunnel restores the inner wall.
+- [ ] A normal right-click on a tunnel with the Tunnel Tool does not remove it.
 - [ ] The tunnel opens the interface GUI and shares the room-side item/fluid/energy/gas buffers.
 - [ ] The tunnel survives save/load with the same room and side.
 - [ ] A tunnel cannot be placed on a non-room block.
