@@ -11,6 +11,7 @@ import net.minecraftforge.event.world.WorldEvent;
 import org.dave.CompactMachines.CompactMachines;
 import org.dave.CompactMachines.machines.MachineSaveData;
 import org.dave.CompactMachines.network.MessageConfiguration;
+import org.dave.CompactMachines.network.MessageMachinePositions;
 import org.dave.CompactMachines.network.PacketHandler;
 import org.dave.CompactMachines.utility.LogHelper;
 
@@ -47,6 +48,18 @@ public class CMEventHandler {
             event.world.mapStorage.setData("MachineHandler", machineHandler);
             CompactMachines.instance.machineHandler = machineHandler;
         }
+    }
+
+    @SubscribeEvent
+    public void playerLoggedIn(PlayerEvent.PlayerLoggedInEvent event) {
+        if (!(event.player instanceof EntityPlayerMP) || CompactMachines.instance.machineHandler == null) {
+            return;
+        }
+
+        MachineSaveData data = CompactMachines.instance.machineHandler;
+        PacketHandler.INSTANCE.sendTo(
+            new MessageMachinePositions(data.getRoomPositions(), data.getRoomSizes()),
+            (EntityPlayerMP) event.player);
     }
 
     @SubscribeEvent

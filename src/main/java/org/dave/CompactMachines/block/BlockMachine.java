@@ -202,6 +202,7 @@ public class BlockMachine extends BlockCM implements ITileEntityProvider {
                         if (storageHandler != null) {
                             storageHandler.removeStorages(tileEntityMachine.coords);
                         }
+                        machineData.broadcastRoomPositions();
                         // The tile will be invalidated after this method returns; preventing deinitialize() from
                         // recreating empty storages for a room that no longer exists.
                         tileEntityMachine.coords = -1;

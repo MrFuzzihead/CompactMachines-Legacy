@@ -87,6 +87,10 @@
 > **Spawn-rate status (branch `feat/spawn-rate`):** `spawnRate` is now configurable and rooms make periodic natural
 > spawn attempts using the biome spawn lists when hostile/peaceful spawning is enabled. Spatial-grid allocation and
 > the larger wall/tunnel polish remain.
+>
+> **Spatial-grid status (branch `feat/spatial-grid`):** room positions are now stored independently of room ids,
+> reusable grid slots replace the hard-wired `coord * cubeDistance` layout, legacy rooms migrate from the old
+> positions, and room positions/sizes are synced to clients. The remaining P2 item is the larger wall/tunnel polish.
 
 ---
 

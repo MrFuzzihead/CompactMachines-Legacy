@@ -5,6 +5,7 @@ import java.util.IdentityHashMap;
 import java.util.Set;
 
 import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.util.ChunkCoordinates;
 import net.minecraft.world.ChunkCoordIntPair;
 import net.minecraft.world.World;
 import net.minecraftforge.common.ForgeChunkManager;
@@ -172,6 +173,7 @@ public class ChunkLoadingTools {
     }
 
     private static ChunkCoordIntPair roomChunk(int coord) {
-        return new ChunkCoordIntPair((coord * ConfigurationHandler.cubeDistance) >> 4, 0);
+        ChunkCoordinates origin = CubeTools.getRoomOrigin(coord);
+        return new ChunkCoordIntPair(origin.posX >> 4, origin.posZ >> 4);
     }
 }

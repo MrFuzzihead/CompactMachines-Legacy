@@ -19,6 +19,7 @@ public class PacketHandler {
         INSTANCE.registerMessage(MessageMachineAccessAction.class, MessageMachineAccessAction.class, 5, Side.SERVER);
         INSTANCE
             .registerMessage(MessageMachineAccessResponse.class, MessageMachineAccessResponse.class, 6, Side.CLIENT);
+        INSTANCE.registerMessage(MessageMachinePositions.class, MessageMachinePositions.class, 7, Side.CLIENT);
     }
 
 }

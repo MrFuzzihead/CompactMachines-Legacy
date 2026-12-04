@@ -6,6 +6,7 @@ import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
+import net.minecraft.util.ChunkCoordinates;
 
 import org.dave.CompactMachines.handler.ConfigurationHandler;
 import org.junit.After;
@@ -376,6 +377,48 @@ public class MachineSaveDataTest {
 
         restored.removeRoom(2);
         Assert.assertEquals(-1, restored.getBedLocation(player));
+    }
+
+    @Test
+    public void roomPositionsCanDifferFromTheLegacyLayout() {
+        MachineSaveData data = new MachineSaveData("test");
+        data.roomSizes.put(1, 2);
+        data.roomPositions.put(1, new ChunkCoordinates(1000, 40, 50));
+
+        Assert.assertEquals(1000, data.getRoomOrigin(1).posX);
+        Assert.assertEquals(1, data.getRoomIdAt(1004, 44, 54));
+        Assert.assertEquals(-1, data.getRoomIdAt(1 * 64 + 4, 44, 4));
+
+        NBTTagCompound tag = new NBTTagCompound();
+        data.writeToNBT(tag);
+        MachineSaveData restored = new MachineSaveData("test");
+        restored.readFromNBT(tag);
+        Assert.assertEquals(1000, restored.getRoomOrigin(1).posX);
+        Assert.assertEquals(50, restored.getRoomOrigin(1).posZ);
+    }
+
+    @Test
+    public void clientRoomPositionsAndSizesResolveRooms() {
+        java.util.Map<Integer, ChunkCoordinates> positions = new java.util.HashMap<Integer, ChunkCoordinates>();
+        positions.put(7, new ChunkCoordinates(2000, 40, 0));
+        java.util.Map<Integer, Integer> sizes = new java.util.HashMap<Integer, Integer>();
+        sizes.put(7, 2);
+        MachineSaveData.setClientRoomPositions(positions, sizes);
+
+        Assert.assertEquals(2000, MachineSaveData.getClientRoomOrigin(7).posX);
+        Assert.assertEquals(7, MachineSaveData.getClientRoomIdAt(2004, 44, 4));
+    }
+
+    @Test
+    public void roomPositionsReuseFreedGridSlots() {
+        MachineSaveData data = new MachineSaveData("test");
+        data.roomPositions.put(1, new ChunkCoordinates(0, 40, 0));
+        data.roomPositions.put(2, new ChunkCoordinates(64, 40, 0));
+
+        Assert.assertEquals(128, data.allocateRoomPosition().posX);
+
+        data.roomPositions.remove(1);
+        Assert.assertEquals(0, data.allocateRoomPosition().posX);
     }
 
 }

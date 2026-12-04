@@ -10,6 +10,7 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.AxisAlignedBB;
+import net.minecraft.util.ChunkCoordinates;
 import net.minecraft.util.Vec3;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
@@ -30,12 +31,25 @@ import org.dave.CompactMachines.utility.WorldUtils;
 
 public class CubeTools {
 
+    public static ChunkCoordinates getRoomOrigin(int coord) {
+        if (CompactMachines.instance != null && CompactMachines.instance.machineHandler != null) {
+            ChunkCoordinates origin = CompactMachines.instance.machineHandler.getRoomOrigin(coord);
+            if (origin != null) {
+                return origin;
+            }
+        }
+        return org.dave.CompactMachines.machines.MachineSaveData.getClientRoomOrigin(coord);
+    }
+
     public static int getCoordByPos(double x) {
-        return (int) (x / ConfigurationHandler.cubeDistance);
+        int coord = CompactMachines.instance != null && CompactMachines.instance.machineHandler != null
+            ? CompactMachines.instance.machineHandler.getRoomIdAt((int) x, 40, 0)
+            : org.dave.CompactMachines.machines.MachineSaveData.getClientRoomIdAt((int) x, 40, 0);
+        return coord >= 0 ? coord : (int) (x / ConfigurationHandler.cubeDistance);
     }
 
     public static int getCubeSize(IBlockAccess world, int coord) {
-        int base = coord * ConfigurationHandler.cubeDistance;
+        int base = getRoomOrigin(coord).posX;
         if (world.getBlock(base + 14, 40, 0) == ModBlocks.innerwall) {
             return 5;
         }
@@ -63,7 +77,7 @@ public class CubeTools {
         int coord = CubeTools.getCoordByPos(x);
         int size = Reference.getBoxSize(CubeTools.getCubeSize(world, coord));
 
-        int relativeX = x - (coord * ConfigurationHandler.cubeDistance);
+        int relativeX = x - getRoomOrigin(coord).posX;
 
         // Bottom layer
         if (y == 41 && relativeX > 0 && relativeX < size && z < size && z > 0) {
@@ -103,7 +117,7 @@ public class CubeTools {
     public static void setCubeBiome(int coords, BiomeGenBase biome) {
         WorldServer machineWorld = MinecraftServer.getServer()
             .worldServerForDimension(ConfigurationHandler.dimensionId);
-        Chunk chunk = machineWorld.getChunkFromBlockCoords(coords * ConfigurationHandler.cubeDistance, 0);
+        Chunk chunk = machineWorld.getChunkFromBlockCoords(getRoomOrigin(coords).posX, getRoomOrigin(coords).posZ);
         if (chunk != null && chunk.isChunkLoaded) {
             byte[] biomeArray = chunk.getBiomeArray();
             for (int x = 0; x < 15; x++) {
@@ -135,7 +149,7 @@ public class CubeTools {
         WorldServer machineWorld = MinecraftServer.getServer()
             .worldServerForDimension(ConfigurationHandler.dimensionId);
 
-        int x = machine.coords * ConfigurationHandler.cubeDistance;
+        int x = getRoomOrigin(machine.coords).posX;
 
         // Be sure the chunk is loaded
         machineWorld.theChunkProviderServer.loadChunk((int) Math.floor(x / 16.0), 0);
@@ -229,10 +243,10 @@ public class CubeTools {
         List<ItemStack> stacks = harvestCube(
             machineWorld,
             // x y z
-            machine.coords * ConfigurationHandler.cubeDistance + 1,
+            getRoomOrigin(machine.coords).posX + 1,
             40 + 1,
-            1,
-            machine.coords * ConfigurationHandler.cubeDistance + size - 1,
+            getRoomOrigin(machine.coords).posZ + 1,
+            getRoomOrigin(machine.coords).posX + size - 1,
             40 + height - 1,
             size - 1,
             player);
@@ -340,9 +354,10 @@ public class CubeTools {
         int size = Reference.getBoxSize(meta);
         int height = size;
 
-        int xMin = coord * ConfigurationHandler.cubeDistance;
-        int yMin = 40;
-        int zMin = 0;
+        ChunkCoordinates origin = getRoomOrigin(coord);
+        int xMin = origin.posX;
+        int yMin = origin.posY;
+        int zMin = origin.posZ;
 
         int midX = xMin + (size / 2);
         int midY = yMin + (size / 2);
@@ -385,13 +400,14 @@ public class CubeTools {
     }
 
     public static AxisAlignedBB getBoundingBoxForCube(int coord, int size) {
+        ChunkCoordinates origin = getRoomOrigin(coord);
         AxisAlignedBB bb = AxisAlignedBB.getBoundingBox(
-            coord * ConfigurationHandler.cubeDistance + 1,
-            40,
-            0,
-            coord * ConfigurationHandler.cubeDistance + size + 1,
-            40 + size + 1,
-            size + 1);
+            origin.posX + 1,
+            origin.posY,
+            origin.posZ,
+            origin.posX + size + 1,
+            origin.posY + size + 1,
+            origin.posZ + size + 1);
 
         return bb;
     }

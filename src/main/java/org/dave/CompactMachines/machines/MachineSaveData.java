@@ -21,6 +21,8 @@ import net.minecraft.world.WorldSavedData;
 import org.dave.CompactMachines.handler.ConfigurationHandler;
 import org.dave.CompactMachines.machines.tools.ChunkLoadingTools;
 import org.dave.CompactMachines.machines.tools.CubeTools;
+import org.dave.CompactMachines.network.MessageMachinePositions;
+import org.dave.CompactMachines.network.PacketHandler;
 import org.dave.CompactMachines.reference.Reference;
 import org.dave.CompactMachines.tileentity.TileEntityMachine;
 import org.dave.CompactMachines.utility.LogHelper;
@@ -41,6 +43,10 @@ public class MachineSaveData extends WorldSavedData {
     HashMap<Integer, Boolean> roomLocks = new HashMap<Integer, Boolean>();
     HashMap<Integer, HashMap<UUID, String>> roomAllowlists = new HashMap<Integer, HashMap<UUID, String>>();
     HashMap<UUID, Integer> bedLocations = new HashMap<UUID, Integer>();
+    HashMap<Integer, ChunkCoordinates> roomPositions = new HashMap<Integer, ChunkCoordinates>();
+
+    private static HashMap<Integer, ChunkCoordinates> clientRoomPositions = new HashMap<Integer, ChunkCoordinates>();
+    private static HashMap<Integer, Integer> clientRoomSizes = new HashMap<Integer, Integer>();
 
     public MachineSaveData(String s) {
         super(s);
@@ -70,14 +76,14 @@ public class MachineSaveData extends WorldSavedData {
     }
 
     public double[] getSpawnLocation(int coord) {
-        double[] destination = new double[] { coord * ConfigurationHandler.cubeDistance + 1.5, 42, 1.5 };
+        ChunkCoordinates origin = getRoomOrigin(coord);
+        double[] destination = new double[] { origin.posX + 1.5, 42, origin.posZ + 1.5 };
         if (spawnPoints.containsKey(coord)) {
             destination = spawnPoints.get(coord);
         } else if (roomSizes.containsKey(coord)) {
             int size = Reference.getBoxSize(roomSizes.get(coord));
 
-            destination = new double[] { coord * ConfigurationHandler.cubeDistance + 0.5 + size / 2, 42,
-                0.5 + size / 2 };
+            destination = new double[] { origin.posX + 0.5 + size / 2, 42, origin.posZ + 0.5 + size / 2 };
         }
 
         return destination;
@@ -93,6 +99,9 @@ public class MachineSaveData extends WorldSavedData {
                 // A restored/commanded machine can point at a room whose metadata was lost. Rebuild the room around
                 // the existing id rather than leaving the player in a void or reusing the id for another machine.
                 try {
+                    if (!roomPositions.containsKey(machine.coords)) {
+                        roomPositions.put(machine.coords, legacyRoomOrigin(machine.coords));
+                    }
                     CubeTools.generateCube(machine);
                     roomSizes.put(machine.coords, machine.meta);
                     setRoomOwnerIfAbsent(machine.coords, player);
@@ -114,6 +123,7 @@ public class MachineSaveData extends WorldSavedData {
 
         machine.coords = coord;
         try {
+            roomPositions.put(coord, allocateRoomPosition());
             CubeTools.generateCube(machine);
             roomSizes.put(coord, machine.meta);
             setRoomOwnerIfAbsent(coord, player);
@@ -125,6 +135,7 @@ public class MachineSaveData extends WorldSavedData {
         } catch (RuntimeException e) {
             // Do not leave a machine pointing at a room that was never recorded.
             roomSizes.remove(coord);
+            roomPositions.remove(coord);
             machine.coords = -1;
             machine.markDirty();
             LogHelper.error("Could not create room " + coord + ": " + e);
@@ -147,6 +158,7 @@ public class MachineSaveData extends WorldSavedData {
         roomOwnerNames.remove(coord);
         roomLocks.remove(coord);
         roomAllowlists.remove(coord);
+        roomPositions.remove(coord);
         Iterator<Map.Entry<UUID, Integer>> beds = bedLocations.entrySet()
             .iterator();
         while (beds.hasNext()) {
@@ -189,6 +201,22 @@ public class MachineSaveData extends WorldSavedData {
                 int size = tag.getInteger("size");
 
                 roomSizes.put(coords, size);
+            }
+        }
+
+        roomPositions.clear();
+        if (nbt.hasKey("roompositions")) {
+            NBTTagList tagList = nbt.getTagList("roompositions", 10);
+            for (int i = 0; i < tagList.tagCount(); i++) {
+                NBTTagCompound tag = tagList.getCompoundTagAt(i);
+                roomPositions.put(
+                    tag.getInteger("id"),
+                    new ChunkCoordinates(tag.getInteger("x"), tag.getInteger("y"), tag.getInteger("z")));
+            }
+        }
+        for (int coord : roomSizes.keySet()) {
+            if (!roomPositions.containsKey(coord)) {
+                roomPositions.put(coord, legacyRoomOrigin(coord));
             }
         }
 
@@ -282,6 +310,17 @@ public class MachineSaveData extends WorldSavedData {
         }
 
         nbt.setTag("spawnpoints", tagList);
+
+        NBTTagList positionList = new NBTTagList();
+        for (Map.Entry<Integer, ChunkCoordinates> entry : roomPositions.entrySet()) {
+            NBTTagCompound tag = new NBTTagCompound();
+            tag.setInteger("id", entry.getKey());
+            tag.setInteger("x", entry.getValue().posX);
+            tag.setInteger("y", entry.getValue().posY);
+            tag.setInteger("z", entry.getValue().posZ);
+            positionList.appendTag(tag);
+        }
+        nbt.setTag("roompositions", positionList);
 
         NBTTagList accessList = new NBTTagList();
         for (int coords : roomSizes.keySet()) {
@@ -475,18 +514,78 @@ public class MachineSaveData extends WorldSavedData {
     }
 
     public ChunkCoordinates getRoomOrigin(int coord) {
-        return new ChunkCoordinates(coord * ConfigurationHandler.cubeDistance, 40, 0);
+        ChunkCoordinates origin = roomPositions.get(coord);
+        return origin == null ? legacyRoomOrigin(coord) : origin;
     }
 
     public int getRoomIdAt(int x, int y, int z) {
         for (int coord : roomSizes.keySet()) {
             int size = Reference.getBoxSize(roomSizes.get(coord));
-            int originX = coord * ConfigurationHandler.cubeDistance;
-            if (x >= originX && x <= originX + size && y >= 40 && y <= 40 + size && z >= 0 && z <= size) {
+            ChunkCoordinates origin = getRoomOrigin(coord);
+            if (x >= origin.posX && x <= origin.posX + size
+                && y >= origin.posY
+                && y <= origin.posY + size
+                && z >= origin.posZ
+                && z <= origin.posZ + size) {
                 return coord;
             }
         }
         return -1;
+    }
+
+    ChunkCoordinates allocateRoomPosition() {
+        HashSet<Integer> usedX = new HashSet<Integer>();
+        for (ChunkCoordinates origin : roomPositions.values()) {
+            usedX.add(origin.posX);
+        }
+
+        int x = 0;
+        while (usedX.contains(x)) {
+            x += ConfigurationHandler.cubeDistance;
+        }
+        return new ChunkCoordinates(x, 40, 0);
+    }
+
+    private static ChunkCoordinates legacyRoomOrigin(int coord) {
+        return new ChunkCoordinates(coord * ConfigurationHandler.cubeDistance, 40, 0);
+    }
+
+    public static void setClientRoomPositions(Map<Integer, ChunkCoordinates> positions, Map<Integer, Integer> sizes) {
+        clientRoomPositions = new HashMap<Integer, ChunkCoordinates>(positions);
+        clientRoomSizes = new HashMap<Integer, Integer>(sizes);
+    }
+
+    public static ChunkCoordinates getClientRoomOrigin(int coord) {
+        ChunkCoordinates origin = clientRoomPositions.get(coord);
+        return origin == null ? legacyRoomOrigin(coord) : origin;
+    }
+
+    public static int getClientRoomIdAt(int x, int y, int z) {
+        for (Map.Entry<Integer, ChunkCoordinates> entry : clientRoomPositions.entrySet()) {
+            ChunkCoordinates origin = entry.getValue();
+            Integer roomSize = clientRoomSizes.get(entry.getKey());
+            int size = Reference.getBoxSize(roomSize == null ? 2 : roomSize.intValue());
+            if (x >= origin.posX && x <= origin.posX + size
+                && y >= origin.posY
+                && y <= origin.posY + size
+                && z >= origin.posZ
+                && z <= origin.posZ + size) {
+                return entry.getKey();
+            }
+        }
+        return -1;
+    }
+
+    public Map<Integer, ChunkCoordinates> getRoomPositions() {
+        return Collections.unmodifiableMap(roomPositions);
+    }
+
+    public Map<Integer, Integer> getRoomSizes() {
+        return Collections.unmodifiableMap(roomSizes);
+    }
+
+    public void broadcastRoomPositions() {
+        PacketHandler.INSTANCE.sendToAll(new MessageMachinePositions(getRoomPositions(), getRoomSizes()));
     }
 
     public int getRoomSize(int coord) {

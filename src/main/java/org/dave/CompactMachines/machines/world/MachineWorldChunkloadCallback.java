@@ -10,6 +10,7 @@ import net.minecraftforge.common.ForgeChunkManager.LoadingCallback;
 import net.minecraftforge.common.ForgeChunkManager.Ticket;
 
 import org.dave.CompactMachines.handler.ConfigurationHandler;
+import org.dave.CompactMachines.machines.MachineSaveData;
 import org.dave.CompactMachines.utility.LogHelper;
 
 public class MachineWorldChunkloadCallback implements LoadingCallback {
@@ -33,6 +34,14 @@ public class MachineWorldChunkloadCallback implements LoadingCallback {
         }
 
         LogHelper.info("Chunkloading is in always mode. Loading all previously loaded chunks.");
+        MachineSaveData machineData = null;
+        try {
+            if (world != null && world.mapStorage != null) {
+                machineData = (MachineSaveData) world.mapStorage.loadData(MachineSaveData.class, "MachineHandler");
+            }
+        } catch (Throwable ignored) {
+            // The ticket still has the legacy formula fallback if the room data is not available yet.
+        }
         for (Ticket ticket : tickets) {
             NBTTagCompound data = ticket.getModData();
             if (!data.hasKey("coords")) {
@@ -57,8 +66,10 @@ public class MachineWorldChunkloadCallback implements LoadingCallback {
                     break;
                 }
 
-                ForgeChunkManager
-                    .forceChunk(ticket, new ChunkCoordIntPair((coord * ConfigurationHandler.cubeDistance) >> 4, 0));
+                int originX = machineData == null ? coord * ConfigurationHandler.cubeDistance
+                    : machineData.getRoomOrigin(coord).posX;
+                int originZ = machineData == null ? 0 : machineData.getRoomOrigin(coord).posZ;
+                ForgeChunkManager.forceChunk(ticket, new ChunkCoordIntPair(originX >> 4, originZ >> 4));
                 forcedChunks++;
             }
 

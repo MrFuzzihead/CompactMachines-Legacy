@@ -126,10 +126,12 @@ public class TeleportTools {
     }
 
     public static void teleportPlayerToMachineWorld(EntityPlayerMP player, TileEntityMachine machine) {
-        int coords = CompactMachines.instance.machineHandler.createOrGetChunk(machine, player);
+        MachineSaveData machineData = CompactMachines.instance.machineHandler;
+        int coords = machineData.createOrGetChunk(machine, player);
         if (coords < 0) {
             return;
         }
+        machineData.broadcastRoomPositions();
         teleportPlayerToCoords(player, coords, false);
     }
 
@@ -231,13 +233,14 @@ public class TeleportTools {
     private static double[] findBestSpawnLocation(WorldServer machineWorld, int coord) {
         int size = Reference.getBoxSize(CompactMachines.instance.machineHandler.getRoomSize(coord));
 
-        int posX1 = coord * ConfigurationHandler.cubeDistance + 1;
-        int posY1 = 40 + 1;
-        int posZ1 = 1;
+        ChunkCoordinates origin = CompactMachines.instance.machineHandler.getRoomOrigin(coord);
+        int posX1 = origin.posX + 1;
+        int posY1 = origin.posY + 1;
+        int posZ1 = origin.posZ + 1;
 
-        int posX2 = coord * ConfigurationHandler.cubeDistance + size - 1;
-        int posY2 = 40 + size - 1;
-        int posZ2 = size - 1;
+        int posX2 = origin.posX + size - 1;
+        int posY2 = origin.posY + size - 1;
+        int posZ2 = origin.posZ + size - 1;
 
         int minX = Math.min(posX1, posX2);
         int minY = Math.min(posY1, posY2);

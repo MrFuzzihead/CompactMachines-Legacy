@@ -352,13 +352,10 @@ public class TileEntityMachine extends TileEntityCM implements ISidedInventory, 
     }
 
     public ChunkCoordinates getChunkCoordinates() {
-        int x = coords * ConfigurationHandler.cubeDistance;
-        int y = 39;
-        int z = 0;
-
+        ChunkCoordinates origin = org.dave.CompactMachines.machines.tools.CubeTools.getRoomOrigin(coords);
         int size = (Reference.getBoxSize(meta) / 2);
 
-        return new ChunkCoordinates(x + size, y + size, z + size);
+        return new ChunkCoordinates(origin.posX + size, origin.posY - 1 + size, origin.posZ + size);
 
     }
 
