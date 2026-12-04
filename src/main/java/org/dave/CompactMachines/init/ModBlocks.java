@@ -9,6 +9,7 @@ import org.dave.CompactMachines.block.BlockInterfaceCreative;
 import org.dave.CompactMachines.block.BlockInterfaceDecorative;
 import org.dave.CompactMachines.block.BlockMachine;
 import org.dave.CompactMachines.block.BlockResizingCube;
+import org.dave.CompactMachines.block.BlockTunnel;
 import org.dave.CompactMachines.item.ItemBlockMachine;
 import org.dave.CompactMachines.reference.Names;
 import org.dave.CompactMachines.reference.Reference;
@@ -20,6 +21,7 @@ public class ModBlocks {
 
     public static final BlockCM machine = new BlockMachine();
     public static final BlockCM interfaceblock = new BlockInterface();
+    public static final BlockCM tunnel = new BlockTunnel();
     public static final BlockCM interfaceblockdecor = new BlockInterfaceDecorative();
     public static final BlockCM interfaceblockcreative = new BlockInterfaceCreative();
     public static final BlockCM innerwall = new BlockInnerWall();
@@ -30,6 +32,7 @@ public class ModBlocks {
     public static void init() {
         GameRegistry.registerBlock(machine, ItemBlockMachine.class, Names.Blocks.MACHINE);
         GameRegistry.registerBlock(interfaceblock, Names.Blocks.INTERFACE);
+        GameRegistry.registerBlock(tunnel, Names.Blocks.TUNNEL);
         GameRegistry.registerBlock(innerwall, Names.Blocks.INNERWALL);
         GameRegistry.registerBlock(innerwalldecor, Names.Blocks.INNERWALL_DECORATIVE);
         GameRegistry.registerBlock(resizingcube, Names.Blocks.RESIZINGCUBE);

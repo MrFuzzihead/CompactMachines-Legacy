@@ -111,6 +111,17 @@ public class Recipes {
 
         GameRegistry.addRecipe(
             new ShapedOreRecipe(
+                new ItemStack(ModItems.tunneltool),
+                "i i",
+                " x ",
+                "i i",
+                'i',
+                "ingotIron",
+                'x',
+                new ItemStack(ModItems.interfaceitem)));
+
+        GameRegistry.addRecipe(
+            new ShapedOreRecipe(
                 new ItemStack(ModItems.quantumentangler),
                 "qqq",
                 "xsx",

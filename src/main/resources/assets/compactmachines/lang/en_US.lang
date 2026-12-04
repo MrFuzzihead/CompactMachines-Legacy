@@ -7,6 +7,7 @@ item.compactmachines:shrinker.name=Atom Shrinking Module
 item.compactmachines:enlarger.name=Atom Enlarging Module
 item.compactmachines:interfaceitem.name=World Resizing Interface
 item.compactmachines:quantumentangler.name=Quantum Entangler
+item.compactmachines:tunneltool.name=Tunnel Tool
 
 # Blocks
 tile.compactmachines:machine.name=Compact Machine
@@ -17,6 +18,7 @@ tile.compactmachines:machine.name.3=Large Compact Machine
 tile.compactmachines:machine.name.4=Giant Compact Machine
 tile.compactmachines:machine.name.5=Maximum Compact Machine
 tile.compactmachines:interface.name=Compact Machine Interface
+tile.compactmachines:tunnel.name=Compact Machine Tunnel
 tile.compactmachines:interfacedecor.name=Compact Machine Interface (Decorative)
 tile.compactmachines:interfacecreative.name=Compact Machine Interface
 tile.compactmachines:innerwall.name=Compact Machine Wall
@@ -27,6 +29,7 @@ tile.compactmachines:resizingcube.name=World Resizing Cube
 # Container
 container.cm:machine=Compact Machine
 container.cm:interface=Compact Machine Interface
+container.cm:tunnel=Compact Machine Tunnel
 
 container.cm:hoppingMode.disabled=Disabled
 container.cm:hoppingMode.importing=Importing
@@ -45,6 +48,8 @@ tooltip.cm:machine.upgraded=Upgraded
 tooltip.cm:machine.usage=Use a Personal Shrinking Device to enter
 tooltip.cm:creative.usage=Creative-only fake block; remove with an Atom Shrinking Module
 tooltip.cm:interface.usage=Side buffer and hopping control
+tooltip.cm:tunnel.usage=Right-click a room wall to place a tunnel
+tooltip.cm:tunneltool.usage=Converts a room wall or interface into a tunnel
 tooltip.cm:innerwall.usage=Protected room wall
 tooltip.cm:resizingcube.usage=Crafts Compact Machines
 tooltip.cm:psd.usage=Enters machines; opens the guide outside

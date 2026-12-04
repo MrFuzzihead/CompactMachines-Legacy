@@ -98,6 +98,11 @@
 > **P2 wall polish status:** the core wall remains protected, decorative wall/interface variants are breakable, the
 > creative variants remain protected, and decorative variants use the room light opacity. This closes the P2 wall
 > item; repositionable tunnels and the larger wall-port system remain P3 work.
+>
+> **P3 tunnel slice status (branch `feat/tunnels`):** added a tunnel block/tile that subclasses the existing
+> interface tile, a tunnel tool that converts interface or wall blocks into tunnels, shared room-side storage,
+> textures, recipes and tooltips. This is the fixed-port slice; arbitrary wall placement, rotation and redstone
+> tunnels remain.
 
 ---
 

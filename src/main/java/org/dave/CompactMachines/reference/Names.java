@@ -9,11 +9,13 @@ public final class Names {
         public static final String ENLARGER = "enlarger";
         public static final String INTERFACEITEM = "interfaceitem";
         public static final String QUANTUMENTANGLER = "quantumentangler";
+        public static final String TUNNELTOOL = "tunneltool";
     }
 
     public static final class Blocks {
 
         public static final String MACHINE = "machine";
+        public static final String TUNNEL = "tunnel";
         public static final String INTERFACE = "interface";
         public static final String INTERFACE_DECORATIVE = "interfacedecor";
         public static final String INTERFACE_CREATIVE = "interfacecreative";
@@ -52,5 +54,6 @@ public final class Names {
         public static final String VANILLA_INVENTORY = "container.inventory";
         public static final String MACHINE = "container.cm:" + Blocks.MACHINE;
         public static final String INTERFACE = "container.cm:" + Blocks.INTERFACE;
+        public static final String TUNNEL = "container.cm:" + Blocks.TUNNEL;
     }
 }

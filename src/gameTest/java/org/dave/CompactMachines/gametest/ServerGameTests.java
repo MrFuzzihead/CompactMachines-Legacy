@@ -32,6 +32,7 @@ import org.dave.CompactMachines.init.ModBlocks;
 import org.dave.CompactMachines.init.ModItems;
 import org.dave.CompactMachines.init.Recipes;
 import org.dave.CompactMachines.item.ItemBlockMachine;
+import org.dave.CompactMachines.item.ItemTunnelTool;
 import org.dave.CompactMachines.machines.EntangleRegistry;
 import org.dave.CompactMachines.machines.MachineSaveData;
 import org.dave.CompactMachines.machines.tools.ChunkLoadingTools;
@@ -40,6 +41,7 @@ import org.dave.CompactMachines.machines.world.WorldProviderMachines;
 import org.dave.CompactMachines.reference.Reference;
 import org.dave.CompactMachines.tileentity.TileEntityInterface;
 import org.dave.CompactMachines.tileentity.TileEntityMachine;
+import org.dave.CompactMachines.tileentity.TileEntityTunnel;
 import org.dave.CompactMachines.utility.WorldUtils;
 
 import com.mojang.authlib.GameProfile;
@@ -95,7 +97,7 @@ public final class ServerGameTests {
     private static void checkRegistries() {
         Block[] blocks = { ModBlocks.machine, ModBlocks.interfaceblock, ModBlocks.interfaceblockdecor,
             ModBlocks.interfaceblockcreative, ModBlocks.innerwall, ModBlocks.innerwalldecor,
-            ModBlocks.innerwallcreative, ModBlocks.resizingcube };
+            ModBlocks.innerwallcreative, ModBlocks.resizingcube, ModBlocks.tunnel };
         for (Block block : blocks) {
             String name = block == null ? null
                 : GameData.getBlockRegistry()
@@ -107,7 +109,7 @@ public final class ServerGameTests {
         }
 
         Item[] items = { ModItems.psd, ModItems.shrinker, ModItems.enlarger, ModItems.interfaceitem,
-            ModItems.quantumentangler };
+            ModItems.quantumentangler, ModItems.tunneltool };
         for (Item item : items) {
             String name = item == null ? null
                 : GameData.getItemRegistry()
@@ -273,11 +275,38 @@ public final class ServerGameTests {
             }
         }
 
+        convertInterfaceToTunnel();
+
         // The inside of the cube is one block narrower than the wall-to-wall bounding box.
         GameTestSupport.check(
             "the interface is on the cube boundary",
             CubeTools.getBoundingBoxForCube(machineCoords, size)
                 .isVecInside(CubeTools.getInterfacePosition(machineCoords, MACHINE_META, ForgeDirection.UP)));
+    }
+
+    private static void convertInterfaceToTunnel() {
+        if (machineCoords < 0) {
+            GameTestSupport.check("a room is available for the tunnel check", false);
+            return;
+        }
+
+        Vec3 position = CubeTools.getInterfacePosition(machineCoords, MACHINE_META, ForgeDirection.UP);
+        int x = (int) position.xCoord;
+        int y = (int) position.yCoord;
+        int z = (int) position.zCoord;
+
+        boolean converted = new ItemTunnelTool()
+            .onItemUse(new ItemStack(ModItems.tunneltool), null, machineWorld, x, y, z, 0, 0.5F, 0.5F, 0.5F);
+        GameTestSupport.check("the tunnel tool converts an interface", converted);
+        GameTestSupport.check("the converted block is a tunnel", machineWorld.getBlock(x, y, z) == ModBlocks.tunnel);
+        TileEntity tile = machineWorld.getTileEntity(x, y, z);
+        GameTestSupport.check("the tunnel tile entity is present", tile instanceof TileEntityTunnel);
+        if (tile instanceof TileEntityTunnel) {
+            TileEntityTunnel tunnel = (TileEntityTunnel) tile;
+            GameTestSupport.check("the tunnel keeps the room", tunnel.coords == machineCoords);
+            GameTestSupport.check("the tunnel keeps the side", tunnel.side == ForgeDirection.UP.ordinal());
+            GameTestSupport.check("the tunnel shares room item storage", tunnel.getStorageItem() != null);
+        }
     }
 
     private static void checkPublicApi() {
