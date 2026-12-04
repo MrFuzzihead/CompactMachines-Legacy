@@ -20,21 +20,14 @@ public class RenderMachineItem implements IItemRenderer {
 
     @Override
     public boolean handleRenderType(ItemStack item, ItemRenderType type) {
-        return type != ItemRenderType.FIRST_PERSON_MAP;
+        // Only the inventory/NEI path needs the NBT-selected icon. Vanilla's equipped block-item path has different
+        // transforms and should keep handling held/dropped machines itself.
+        return type == ItemRenderType.INVENTORY;
     }
 
     @Override
     public boolean shouldUseRenderHelper(ItemRenderType type, ItemStack item, ItemRendererHelper helper) {
-        if (type == ItemRenderType.INVENTORY) {
-            return helper == ItemRendererHelper.INVENTORY_BLOCK;
-        }
-        if (type == ItemRenderType.EQUIPPED || type == ItemRenderType.EQUIPPED_FIRST_PERSON) {
-            return helper == ItemRendererHelper.EQUIPPED_BLOCK;
-        }
-        if (type == ItemRenderType.ENTITY) {
-            return helper == ItemRendererHelper.BLOCK_3D || helper == ItemRendererHelper.ENTITY_ROTATION;
-        }
-        return false;
+        return type == ItemRenderType.INVENTORY && helper == ItemRendererHelper.INVENTORY_BLOCK;
     }
 
     @Override
