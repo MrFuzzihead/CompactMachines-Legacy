@@ -26,6 +26,18 @@ public class ContainerCMSyncTest {
     }
 
     @Test
+    public void forcedProgressIsRetransmittedEvenWhenUnchanged() {
+        TestContainer container = new TestContainer();
+        ICrafting crafter = Mockito.mock(ICrafting.class);
+
+        container.sendProgressNow(crafter, 34, 3);
+        container.sendProgressNow(crafter, 34, 3);
+
+        Mockito.verify(crafter, Mockito.times(2))
+            .sendProgressBarUpdate(container, 34, 3);
+    }
+
+    @Test
     public void aNewCrafterReceivesTheCurrentValueAgain() {
         TestContainer container = new TestContainer();
         ICrafting first = Mockito.mock(ICrafting.class);

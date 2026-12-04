@@ -113,7 +113,12 @@ public class ContainerInterface extends ContainerCM {
 
         for (int i = 0; i < crafters.size(); i++) {
             sendProgress((ICrafting) crafters.get(i), 33, tileEntityInterface.getEnergyStored(ForgeDirection.UNKNOWN));
-            sendProgress((ICrafting) crafters.get(i), 34, tileEntityInterface.getHoppingMode(ForgeDirection.UNKNOWN));
+            // The hopping mode is shared by every port on this face. Send it every tick so a GUI opened after
+            // another port changed the mode cannot keep the stale value from its initial container sync.
+            sendProgressNow(
+                (ICrafting) crafters.get(i),
+                34,
+                tileEntityInterface.getHoppingMode(ForgeDirection.UNKNOWN));
 
             if (Reference.BOTANIA_AVAILABLE) {
                 sendProgress((ICrafting) crafters.get(i), 37, tileEntityInterface.getCurrentMana());

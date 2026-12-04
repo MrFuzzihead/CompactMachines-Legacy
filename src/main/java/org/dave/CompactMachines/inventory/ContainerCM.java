@@ -39,6 +39,21 @@ public abstract class ContainerCM extends Container {
         }
     }
 
+    protected void sendProgressNow(ICrafting crafter, int id, int value) {
+        if (id < 0 || id >= 128) {
+            return;
+        }
+
+        int[] values = sentProgressValues.get(crafter);
+        if (values == null) {
+            values = new int[128];
+            sentProgressValues.put(crafter, values);
+        }
+
+        values[id] = value;
+        crafter.sendProgressBarUpdate(this, id, value);
+    }
+
     @Override
     public boolean canInteractWith(EntityPlayer entityPlayer) {
         return true;
