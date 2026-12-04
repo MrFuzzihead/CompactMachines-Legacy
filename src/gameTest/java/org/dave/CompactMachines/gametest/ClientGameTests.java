@@ -166,7 +166,7 @@ public final class ClientGameTests {
         checkTooltip(new ItemStack(ModBlocks.innerwalldecor), "Protected room wall");
         checkTooltip(new ItemStack(ModBlocks.interfaceblockcreative), "Creative-only fake block");
         checkTooltip(new ItemStack(ModBlocks.resizingcube), "Crafts Compact Machines");
-        checkTooltip(new ItemStack(ModItems.psd), "Enters and exits Compact Machines");
+        checkTooltip(new ItemStack(ModItems.psd), "Enters machines; opens the guide outside");
         checkTooltip(new ItemStack(ModItems.quantumentangler), "Links upgraded machines to one room");
         checkTooltip(new ItemStack(ModItems.interfaceitem), "Crafting component for Compact Machines");
         checkTooltip(new ItemStack(ModItems.shrinker), "Crafts the World Resizing Interface");
