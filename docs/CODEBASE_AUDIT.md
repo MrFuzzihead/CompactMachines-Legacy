@@ -94,6 +94,10 @@
 >
 > **Command-view status (branch `feat/command-view`):** `/compactmachines view <id>` opens the machine access
 > screen for players with access or operators. The remaining P2 item is the larger wall/tunnel polish.
+>
+> **P2 wall polish status:** the core wall remains protected, decorative wall/interface variants are breakable, the
+> creative variants remain protected, and decorative variants use the room light opacity. This closes the P2 wall
+> item; repositionable tunnels and the larger wall-port system remain P3 work.
 
 ---
 

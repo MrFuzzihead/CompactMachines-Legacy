@@ -26,6 +26,7 @@ import org.dave.CompactMachines.CompactMachines;
 import org.dave.CompactMachines.api.CompactMachinesAPI;
 import org.dave.CompactMachines.api.IRemoteBlockProvider;
 import org.dave.CompactMachines.block.BlockMachine;
+import org.dave.CompactMachines.block.BlockProtected;
 import org.dave.CompactMachines.handler.ConfigurationHandler;
 import org.dave.CompactMachines.init.ModBlocks;
 import org.dave.CompactMachines.init.ModItems;
@@ -124,6 +125,13 @@ public final class ServerGameTests {
         GameTestSupport.check(
             "machine item is an ItemBlockMachine",
             Item.getItemFromBlock(ModBlocks.machine) instanceof ItemBlockMachine);
+        GameTestSupport.check("the core machine wall is protected", ModBlocks.innerwall instanceof BlockProtected);
+        GameTestSupport
+            .check("the decorative machine wall is breakable", !(ModBlocks.innerwalldecor instanceof BlockProtected));
+        GameTestSupport
+            .check("the creative machine wall is protected", ModBlocks.innerwallcreative instanceof BlockProtected);
+        GameTestSupport
+            .check("the decorative wall uses the room light opacity", ModBlocks.innerwalldecor.getLightOpacity() == 1);
     }
 
     // ---------------------------------------------------------------------------------------------------------
