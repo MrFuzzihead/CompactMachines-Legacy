@@ -42,7 +42,7 @@ public final class RedstoneTunnelTools {
             machine.x + direction.offsetX,
             machine.y + direction.offsetY,
             machine.z + direction.offsetZ,
-            direction.getOpposite());
+            direction);
     }
 
     public static int getInsideSignal(int coord, int side, ChunkCoordinates tunnelPos) {
@@ -62,7 +62,7 @@ public final class RedstoneTunnelTools {
                     tunnelPos.posX + direction.offsetX,
                     tunnelPos.posY + direction.offsetY,
                     tunnelPos.posZ + direction.offsetZ,
-                    direction.getOpposite()));
+                    direction));
         }
         return power;
     }

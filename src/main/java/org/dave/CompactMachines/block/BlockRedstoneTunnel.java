@@ -58,18 +58,8 @@ public class BlockRedstoneTunnel extends BlockTunnel {
                     int bz = z + direction.offsetZ;
                     Block block = world.getBlock(bx, by, bz);
                     int power = Math.max(
-                        world.getIndirectPowerLevelTo(
-                            bx,
-                            by,
-                            bz,
-                            direction.getOpposite()
-                                .ordinal()),
-                        world.isBlockProvidingPowerTo(
-                            bx,
-                            by,
-                            bz,
-                            direction.getOpposite()
-                                .ordinal()));
+                        world.getIndirectPowerLevelTo(bx, by, bz, direction.ordinal()),
+                        world.isBlockProvidingPowerTo(bx, by, bz, direction.ordinal()));
                     int anyPower = 0;
                     for (net.minecraftforge.common.util.ForgeDirection test : net.minecraftforge.common.util.ForgeDirection.VALID_DIRECTIONS) {
                         anyPower = Math.max(

@@ -671,7 +671,7 @@ public final class ServerGameTests {
 
         // Output mode: inside redstone should be visible on the machine face.
         overworld.setBlock(MACHINE_X, MACHINE_Y, MACHINE_Z - 1, Blocks.redstone_lamp, 0, 3);
-        machineWorld.setBlock(x, y, z + 1, Blocks.powered_repeater, 2, 3);
+        machineWorld.setBlock(x, y, z + 1, Blocks.powered_repeater, 0, 3);
         tunnel.toggleOutput();
         tunnel.updateEntity();
         int machinePower = ModBlocks.machine
@@ -723,7 +723,7 @@ public final class ServerGameTests {
         if (eastTile instanceof TileEntityRedstoneTunnel) {
             TileEntityRedstoneTunnel eastTunnel = (TileEntityRedstoneTunnel) eastTile;
             eastTunnel.toggleOutput();
-            machineWorld.setBlock(eastX - 1, eastY, eastZ, Blocks.powered_repeater, 3, 3);
+            machineWorld.setBlock(eastX - 1, eastY, eastZ, Blocks.powered_repeater, 1, 3);
             overworld.setBlock(MACHINE_X + 1, MACHINE_Y, MACHINE_Z, Blocks.redstone_lamp, 0, 3);
             eastTunnel.updateEntity();
             GameTestSupport.check(
