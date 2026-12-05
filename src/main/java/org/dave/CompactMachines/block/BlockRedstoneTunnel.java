@@ -1,5 +1,6 @@
 package org.dave.CompactMachines.block;
 
+import net.minecraft.block.Block;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.ChatComponentText;
@@ -49,6 +50,48 @@ public class BlockRedstoneTunnel extends BlockTunnel {
                         + net.minecraftforge.common.util.ForgeDirection.getOrientation(tunnel.side)
                         + "), signal "
                         + signal));
+            if (signal == 0) {
+                StringBuilder adjacent = new StringBuilder("Adjacent:");
+                for (net.minecraftforge.common.util.ForgeDirection direction : net.minecraftforge.common.util.ForgeDirection.VALID_DIRECTIONS) {
+                    int bx = x + direction.offsetX;
+                    int by = y + direction.offsetY;
+                    int bz = z + direction.offsetZ;
+                    Block block = world.getBlock(bx, by, bz);
+                    int power = Math.max(
+                        world.getIndirectPowerLevelTo(
+                            bx,
+                            by,
+                            bz,
+                            direction.getOpposite()
+                                .ordinal()),
+                        world.isBlockProvidingPowerTo(
+                            bx,
+                            by,
+                            bz,
+                            direction.getOpposite()
+                                .ordinal()));
+                    int anyPower = 0;
+                    for (net.minecraftforge.common.util.ForgeDirection test : net.minecraftforge.common.util.ForgeDirection.VALID_DIRECTIONS) {
+                        anyPower = Math.max(
+                            anyPower,
+                            Math.max(
+                                world.getIndirectPowerLevelTo(bx, by, bz, test.ordinal()),
+                                world.isBlockProvidingPowerTo(bx, by, bz, test.ordinal())));
+                    }
+                    adjacent.append(' ')
+                        .append(direction)
+                        .append('=')
+                        .append(Block.blockRegistry.getNameForObject(block))
+                        .append("[meta=")
+                        .append(world.getBlockMetadata(bx, by, bz))
+                        .append(", p=")
+                        .append(power)
+                        .append(", any=")
+                        .append(anyPower)
+                        .append(']');
+                }
+                player.addChatMessage(new ChatComponentText(adjacent.toString()));
+            }
         }
         world.markBlockForUpdate(x, y, z);
         world.notifyBlocksOfNeighborChange(x, y, z, this);
