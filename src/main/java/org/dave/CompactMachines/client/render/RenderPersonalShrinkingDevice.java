@@ -15,6 +15,7 @@ import net.minecraftforge.common.util.ForgeDirection;
 import org.dave.CompactMachines.handler.ConfigurationHandler;
 import org.dave.CompactMachines.init.ModBlocks;
 import org.dave.CompactMachines.tileentity.TileEntityMachine;
+import org.dave.CompactMachines.tileentity.TileEntityRedstoneTunnel;
 import org.lwjgl.opengl.GL11;
 
 public class RenderPersonalShrinkingDevice implements IItemRenderer {
@@ -70,6 +71,15 @@ public class RenderPersonalShrinkingDevice implements IItemRenderer {
         } else if (block == ModBlocks.redstonetunnel) {
             GL11.glScalef(0.45F, 0.45F, 0.45F);
             font.drawString("Redstone Tunnel", 0, 0, ConfigurationHandler.psdDisplayColor);
+            TileEntityRedstoneTunnel tunnel = Minecraft.getMinecraft().thePlayer.worldObj
+                .getTileEntity(pos.blockX, pos.blockY, pos.blockZ) instanceof TileEntityRedstoneTunnel
+                    ? (TileEntityRedstoneTunnel) Minecraft.getMinecraft().thePlayer.worldObj
+                        .getTileEntity(pos.blockX, pos.blockY, pos.blockZ)
+                    : null;
+            if (tunnel != null) {
+                GL11.glTranslatef(0F, 8F, 0F);
+                font.drawString(tunnel.isOutput() ? "Output" : "Input", 0, 0, ConfigurationHandler.psdDisplayColor);
+            }
         } else if (block == ModBlocks.machine) {
             GL11.glScalef(0.4F, 0.4F, 0.4F);
             TileEntityMachine teMachine = (TileEntityMachine) Minecraft.getMinecraft().thePlayer.worldObj
