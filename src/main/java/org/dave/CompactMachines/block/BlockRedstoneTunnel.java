@@ -2,7 +2,7 @@ package org.dave.CompactMachines.block;
 
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.tileentity.TileEntity;
-import net.minecraft.util.ChatComponentTranslation;
+import net.minecraft.util.ChatComponentText;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
 
@@ -42,8 +42,11 @@ public class BlockRedstoneTunnel extends BlockTunnel {
         tunnel.toggleOutput();
         if (player != null) {
             player.addChatMessage(
-                new ChatComponentTranslation(
-                    tunnel.isOutput() ? "msg.cm:redstone_tunnel.output" : "msg.cm:redstone_tunnel.input"));
+                new ChatComponentText(
+                    "Redstone Tunnel: " + (tunnel.isOutput() ? "Output" : "Input")
+                        + " ("
+                        + net.minecraftforge.common.util.ForgeDirection.getOrientation(tunnel.side)
+                        + ")"));
         }
         world.markBlockForUpdate(x, y, z);
         world.notifyBlocksOfNeighborChange(x, y, z, this);

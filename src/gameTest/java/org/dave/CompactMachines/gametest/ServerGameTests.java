@@ -16,7 +16,6 @@ import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.management.ItemInWorldManager;
 import net.minecraft.tileentity.TileEntity;
-import net.minecraft.tileentity.TileEntityComparator;
 import net.minecraft.util.AxisAlignedBB;
 import net.minecraft.util.ChunkCoordinates;
 import net.minecraft.util.Vec3;
@@ -671,11 +670,7 @@ public final class ServerGameTests {
         overworld.setBlockToAir(MACHINE_X, MACHINE_Y, MACHINE_Z - 1);
 
         // Output mode: inside redstone should be visible on the machine face.
-        machineWorld.setBlock(x, y, z + 1, Blocks.powered_comparator, 2, 3);
-        TileEntity comparatorTile = machineWorld.getTileEntity(x, y, z + 1);
-        if (comparatorTile instanceof TileEntityComparator) {
-            ((TileEntityComparator) comparatorTile).setOutputSignal(15);
-        }
+        machineWorld.setBlock(x, y, z + 1, Blocks.powered_repeater, 2, 3);
         tunnel.toggleOutput();
         int machinePower = ModBlocks.machine
             .isProvidingWeakPower(overworld, MACHINE_X, MACHINE_Y, MACHINE_Z, ForgeDirection.SOUTH.ordinal());

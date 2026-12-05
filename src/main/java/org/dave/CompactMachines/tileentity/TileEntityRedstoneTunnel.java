@@ -3,6 +3,7 @@ package org.dave.CompactMachines.tileentity;
 import net.minecraft.block.Block;
 import net.minecraft.nbt.NBTTagCompound;
 
+import org.dave.CompactMachines.init.ModBlocks;
 import org.dave.CompactMachines.machines.tools.RedstoneTunnelTools;
 
 /**
@@ -15,6 +16,7 @@ public class TileEntityRedstoneTunnel extends TileEntityCM {
     public int side = -1;
     private boolean output;
     private int lastOutputSignal = -1;
+    private int lastInputSignal = -1;
     private String originalBlockName;
     private int originalBlockMeta;
 
@@ -31,7 +33,31 @@ public class TileEntityRedstoneTunnel extends TileEntityCM {
     public void toggleOutput() {
         output = !output;
         lastOutputSignal = -1;
+        lastInputSignal = -1;
         markDirty();
+    }
+
+    @Override
+    public void updateEntity() {
+        super.updateEntity();
+
+        if (worldObj == null || worldObj.isRemote || coords < 0 || side < 0 || side > 5) {
+            return;
+        }
+
+        if (output) {
+            if (updateOutputSignal(getInsideSignal(xCoord, yCoord, zCoord))) {
+                RedstoneTunnelTools.notifyMachineNeighbors(coords);
+            }
+            return;
+        }
+
+        int signal = getSignal();
+        if (signal != lastInputSignal) {
+            lastInputSignal = signal;
+            markDirty();
+            worldObj.notifyBlocksOfNeighborChange(xCoord, yCoord, zCoord, ModBlocks.redstonetunnel);
+        }
     }
 
     public int getSignal() {
@@ -74,6 +100,7 @@ public class TileEntityRedstoneTunnel extends TileEntityCM {
         side = tag.getInteger("side");
         output = tag.getBoolean("output");
         lastOutputSignal = tag.hasKey("lastOutputSignal") ? tag.getInteger("lastOutputSignal") : -1;
+        lastInputSignal = tag.hasKey("lastInputSignal") ? tag.getInteger("lastInputSignal") : -1;
         originalBlockName = tag.hasKey("originalBlock") ? tag.getString("originalBlock") : null;
         originalBlockMeta = tag.getInteger("originalBlockMeta");
     }
@@ -85,6 +112,7 @@ public class TileEntityRedstoneTunnel extends TileEntityCM {
         tag.setInteger("side", side);
         tag.setBoolean("output", output);
         tag.setInteger("lastOutputSignal", lastOutputSignal);
+        tag.setInteger("lastInputSignal", lastInputSignal);
         if (originalBlockName != null) {
             tag.setString("originalBlock", originalBlockName);
             tag.setInteger("originalBlockMeta", originalBlockMeta);
