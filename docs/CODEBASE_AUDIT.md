@@ -105,6 +105,12 @@
 > redstone tunnel/tool now bridges input and output redstone signals through one mapped face. Rotation/repositioning
 > across faces and the larger wall-port system remain.
 >
+> **Deferred — field projector/miniaturisation:** this is a non-functional nice-to-have. Compact Machines already
+> provides the core compact-room gameplay; miniaturisation would add a second way to create/restore rooms rather
+> than enabling a capability the mod lacks. Deferred until there is a concrete gameplay need. JSON multiblock
+> recipes, multiblock crafting, field size/catalyst configuration and the projector hologram/particle work are
+> deferred with it.
+>
 > **Optional CoFH status (branch `feat/optional-cofh`):** CoFH is now compile-time only and optional at runtime.
 > RF storage lives behind `FluxStorageAccess`, the flux factory registers only when CoFH is loaded, and the machine/
 > interface tiles use `@Optional.Interface`. The no-CoFH server and client harnesses pass.
@@ -1088,9 +1094,9 @@ codebase, not a commitment.
 | Machine sizes | Six metadata values; generic name; `getBoxSize` if-chain | `EnumMachineSize` with names/dimensions; per-size names/models | P2 (polish) | S |
 | Tunnels / wall ports | Six fixed interface blocks; every side is always connected | `BlockTunnel`, `BlockRedstoneTunnel`, tunnel tools, up to six configurable tunnels per machine, side rotation, tunnel mapping in saved data | **P1** | M/L |
 | Wall breakable/decorative | Inner wall unbreakable except creative+shrinker; decorative block separate | `BlockWall`, `BlockWallBreakable`, wall states | P2 | S |
-| Miniaturisation / field projector | None; rooms are always empty cubes | `BlockFieldProjector`, `TileEntityFieldProjector`, `MultiblockRecipes`, JSON multiblock recipes, hologram, particles | P2 (large) | L |
-| Room schemas/templates | None | `schema` package: JSON `Schema`, `BlockInformation`, registry, commands | P2 | M/L |
-| Multiblock crafting | None | Field projector + `MultiblockRecipe` + `ShapedOreReturnableRecipe` + JEI category | P3 (depends on projector) | L |
+| Miniaturisation / field projector | None; rooms are always empty cubes | `BlockFieldProjector`, `TileEntityFieldProjector`, `MultiblockRecipes`, JSON multiblock recipes, hologram, particles | Deferred (non-functional nice-to-have) | L |
+| Room schemas/templates | None | `schema` package: JSON `Schema`, `BlockInformation`, registry, commands | P3 | M/L |
+| Multiblock crafting | None | Field projector + `MultiblockRecipe` + `ShapedOreReturnableRecipe` + JEI category | Deferred (depends on projector) | L |
 | Machine ownership/access | None; any player can enter/break any machine | `TileEntityMachine.owner`, `playerWhiteList`, `locked`, whitelist GUI, whitelist toggle message, `isAllowedToEnter` | **P1 (security)** | M |
 | Machine naming GUI | Only item display name via anvil/NBT | `GuiMachine` name widget + `MessageSetMachineName` | P2 | S/M |
 | PSD in-game guide | Outside the machine dimension, PSD does nothing | `GuiPSDScreen`, `Pages`, `MessageDocumentation`, clipboard messages | P2 | M |
@@ -1105,7 +1111,7 @@ codebase, not a commitment.
 | Water vaporisation compat | None | `doesWaterVaporize` compat flag | P3 | S |
 | Chunk loading config | 3-mode `chunkLoadingMode`; implementation bugs | `forceLoadChunks` boolean + smarter ticket handling | P2 (fix current first) | S/M |
 | Dimension type ID | Uses dimension id as provider type id | Separate `dimensionTypeId` setting | P2 | S |
-| Field size/catalyst config | None | `maximumCraftingAreaSize`, `maximumCraftingCatalystAge` | P3 (depends on projector) | S |
+| Field size/catalyst config | None | `maximumCraftingAreaSize`, `maximumCraftingCatalystAge` | Deferred (depends on projector) | S |
 | Machine preview render settings | None | `autoUpdateRate`, `renderLivingEntitiesInGUI`, `renderTileEntitiesInGUI` | P3 | M |
 | Public API | `canShrink` NBT convention only | `IRemoteBlockProvider` (connected block position/dimension), module API in modern port | P2 | M |
 | JEI/TOP/RS/Thermal compat | Waila (broken), IGW, NEI in pack | JEI, TOP, Waila, Refined Storage, CoFH Thermal Dynamics, CarryOn/Curios in modern port | P3 | M/L |
@@ -1294,13 +1300,17 @@ floor only once the optional-integration surface is excluded or mocked.
 
 ### P3 — large/optional
 
-1. Tunnels (1.12-style repositionable wall ports).
-2. Field projector/miniaturisation + JSON multiblock recipes.
-3. Schemas/room templates.
-4. Live machine preview (`WorldClone`/snapshot sync).
-5. Compact Sky/sky world.
-6. Sounds/particles and advanced JEI/TOP compat.
-7. Room upgrades/dynamic rooms (modern-port ideas).
+1. Tunnels (1.12-style repositionable wall ports) — fixed physical-face tunnels and redstone tunnels are in place;
+   cross-face rotation is intentionally not planned.
+2. Schemas/room templates.
+3. Live machine preview (`WorldClone`/snapshot sync).
+4. Compact Sky/sky world.
+5. Sounds/particles and advanced JEI/TOP compat.
+6. Room upgrades/dynamic rooms (modern-port ideas).
+
+**Deferred:** field projector/miniaturisation and its dependent multiblock recipe/crafting work. This is a
+nice-to-have, not a missing functional capability, so it should only be revisited if a concrete gameplay use case
+appears.
 
 ### Things not worth backporting
 
