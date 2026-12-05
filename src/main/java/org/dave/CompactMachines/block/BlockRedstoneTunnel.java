@@ -41,12 +41,14 @@ public class BlockRedstoneTunnel extends BlockTunnel {
         TileEntityRedstoneTunnel tunnel = (TileEntityRedstoneTunnel) tile;
         tunnel.toggleOutput();
         if (player != null) {
+            int signal = tunnel.isOutput() ? tunnel.getInsideSignal(x, y, z) : tunnel.getSignal();
             player.addChatMessage(
                 new ChatComponentText(
                     "Redstone Tunnel: " + (tunnel.isOutput() ? "Output" : "Input")
                         + " ("
                         + net.minecraftforge.common.util.ForgeDirection.getOrientation(tunnel.side)
-                        + ")"));
+                        + "), signal "
+                        + signal));
         }
         world.markBlockForUpdate(x, y, z);
         world.notifyBlocksOfNeighborChange(x, y, z, this);
