@@ -16,6 +16,9 @@ import net.minecraftforge.fluids.FluidStack;
 import org.dave.CompactMachines.handler.ConfigurationHandler;
 import org.dave.CompactMachines.integration.thaumcraft.ThaumcraftSharedStorage;
 import org.dave.CompactMachines.inventory.ContainerMachine;
+import org.dave.CompactMachines.network.MessageMachinePreviewRequest;
+import org.dave.CompactMachines.network.MessageMachinePreviewResponse;
+import org.dave.CompactMachines.network.PacketHandler;
 import org.dave.CompactMachines.reference.Names;
 import org.dave.CompactMachines.reference.Textures;
 import org.dave.CompactMachines.tileentity.TileEntityMachine;
@@ -34,6 +37,9 @@ public class GuiMachine extends AbstractGuiCM {
     private TileEntityMachine tileEntityMachine;
 
     private static int tankHeight = 16;
+    private int previewSize;
+    private int[] previewCells;
+    private GuiButton previewButton;
     private static int[] xPositions = new int[] { 80, 80, 80, 109, 109, 51 };
     private static int[] yPositions = new int[] { 66, 24, 45, 66, 45, 45 };
 
@@ -57,12 +63,47 @@ public class GuiMachine extends AbstractGuiCM {
                 56,
                 20,
                 StatCollector.translateToLocal("gui.cm:machine.access.button")));
+        previewButton = new GuiButton(
+            1,
+            xStart - 60,
+            yStart + 28,
+            56,
+            20,
+            StatCollector.translateToLocal("gui.cm:machine.preview.button"));
+        buttonList.add(previewButton);
+
+        if (tileEntityMachine.coords >= 0) {
+            PacketHandler.INSTANCE.sendToServer(new MessageMachinePreviewRequest(tileEntityMachine.coords));
+        } else {
+            previewButton.enabled = false;
+        }
     }
 
     @Override
     protected void actionPerformed(GuiButton button) {
         if (button.id == 0) {
             mc.displayGuiScreen(new GuiMachineAccess(tileEntityMachine.coords));
+        } else if (button.id == 1 && tileEntityMachine.coords >= 0) {
+            if (previewCells != null && previewSize > 0) {
+                mc.displayGuiScreen(new GuiMachinePreview(tileEntityMachine, previewSize, previewCells));
+            } else {
+                previewButton.displayString = StatCollector.translateToLocal("gui.cm:machine.preview.loading");
+                PacketHandler.INSTANCE.sendToServer(new MessageMachinePreviewRequest(tileEntityMachine.coords));
+            }
+        }
+    }
+
+    public void applyPreview(MessageMachinePreviewResponse response) {
+        if (response.getRoomId() != tileEntityMachine.coords) {
+            return;
+        }
+
+        previewSize = response.getSize();
+        previewCells = response.getCells();
+        if (previewButton != null) {
+            previewButton.displayString = StatCollector.translateToLocal(
+                previewCells != null && previewSize > 0 ? "gui.cm:machine.preview.open"
+                    : "gui.cm:machine.preview.button");
         }
     }
 

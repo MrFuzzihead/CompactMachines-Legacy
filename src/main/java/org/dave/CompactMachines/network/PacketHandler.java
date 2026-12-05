@@ -20,6 +20,10 @@ public class PacketHandler {
         INSTANCE
             .registerMessage(MessageMachineAccessResponse.class, MessageMachineAccessResponse.class, 6, Side.CLIENT);
         INSTANCE.registerMessage(MessageMachinePositions.class, MessageMachinePositions.class, 7, Side.CLIENT);
+        INSTANCE
+            .registerMessage(MessageMachinePreviewRequest.class, MessageMachinePreviewRequest.class, 8, Side.SERVER);
+        INSTANCE
+            .registerMessage(MessageMachinePreviewResponse.class, MessageMachinePreviewResponse.class, 9, Side.CLIENT);
     }
 
 }

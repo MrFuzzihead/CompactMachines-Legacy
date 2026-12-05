@@ -79,6 +79,17 @@ Rewrite this file for the next batch after the pending checks are validated.
 - [ ] Sneak-right-click with the Redstone Tunnel Tool removes it and restores the wall.
 - [ ] The redstone tunnel survives save/load with its room, side and input/output mode.
 
+### 4c. Machine preview
+
+**Setup:** Open a Compact Machine block's GUI from the overworld, then place or change blocks inside the room.
+
+- [ ] Opening the machine GUI requests a preview automatically.
+- [ ] The preview shows a top-down map of the room's visible block surfaces.
+- [ ] The Preview button refreshes the snapshot after changing the room.
+- [ ] An empty room shows the floor/basic layout without crashing.
+- [ ] A locked room without access shows the no-preview message.
+- [ ] The preview does not interfere with the side-buffer slots or tooltips.
+
 ### 5. Spatial-grid migration
 
 **Setup:** Use a copy of an existing world with rooms created before the spatial-grid change.

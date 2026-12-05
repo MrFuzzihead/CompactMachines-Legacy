@@ -111,6 +111,10 @@
 > recipes, multiblock crafting, field size/catalyst configuration and the projector hologram/particle work are
 > deferred with it.
 >
+> **P3 live-preview slice status:** the machine GUI now requests a top-surface block snapshot and renders a
+> top-down room preview with a manual refresh button. Tile entities, entities and a 3D/isometric view remain
+> future slices.
+>
 > **Optional CoFH status (branch `feat/optional-cofh`):** CoFH is now compile-time only and optional at runtime.
 > RF storage lives behind `FluxStorageAccess`, the flux factory registers only when CoFH is loaded, and the machine/
 > interface tiles use `@Optional.Interface`. The no-CoFH server and client harnesses pass.
@@ -1100,7 +1104,7 @@ codebase, not a commitment.
 | Machine ownership/access | None; any player can enter/break any machine | `TileEntityMachine.owner`, `playerWhiteList`, `locked`, whitelist GUI, whitelist toggle message, `isAllowedToEnter` | **P1 (security)** | M |
 | Machine naming GUI | Only item display name via anvil/NBT | `GuiMachine` name widget + `MessageSetMachineName` | P2 | S/M |
 | PSD in-game guide | Outside the machine dimension, PSD does nothing | `GuiPSDScreen`, `Pages`, `MessageDocumentation`, clipboard messages | P2 | M |
-| Live machine preview | None; GUI only shows buffers | `GuiMachine` + `WidgetMachinePreview`, `WorldClone`, `MessageMachineChunk`, `MessageMachineContent`, render-entity/tile config | P3 | L |
+| Live machine preview | Top-down block snapshot in the machine GUI | `GuiMachine` + `WidgetMachinePreview`, `WorldClone`, `MessageMachineChunk`, `MessageMachineContent`, render-entity/tile config | P3 (first slice: top-down snapshot) | L |
 | Machine IDs/spatial grid | Linear `coord*cubeDistance`, `coords` stored on item/TE | `WorldSavedDataMachines.machineGrid`, `machinePositions`, ids, `getMachineIdFromBoxPos`, teleport to machine block | P2 | M |
 | Machine content sync | Progress-bar packets (43/tick) | `MessageMachineContent` + `MessageMachineChunk` snapshots | **P1 (also performance)** | M |
 | Command suite | `/setCMCoords` only | `CommandMachines`, `CommandMachinesGive`, `CommandMachinesView`, schema/recipe/debug/menu/documentation commands | P2 | M |
