@@ -5,6 +5,7 @@ import org.dave.CompactMachines.item.ItemAtomShrinker;
 import org.dave.CompactMachines.item.ItemEntangler;
 import org.dave.CompactMachines.item.ItemInterface;
 import org.dave.CompactMachines.item.ItemPersonalShrinkingDevice;
+import org.dave.CompactMachines.item.ItemRedstoneTunnelTool;
 import org.dave.CompactMachines.item.ItemTunnelTool;
 import org.dave.CompactMachines.reference.Names;
 import org.dave.CompactMachines.reference.Reference;
@@ -20,6 +21,7 @@ public class ModItems {
     public static final ItemInterface interfaceitem = new ItemInterface();
     public static final ItemEntangler quantumentangler = new ItemEntangler();
     public static final ItemTunnelTool tunneltool = new ItemTunnelTool();
+    public static final ItemRedstoneTunnelTool redstonetunneltool = new ItemRedstoneTunnelTool();
 
     public static void init() {
         GameRegistry.registerItem(psd, Names.Items.PSD);
@@ -28,5 +30,6 @@ public class ModItems {
         GameRegistry.registerItem(interfaceitem, Names.Items.INTERFACEITEM);
         GameRegistry.registerItem(quantumentangler, Names.Items.QUANTUMENTANGLER);
         GameRegistry.registerItem(tunneltool, Names.Items.TUNNELTOOL);
+        GameRegistry.registerItem(redstonetunneltool, Names.Items.REDSTONETUNNELTOOL);
     }
 }

@@ -100,9 +100,10 @@
 > item; repositionable tunnels and the larger wall-port system remain P3 work.
 >
 > **P3 tunnel slice status (branch `feat/tunnels`):** added a tunnel block/tile that subclasses the existing
-> interface tile, a tunnel tool that converts interface or wall blocks into tunnels, shared room-side storage,
-> textures, recipes and tooltips. This is the fixed-port slice; arbitrary wall placement, rotation and redstone
-> tunnels remain.
+> interface tile, a tunnel tool that creates wall-only tunnels, removal, shared room-side storage, textures,
+> recipes and tooltips. Tunnel placement is physical-face based; interfaces cannot be converted. A separate
+> redstone tunnel/tool now bridges input and output redstone signals through one mapped face. Rotation/repositioning
+> across faces and the larger wall-port system remain.
 >
 > **Optional CoFH status (branch `feat/optional-cofh`):** CoFH is now compile-time only and optional at runtime.
 > RF storage lives behind `FluxStorageAccess`, the flux factory registers only when CoFH is loaded, and the machine/

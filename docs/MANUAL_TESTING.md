@@ -67,6 +67,18 @@ Rewrite this file for the next batch after the pending checks are validated.
 - [ ] Check tunnel texture/model and tool tooltip.
 - [ ] Test with AE2/OC/PR/Botania/Thaumcraft/PneumaticCraft when available.
 
+### 4b. Redstone tunnels
+
+**Setup:** Craft a Redstone Tunnel Tool; have a room wall with an outside redstone source and an inside redstone consumer.
+
+- [ ] Place a redstone tunnel on a room wall; it cannot be placed on an interface or an existing redstone tunnel for the same face.
+- [ ] In input mode, redstone power outside the machine is emitted inside the room.
+- [ ] Right-click the tunnel to switch to output mode; redstone power inside the room is emitted on the matching outside machine face.
+- [ ] Toggling input/output updates both sides without needing to leave the room.
+- [ ] Only one redstone tunnel can be mapped to a given face.
+- [ ] Sneak-right-click with the Redstone Tunnel Tool removes it and restores the wall.
+- [ ] The redstone tunnel survives save/load with its room, side and input/output mode.
+
 ### 5. Spatial-grid migration
 
 **Setup:** Use a copy of an existing world with rooms created before the spatial-grid change.

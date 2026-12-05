@@ -13,11 +13,14 @@ import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.ChatComponentTranslation;
+import net.minecraft.util.ChunkCoordinates;
 import net.minecraft.util.IIcon;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
+import net.minecraft.world.WorldServer;
 import net.minecraftforge.common.util.ForgeDirection;
 import net.minecraftforge.fluids.FluidContainerRegistry;
 
@@ -30,11 +33,13 @@ import org.dave.CompactMachines.item.ItemPersonalShrinkingDevice;
 import org.dave.CompactMachines.machines.MachineSaveData;
 import org.dave.CompactMachines.machines.tools.ChunkLoadingTools;
 import org.dave.CompactMachines.machines.tools.CubeTools;
+import org.dave.CompactMachines.machines.tools.RedstoneTunnelTools;
 import org.dave.CompactMachines.machines.tools.TeleportTools;
 import org.dave.CompactMachines.reference.GuiId;
 import org.dave.CompactMachines.reference.Names;
 import org.dave.CompactMachines.reference.Reference;
 import org.dave.CompactMachines.tileentity.TileEntityMachine;
+import org.dave.CompactMachines.tileentity.TileEntityRedstoneTunnel;
 import org.dave.CompactMachines.utility.FluidUtils;
 import org.dave.CompactMachines.utility.WorldUtils;
 
@@ -381,6 +386,56 @@ public class BlockMachine extends BlockCM implements ITileEntityProvider {
         if (player instanceof EntityPlayerMP && ((EntityPlayerMP) player).playerNetServerHandler != null) {
             player.addChatMessage(new ChatComponentTranslation("msg.message_machine_access_denied"));
         }
+    }
+
+    @Override
+    public boolean canProvidePower() {
+        return true;
+    }
+
+    @Override
+    public int isProvidingWeakPower(IBlockAccess blockAccess, int x, int y, int z, int side) {
+        if (!(blockAccess instanceof World) || ((World) blockAccess).isRemote) {
+            return 0;
+        }
+
+        TileEntityMachine machine = blockAccess.getTileEntity(x, y, z) instanceof TileEntityMachine
+            ? (TileEntityMachine) blockAccess.getTileEntity(x, y, z)
+            : null;
+        MachineSaveData data = CompactMachines.instance == null ? null : CompactMachines.instance.machineHandler;
+        if (machine == null || data == null || machine.coords < 0) {
+            return 0;
+        }
+
+        ChunkCoordinates tunnelPos = data.getRedstoneTunnel(machine.coords, side);
+        if (tunnelPos == null) {
+            return 0;
+        }
+
+        WorldServer machineWorld = MinecraftServer.getServer()
+            .worldServerForDimension(ConfigurationHandler.dimensionId);
+        TileEntity tunnelTile = machineWorld == null ? null
+            : machineWorld.getTileEntity(tunnelPos.posX, tunnelPos.posY, tunnelPos.posZ);
+        if (!(tunnelTile instanceof TileEntityRedstoneTunnel) || !((TileEntityRedstoneTunnel) tunnelTile).isOutput()) {
+            return 0;
+        }
+
+        return RedstoneTunnelTools.getInsideSignal(machine.coords, side, tunnelPos);
+    }
+
+    @Override
+    public int isProvidingStrongPower(IBlockAccess blockAccess, int x, int y, int z, int side) {
+        return 0;
+    }
+
+    @Override
+    public void onNeighborBlockChange(World world, int x, int y, int z, Block block) {
+        if (world.isRemote || !(world.getTileEntity(x, y, z) instanceof TileEntityMachine)) {
+            return;
+        }
+
+        TileEntityMachine machine = (TileEntityMachine) world.getTileEntity(x, y, z);
+        RedstoneTunnelTools.notifyTunnels(machine.coords);
     }
 
     @Override

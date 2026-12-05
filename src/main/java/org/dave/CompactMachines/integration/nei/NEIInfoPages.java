@@ -27,6 +27,7 @@ public final class NEIInfoPages {
         { filter("machine:5"), "nei.compactmachines.machine.5" },
         // Blocks.
         { filter("interface"), "nei.compactmachines.interface" }, { filter("tunnel"), "nei.compactmachines.interface" },
+        { filter("redstonetunnel"), "nei.compactmachines.redstonetunnel" },
         { filter("interfacedecor"), "nei.compactmachines.interface" },
         { filter("interfacecreative"), "nei.compactmachines.interface" },
         { filter("innerwall"), "nei.compactmachines.wall" }, { filter("innerwalldecor"), "nei.compactmachines.wall" },
@@ -36,6 +37,7 @@ public final class NEIInfoPages {
         { filter("psd"), "nei.compactmachines.psd" }, { filter("quantumentangler"), "nei.compactmachines.entangler" },
         { filter("interfaceitem"), "nei.compactmachines.interfaceitem" },
         { filter("tunneltool"), "nei.compactmachines.interfaceitem" },
+        { filter("redstonetunneltool"), "nei.compactmachines.redstonetunnel" },
         { filter("shrinker"), "nei.compactmachines.atom" }, { filter("enlarger"), "nei.compactmachines.atom" } };
 
     private NEIInfoPages() {}

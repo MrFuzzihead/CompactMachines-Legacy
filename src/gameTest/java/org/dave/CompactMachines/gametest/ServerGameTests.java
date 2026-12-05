@@ -7,6 +7,7 @@ import java.util.UUID;
 import net.minecraft.block.Block;
 import net.minecraft.command.ICommand;
 import net.minecraft.entity.player.EntityPlayerMP;
+import net.minecraft.init.Blocks;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.crafting.CraftingManager;
@@ -35,6 +36,7 @@ import org.dave.CompactMachines.init.Recipes;
 import org.dave.CompactMachines.integration.item.ItemSharedStorage;
 import org.dave.CompactMachines.integration.redstoneflux.FluxSharedStorage;
 import org.dave.CompactMachines.item.ItemBlockMachine;
+import org.dave.CompactMachines.item.ItemRedstoneTunnelTool;
 import org.dave.CompactMachines.item.ItemTunnelTool;
 import org.dave.CompactMachines.machines.EntangleRegistry;
 import org.dave.CompactMachines.machines.MachineSaveData;
@@ -45,6 +47,7 @@ import org.dave.CompactMachines.network.MessageHoppingModeChange;
 import org.dave.CompactMachines.reference.Reference;
 import org.dave.CompactMachines.tileentity.TileEntityInterface;
 import org.dave.CompactMachines.tileentity.TileEntityMachine;
+import org.dave.CompactMachines.tileentity.TileEntityRedstoneTunnel;
 import org.dave.CompactMachines.tileentity.TileEntityTunnel;
 import org.dave.CompactMachines.utility.WorldUtils;
 
@@ -104,7 +107,7 @@ public final class ServerGameTests {
     private static void checkRegistries() {
         Block[] blocks = { ModBlocks.machine, ModBlocks.interfaceblock, ModBlocks.interfaceblockdecor,
             ModBlocks.interfaceblockcreative, ModBlocks.innerwall, ModBlocks.innerwalldecor,
-            ModBlocks.innerwallcreative, ModBlocks.resizingcube, ModBlocks.tunnel };
+            ModBlocks.innerwallcreative, ModBlocks.resizingcube, ModBlocks.tunnel, ModBlocks.redstonetunnel };
         for (Block block : blocks) {
             String name = block == null ? null
                 : GameData.getBlockRegistry()
@@ -116,7 +119,7 @@ public final class ServerGameTests {
         }
 
         Item[] items = { ModItems.psd, ModItems.shrinker, ModItems.enlarger, ModItems.interfaceitem,
-            ModItems.quantumentangler, ModItems.tunneltool };
+            ModItems.quantumentangler, ModItems.tunneltool, ModItems.redstonetunneltool };
         for (Item item : items) {
             String name = item == null ? null
                 : GameData.getItemRegistry()
@@ -284,6 +287,7 @@ public final class ServerGameTests {
 
         checkInterfaceTunnelRejected();
         checkManualWallTunnel();
+        checkRedstoneTunnel();
 
         // The inside of the cube is one block narrower than the wall-to-wall bounding box.
         GameTestSupport.check(
@@ -631,6 +635,64 @@ public final class ServerGameTests {
         GameTestSupport.check(
             "the removed machine no longer keeps its chunk loaded",
             !ChunkLoadingTools.isCoordChunkLoaded(machineCoords));
+    }
+
+    private static void checkRedstoneTunnel() {
+        int baseX = machineCoords * ConfigurationHandler.cubeDistance;
+        int x = baseX + 1;
+        int y = 41;
+        int z = 0;
+
+        boolean placed = new ItemRedstoneTunnelTool()
+            .onItemUse(new ItemStack(ModItems.redstonetunneltool), null, machineWorld, x, y, z, 0, 0.5F, 0.5F, 0.5F);
+        GameTestSupport.check("the redstone tunnel tool places a redstone tunnel", placed);
+        GameTestSupport
+            .check("the redstone tunnel block is present", machineWorld.getBlock(x, y, z) == ModBlocks.redstonetunnel);
+        TileEntity tile = machineWorld.getTileEntity(x, y, z);
+        GameTestSupport.check("the redstone tunnel tile entity is present", tile instanceof TileEntityRedstoneTunnel);
+        if (!(tile instanceof TileEntityRedstoneTunnel)) {
+            return;
+        }
+
+        TileEntityRedstoneTunnel tunnel = (TileEntityRedstoneTunnel) tile;
+        GameTestSupport.check(
+            "the redstone tunnel is mapped to its room and side",
+            CompactMachines.instance.machineHandler.getRedstoneTunnel(machineCoords, ForgeDirection.NORTH.ordinal())
+                != null);
+
+        // Input mode: outside redstone should be visible on the inside face.
+        WorldServer overworld = MinecraftServer.getServer()
+            .worldServerForDimension(0);
+        overworld.setBlock(MACHINE_X, MACHINE_Y, MACHINE_Z - 1, Blocks.redstone_block, 0, 3);
+        int outsidePower = ModBlocks.redstonetunnel
+            .isProvidingWeakPower(machineWorld, x, y, z, ForgeDirection.NORTH.ordinal());
+        GameTestSupport.check("the redstone tunnel reads outside input", outsidePower > 0);
+        overworld.setBlockToAir(MACHINE_X, MACHINE_Y, MACHINE_Z - 1);
+
+        // Output mode: inside redstone should be visible on the machine face.
+        machineWorld.setBlock(x, y, z + 1, Blocks.redstone_block, 0, 3);
+        tunnel.toggleOutput();
+        int machinePower = ModBlocks.machine
+            .isProvidingWeakPower(overworld, MACHINE_X, MACHINE_Y, MACHINE_Z, ForgeDirection.NORTH.ordinal());
+        GameTestSupport.check("the machine exposes redstone tunnel output", machinePower > 0);
+        machineWorld.setBlockToAir(x, y, z + 1);
+
+        EntityPlayerMP player = new EntityPlayerMP(
+            MinecraftServer.getServer(),
+            machineWorld,
+            new GameProfile(UUID.randomUUID(), "cm-gametest-redstone-tunnel"),
+            new ItemInWorldManager(machineWorld));
+        player.setSneaking(true);
+        boolean removed = new ItemRedstoneTunnelTool()
+            .onItemUse(new ItemStack(ModItems.redstonetunneltool), player, machineWorld, x, y, z, 0, 0.5F, 0.5F, 0.5F);
+        GameTestSupport.check("sneak-right-click removes a redstone tunnel", removed);
+        GameTestSupport.check(
+            "removing a redstone tunnel restores the wall",
+            machineWorld.getBlock(x, y, z) == ModBlocks.innerwall);
+        GameTestSupport.check(
+            "removing a redstone tunnel clears its mapping",
+            CompactMachines.instance.machineHandler.getRedstoneTunnel(machineCoords, ForgeDirection.NORTH.ordinal())
+                == null);
     }
 
     // ---------------------------------------------------------------------------------------------------------

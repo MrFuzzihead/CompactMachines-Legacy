@@ -122,6 +122,17 @@ public class Recipes {
 
         GameRegistry.addRecipe(
             new ShapedOreRecipe(
+                new ItemStack(ModItems.redstonetunneltool),
+                " r ",
+                "rxr",
+                " r ",
+                'r',
+                "dustRedstone",
+                'x',
+                new ItemStack(ModItems.tunneltool)));
+
+        GameRegistry.addRecipe(
+            new ShapedOreRecipe(
                 new ItemStack(ModItems.quantumentangler),
                 "qqq",
                 "xsx",

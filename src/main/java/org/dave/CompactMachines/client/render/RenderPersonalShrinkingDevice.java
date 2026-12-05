@@ -67,6 +67,9 @@ public class RenderPersonalShrinkingDevice implements IItemRenderer {
         } else if (block == ModBlocks.tunnel) {
             GL11.glScalef(0.5F, 0.5F, 0.5F);
             font.drawString("Tunnel", 0, 0, ConfigurationHandler.psdDisplayColor);
+        } else if (block == ModBlocks.redstonetunnel) {
+            GL11.glScalef(0.45F, 0.45F, 0.45F);
+            font.drawString("Redstone Tunnel", 0, 0, ConfigurationHandler.psdDisplayColor);
         } else if (block == ModBlocks.machine) {
             GL11.glScalef(0.4F, 0.4F, 0.4F);
             TileEntityMachine teMachine = (TileEntityMachine) Minecraft.getMinecraft().thePlayer.worldObj
@@ -131,6 +134,7 @@ public class RenderPersonalShrinkingDevice implements IItemRenderer {
         // We're only interested in our blocks
         if (block != ModBlocks.innerwall && block != ModBlocks.interfaceblock
             && block != ModBlocks.tunnel
+            && block != ModBlocks.redstonetunnel
             && block != ModBlocks.machine) {
             return;
         }

@@ -65,6 +65,9 @@ public class CMClientEventHandler {
         if (block == ModBlocks.tunnel) {
             return "tooltip.cm:tunnel.usage";
         }
+        if (block == ModBlocks.redstonetunnel) {
+            return "tooltip.cm:redstonetunnel.usage";
+        }
         if (block == ModBlocks.resizingcube) {
             return "tooltip.cm:resizingcube.usage";
         }
@@ -83,6 +86,9 @@ public class CMClientEventHandler {
         }
         if (item == ModItems.tunneltool) {
             return "tooltip.cm:tunneltool.usage";
+        }
+        if (item == ModItems.redstonetunneltool) {
+            return "tooltip.cm:redstonetunneltool.usage";
         }
         if (item == ModItems.shrinker || item == ModItems.enlarger) {
             return "tooltip.cm:atom.usage";

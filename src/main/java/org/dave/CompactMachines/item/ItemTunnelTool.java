@@ -41,7 +41,7 @@ public class ItemTunnelTool extends ItemCM {
         }
 
         Block currentBlock = world.getBlock(x, y, z);
-        if (currentBlock instanceof BlockTunnel) {
+        if (currentBlock == ModBlocks.tunnel) {
             if (player == null || !player.isSneaking()) {
                 return false;
             }
