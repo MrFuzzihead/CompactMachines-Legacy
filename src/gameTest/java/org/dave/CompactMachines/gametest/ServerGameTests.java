@@ -702,6 +702,38 @@ public final class ServerGameTests {
             "removing a redstone tunnel clears its mapping",
             CompactMachines.instance.machineHandler.getRedstoneTunnel(machineCoords, ForgeDirection.NORTH.ordinal())
                 == null);
+
+        // East face with a repeater directly against the tunnel: this is the direction-sensitive case.
+        int eastX = baseX + Reference.getBoxSize(MACHINE_META);
+        int eastY = 41;
+        int eastZ = 1;
+        boolean eastPlaced = new ItemRedstoneTunnelTool().onItemUse(
+            new ItemStack(ModItems.redstonetunneltool),
+            null,
+            machineWorld,
+            eastX,
+            eastY,
+            eastZ,
+            0,
+            0.5F,
+            0.5F,
+            0.5F);
+        GameTestSupport.check("the east redstone tunnel can be placed", eastPlaced);
+        TileEntity eastTile = machineWorld.getTileEntity(eastX, eastY, eastZ);
+        if (eastTile instanceof TileEntityRedstoneTunnel) {
+            TileEntityRedstoneTunnel eastTunnel = (TileEntityRedstoneTunnel) eastTile;
+            eastTunnel.toggleOutput();
+            machineWorld.setBlock(eastX - 1, eastY, eastZ, Blocks.powered_repeater, 3, 3);
+            overworld.setBlock(MACHINE_X + 1, MACHINE_Y, MACHINE_Z, Blocks.redstone_lamp, 0, 3);
+            eastTunnel.updateEntity();
+            GameTestSupport.check(
+                "an east-facing repeater powers the east outside lamp",
+                overworld.getBlock(MACHINE_X + 1, MACHINE_Y, MACHINE_Z) == Blocks.lit_redstone_lamp);
+            overworld.setBlockToAir(MACHINE_X + 1, MACHINE_Y, MACHINE_Z);
+            machineWorld.setBlockToAir(eastX - 1, eastY, eastZ);
+        } else {
+            GameTestSupport.check("the east redstone tunnel tile entity is present", false);
+        }
     }
 
     // ---------------------------------------------------------------------------------------------------------
