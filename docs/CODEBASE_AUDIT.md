@@ -1095,7 +1095,7 @@ codebase, not a commitment.
 | Tunnels / wall ports | Six fixed interface blocks; every side is always connected | `BlockTunnel`, `BlockRedstoneTunnel`, tunnel tools, up to six configurable tunnels per machine, side rotation, tunnel mapping in saved data | **P1** | M/L |
 | Wall breakable/decorative | Inner wall unbreakable except creative+shrinker; decorative block separate | `BlockWall`, `BlockWallBreakable`, wall states | P2 | S |
 | Miniaturisation / field projector | None; rooms are always empty cubes | `BlockFieldProjector`, `TileEntityFieldProjector`, `MultiblockRecipes`, JSON multiblock recipes, hologram, particles | Deferred (non-functional nice-to-have) | L |
-| Room schemas/templates | None | `schema` package: JSON `Schema`, `BlockInformation`, registry, commands | P3 | M/L |
+| Room schemas/templates | None | `schema` package: JSON `Schema`, `BlockInformation`, registry, commands | P3 (admin/tooling; not player-facing without projector) | M/L |
 | Multiblock crafting | None | Field projector + `MultiblockRecipe` + `ShapedOreReturnableRecipe` + JEI category | Deferred (depends on projector) | L |
 | Machine ownership/access | None; any player can enter/break any machine | `TileEntityMachine.owner`, `playerWhiteList`, `locked`, whitelist GUI, whitelist toggle message, `isAllowedToEnter` | **P1 (security)** | M |
 | Machine naming GUI | Only item display name via anvil/NBT | `GuiMachine` name widget + `MessageSetMachineName` | P2 | S/M |
@@ -1302,7 +1302,8 @@ floor only once the optional-integration surface is excluded or mocked.
 
 1. Tunnels (1.12-style repositionable wall ports) — fixed physical-face tunnels and redstone tunnels are in place;
    cross-face rotation is intentionally not planned.
-2. Schemas/room templates.
+2. Schemas/room templates — admin/server tooling only. Without the deferred field projector this is save/load and
+   backup tooling, not a normal-player feature; loading can duplicate blocks/items, so it must be permission-gated.
 3. Live machine preview (`WorldClone`/snapshot sync).
 4. Compact Sky/sky world.
 5. Sounds/particles and advanced JEI/TOP compat.
