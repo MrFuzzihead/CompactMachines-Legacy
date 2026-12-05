@@ -678,8 +678,13 @@ public final class ServerGameTests {
         }
         tunnel.toggleOutput();
         int machinePower = ModBlocks.machine
-            .isProvidingWeakPower(overworld, MACHINE_X, MACHINE_Y, MACHINE_Z, ForgeDirection.NORTH.ordinal());
+            .isProvidingWeakPower(overworld, MACHINE_X, MACHINE_Y, MACHINE_Z, ForgeDirection.SOUTH.ordinal());
         GameTestSupport.check("the machine exposes redstone tunnel output", machinePower > 0);
+        overworld.setBlock(MACHINE_X, MACHINE_Y, MACHINE_Z - 1, Blocks.redstone_lamp, 0, 3);
+        GameTestSupport.check(
+            "a lamp on the matching outside face is powered",
+            overworld.isBlockIndirectlyGettingPowered(MACHINE_X, MACHINE_Y, MACHINE_Z - 1));
+        overworld.setBlockToAir(MACHINE_X, MACHINE_Y, MACHINE_Z - 1);
         machineWorld.setBlockToAir(x, y, z + 1);
 
         EntityPlayerMP player = new EntityPlayerMP(

@@ -407,7 +407,11 @@ public class BlockMachine extends BlockCM implements ITileEntityProvider {
             return 0;
         }
 
-        ChunkCoordinates tunnelPos = data.getRedstoneTunnel(machine.coords, side);
+        // The side passed to isProvidingWeakPower is the direction from the powered neighbor toward this block.
+        // Convert it back to the machine face that owns the redstone tunnel.
+        ForgeDirection tunnelSide = ForgeDirection.getOrientation(side)
+            .getOpposite();
+        ChunkCoordinates tunnelPos = data.getRedstoneTunnel(machine.coords, tunnelSide.ordinal());
         if (tunnelPos == null) {
             return 0;
         }
@@ -420,7 +424,7 @@ public class BlockMachine extends BlockCM implements ITileEntityProvider {
             return 0;
         }
 
-        return RedstoneTunnelTools.getInsideSignal(machine.coords, side, tunnelPos);
+        return RedstoneTunnelTools.getInsideSignal(machine.coords, tunnelSide.ordinal(), tunnelPos);
     }
 
     @Override
