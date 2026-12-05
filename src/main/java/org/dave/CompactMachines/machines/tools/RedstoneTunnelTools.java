@@ -51,13 +51,20 @@ public final class RedstoneTunnelTools {
             return 0;
         }
 
-        ForgeDirection direction = ForgeDirection.getOrientation(side);
-        return getPower(
-            world,
-            tunnelPos.posX + direction.getOpposite().offsetX,
-            tunnelPos.posY + direction.getOpposite().offsetY,
-            tunnelPos.posZ + direction.getOpposite().offsetZ,
-            direction);
+        // Read every adjacent face. The tunnel sits in a wall, so only the room-facing side should normally carry
+        // redstone; scanning all six keeps this working if a legacy/rotated mapping has the face field reversed.
+        int power = 0;
+        for (ForgeDirection direction : ForgeDirection.VALID_DIRECTIONS) {
+            power = Math.max(
+                power,
+                getPower(
+                    world,
+                    tunnelPos.posX + direction.offsetX,
+                    tunnelPos.posY + direction.offsetY,
+                    tunnelPos.posZ + direction.offsetZ,
+                    direction.getOpposite()));
+        }
+        return power;
     }
 
     public static void notifyMachineNeighbors(int coord) {
