@@ -8,6 +8,7 @@ import net.minecraft.block.Block;
 import net.minecraft.client.gui.GuiButton;
 import net.minecraft.client.gui.GuiScreen;
 import net.minecraft.client.renderer.texture.TextureMap;
+import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.IIcon;
 import net.minecraft.util.StatCollector;
@@ -255,7 +256,8 @@ public class GuiMachinePreview extends GuiScreen {
             Block block = Block.getBlockById(packed & 0xFFFF);
             int metadata = (packed >> 16) & 0xFF;
             if (block != null && block != net.minecraft.init.Blocks.air) {
-                lines.add(new ItemStack(block, 1, metadata).getDisplayName());
+                Item item = Item.getItemFromBlock(block);
+                lines.add(item == null ? block.getLocalizedName() : new ItemStack(item, 1, metadata).getDisplayName());
             }
         } else {
             lines.add(StatCollector.translateToLocal("gui.cm:machine.preview.empty"));
