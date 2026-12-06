@@ -1593,11 +1593,17 @@ OpenComputers, Project Red, Mekanism gas, Botania, Thaumcraft and PneumaticCraft
 5. **ComputerCraft API audit and adapter.**
 6. **Optional-mod adapters and removal of legacy interface/buffer code.**
 
+#### Implementation status
+
+- **Complete:** one-tunnel-per-face persistence in `MachineSaveData`, duplicate rejection in `ItemTunnelTool`, and link cleanup on tunnel removal or room deletion.
+- **Complete:** newly generated rooms are plain inner walls; they no longer contain the six preset interface blocks or interface tile entities.
+- **Next:** direct item proxy, then fluids/RF/EU, AE2, ComputerCraft, and removal of the legacy interface block registry/classes.
+
 #### Open decisions
 
 - Multi-machine rooms: restrict to one machine, or map one link per machine.
 - Whether the machine block GUI should lose side-buffer slots entirely (recommended: yes).
-- Whether legacy interface blocks are removed from the block registry or kept as deprecated migration-only blocks.
+- Legacy interface blocks: **remove** from the block registry and recipes; no migration-only block path is planned.
 - How to represent a face link in saved data without a schema/version bump.
 
 ### Recommended order

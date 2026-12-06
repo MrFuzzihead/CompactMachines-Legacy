@@ -273,20 +273,13 @@ public final class ServerGameTests {
             int z = (int) position.zCoord;
 
             GameTestSupport.check(
-                "the " + direction + " face has an interface block",
-                machineWorld.getBlock(x, y, z) == ModBlocks.interfaceblock);
-            TileEntity tile = machineWorld.getTileEntity(x, y, z);
-            GameTestSupport
-                .check("the " + direction + " face has an interface tile entity", tile instanceof TileEntityInterface);
-            if (tile instanceof TileEntityInterface) {
-                TileEntityInterface iface = (TileEntityInterface) tile;
-                GameTestSupport.check("the " + direction + " interface knows its room", iface.coords == machineCoords);
-                GameTestSupport
-                    .check("the " + direction + " interface knows its side", iface.side == direction.ordinal());
-            }
+                "the " + direction + " face is a plain wall",
+                machineWorld.getBlock(x, y, z) == ModBlocks.innerwall);
+            GameTestSupport.check(
+                "the " + direction + " face has no preset interface tile entity",
+                !(machineWorld.getTileEntity(x, y, z) instanceof TileEntityInterface));
         }
 
-        checkInterfaceTunnelRejected();
         checkManualWallTunnel();
         checkRedstoneTunnel();
 
@@ -295,59 +288,6 @@ public final class ServerGameTests {
             "the interface is on the cube boundary",
             CubeTools.getBoundingBoxForCube(machineCoords, size)
                 .isVecInside(CubeTools.getInterfacePosition(machineCoords, MACHINE_META, ForgeDirection.UP)));
-    }
-
-    private static void checkInterfaceTunnelRejected() {
-        if (machineCoords < 0) {
-            GameTestSupport.check("a room is available for the tunnel check", false);
-            return;
-        }
-
-        Vec3 position = CubeTools.getInterfacePosition(machineCoords, MACHINE_META, ForgeDirection.UP);
-        int x = (int) position.xCoord;
-        int y = (int) position.yCoord;
-        int z = (int) position.zCoord;
-
-        boolean converted = new ItemTunnelTool()
-            .onItemUse(new ItemStack(ModItems.tunneltool), null, machineWorld, x, y, z, 0, 0.5F, 0.5F, 0.5F);
-        GameTestSupport.check("the tunnel tool rejects an interface", !converted);
-        GameTestSupport.check(
-            "a rejected interface remains an interface",
-            machineWorld.getBlock(x, y, z) == ModBlocks.interfaceblock);
-
-        // Legacy interface tunnels have no stored original block. Removal must still restore the interface.
-        machineWorld.setBlock(x, y, z, ModBlocks.tunnel, 0, 3);
-        TileEntity legacy = machineWorld.getTileEntity(x, y, z);
-        GameTestSupport.check("a legacy interface tunnel can be created", legacy instanceof TileEntityTunnel);
-        if (!(legacy instanceof TileEntityTunnel)) {
-            return;
-        }
-
-        ((TileEntityTunnel) legacy).setCoordSide(machineCoords, ForgeDirection.UP.ordinal());
-        legacy.markDirty();
-        machineWorld.markBlockForUpdate(x, y, z);
-
-        EntityPlayerMP player = new EntityPlayerMP(
-            MinecraftServer.getServer(),
-            machineWorld,
-            new GameProfile(UUID.randomUUID(), "cm-gametest-legacy-tunnel"),
-            new ItemInWorldManager(machineWorld));
-        player.setSneaking(true);
-        boolean removed = new ItemTunnelTool()
-            .onItemUse(new ItemStack(ModItems.tunneltool), player, machineWorld, x, y, z, 0, 0.5F, 0.5F, 0.5F);
-        GameTestSupport.check("sneak-right-click removes a legacy interface tunnel", removed);
-        GameTestSupport.check(
-            "a legacy interface tunnel restores the interface",
-            machineWorld.getBlock(x, y, z) == ModBlocks.interfaceblock);
-        TileEntity restored = machineWorld.getTileEntity(x, y, z);
-        GameTestSupport
-            .check("the restored legacy interface tile entity is present", restored instanceof TileEntityInterface);
-        if (restored instanceof TileEntityInterface) {
-            TileEntityInterface iface = (TileEntityInterface) restored;
-            GameTestSupport.check("the restored legacy interface keeps the room", iface.coords == machineCoords);
-            GameTestSupport
-                .check("the restored legacy interface keeps the side", iface.side == ForgeDirection.UP.ordinal());
-        }
     }
 
     private static void checkManualWallTunnel() {
@@ -497,10 +437,10 @@ public final class ServerGameTests {
             origin != null && origin.posX == baseX && origin.posY == 40 && origin.posZ == 0);
 
         Vec3 interfacePos = CubeTools.getInterfacePosition(machineCoords, MACHINE_META, ForgeDirection.UP);
-        TileEntity tile = machineWorld
-            .getTileEntity((int) interfacePos.xCoord, (int) interfacePos.yCoord, (int) interfacePos.zCoord);
-        GameTestSupport
-            .check("the public API room position contains the interface", tile instanceof TileEntityInterface);
+        GameTestSupport.check(
+            "the public API room position contains a plain wall",
+            machineWorld.getBlock((int) interfacePos.xCoord, (int) interfacePos.yCoord, (int) interfacePos.zCoord)
+                == ModBlocks.innerwall);
 
         TileEntity machineTile = MinecraftServer.getServer()
             .worldServerForDimension(0)

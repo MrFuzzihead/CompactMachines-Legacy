@@ -8,7 +8,6 @@ import net.minecraft.entity.item.EntityItem;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.AxisAlignedBB;
 import net.minecraft.util.ChunkCoordinates;
 import net.minecraft.util.Vec3;
@@ -25,7 +24,6 @@ import org.dave.CompactMachines.handler.ConfigurationHandler;
 import org.dave.CompactMachines.init.ModBlocks;
 import org.dave.CompactMachines.integration.item.ItemSharedStorage;
 import org.dave.CompactMachines.reference.Reference;
-import org.dave.CompactMachines.tileentity.TileEntityInterface;
 import org.dave.CompactMachines.tileentity.TileEntityMachine;
 import org.dave.CompactMachines.utility.WorldUtils;
 
@@ -171,17 +169,6 @@ public class CubeTools {
             setCubeBiome(machine.coords, biome);
         }
 
-        // After creating the Block, make sure the TileEntities inside have their information ready.
-        for (ForgeDirection dir : ForgeDirection.VALID_DIRECTIONS) {
-            Vec3 pos = CubeTools.getInterfacePosition(machine.coords, machine.meta, dir);
-            TileEntity tileEntity = machineWorld.getTileEntity((int) pos.xCoord, (int) pos.yCoord, (int) pos.zCoord);
-            if (!(tileEntity instanceof TileEntityInterface)) {
-                throw new IllegalStateException(
-                    "Could not create the " + dir + " interface for room " + machine.coords);
-            }
-
-            ((TileEntityInterface) tileEntity).setCoordSide(machine.coords, dir.ordinal());
-        }
     }
 
     private static void generateCube(World worldObj, int posX1, int posY1, int posZ1, int posX2, int posY2, int posZ2) {
@@ -193,36 +180,11 @@ public class CubeTools {
         int maxY = Math.max(posY1, posY2);
         int maxZ = Math.max(posZ1, posZ2);
 
-        int midX = (int) Math.floor((posX1 + posX2) / 2);
-        int midY = (int) Math.floor((posY1 + posY2) / 2);
-        int midZ = (int) Math.floor((posZ1 + posZ2) / 2);
-
         for (int x = minX; x <= maxX; x++) {
             for (int y = minY; y <= maxY; y++) {
                 for (int z = minZ; z <= maxZ; z++) {
                     if (x == minX || y == minY || z == minZ || x == maxX || y == maxY || z == maxZ) {
-                        Vec3 pos = Vec3.createVectorHelper(x, y, z);
-                        if (x == midX && y == midY && z == minZ) {
-                            // XY mid, Z min --> north
-                            worldObj.setBlock(x, y, z, ModBlocks.interfaceblock, 0, 2);
-                        } else if (x == midX && y == midY && z == maxZ) {
-                            // XY mid, Z max --> south
-                            worldObj.setBlock(x, y, z, ModBlocks.interfaceblock, 0, 2);
-                        } else if (x == midX && y == minY && z == midZ) {
-                            // XZ mid, Y min --> down
-                            worldObj.setBlock(x, y, z, ModBlocks.interfaceblock, 0, 2);
-                        } else if (x == midX && y == maxY && z == midZ) {
-                            // XZ mid, Y max --> up
-                            worldObj.setBlock(x, y, z, ModBlocks.interfaceblock, 0, 2);
-                        } else if (x == minX && y == midY && z == midZ) {
-                            // YZ mid, X min --> west
-                            worldObj.setBlock(x, y, z, ModBlocks.interfaceblock, 0, 2);
-                        } else if (x == maxX && y == midY && z == midZ) {
-                            // YZ mid, X max --> east
-                            worldObj.setBlock(x, y, z, ModBlocks.interfaceblock, 0, 2);
-                        } else {
-                            worldObj.setBlock(x, y, z, ModBlocks.innerwall, 0, 2);
-                        }
+                        worldObj.setBlock(x, y, z, ModBlocks.innerwall, 0, 2);
                     }
                 }
             }
