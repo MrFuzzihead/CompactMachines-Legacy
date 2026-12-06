@@ -32,6 +32,7 @@ import org.dave.CompactMachines.integration.botania.BotaniaSharedStorage;
 import org.dave.CompactMachines.integration.bundledredstone.BRSharedStorage;
 import org.dave.CompactMachines.integration.fluid.FluidSharedStorage;
 import org.dave.CompactMachines.integration.gas.GasSharedStorage;
+import org.dave.CompactMachines.integration.ic2.EUSharedStorage;
 import org.dave.CompactMachines.integration.item.ItemSharedStorage;
 import org.dave.CompactMachines.integration.opencomputers.OpenComputersSharedStorage;
 import org.dave.CompactMachines.integration.pneumaticcraft.PneumaticCraftSharedStorage;
@@ -102,6 +103,10 @@ public class SharedStorageHandler {
         registerHoppingInteraction("liquid", FluidSharedStorage::new);
         if (Reference.COFH_AVAILABLE) {
             registerHoppingInteraction("flux", FluxSharedStorage::new);
+        }
+
+        if (Reference.IC2_AVAILABLE) {
+            registerHoppingInteraction("eu", EUSharedStorage::new);
         }
 
         if (Reference.MEK_AVAILABLE) {

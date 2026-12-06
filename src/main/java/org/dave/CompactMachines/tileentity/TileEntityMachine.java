@@ -31,6 +31,8 @@ import org.dave.CompactMachines.integration.botania.BotaniaSharedStorage;
 import org.dave.CompactMachines.integration.bundledredstone.BRSharedStorage;
 import org.dave.CompactMachines.integration.fluid.FluidSharedStorage;
 import org.dave.CompactMachines.integration.gas.GasSharedStorage;
+import org.dave.CompactMachines.integration.ic2.EUStorageAccess;
+import org.dave.CompactMachines.integration.ic2.IC2EnergyHelper;
 import org.dave.CompactMachines.integration.item.ItemSharedStorage;
 import org.dave.CompactMachines.integration.opencomputers.OpenComputersSharedStorage;
 import org.dave.CompactMachines.integration.pneumaticcraft.PneumaticCraftSharedStorage;
@@ -46,6 +48,8 @@ import appeng.api.networking.IGridNode;
 import appeng.api.util.AECableType;
 import cofh.api.energy.IEnergyHandler;
 import cpw.mods.fml.common.Optional;
+import ic2.api.energy.tile.IEnergySink;
+import ic2.api.energy.tile.IEnergySource;
 import li.cil.oc.api.network.Node;
 import li.cil.oc.api.network.SidedEnvironment;
 import mekanism.api.gas.Gas;
@@ -63,6 +67,8 @@ import vazkii.botania.api.mana.IManaPool;
 @Optional.InterfaceList({ @Optional.Interface(iface = "appeng.api.networking.IGridHost", modid = "appliedenergistics2"),
     @Optional.Interface(iface = "appeng.api.movable.IMovableTile", modid = "appliedenergistics2"),
     @Optional.Interface(iface = "cofh.api.energy.IEnergyHandler", modid = "CoFHCore"),
+    @Optional.Interface(iface = "ic2.api.energy.tile.IEnergySink", modid = "IC2"),
+    @Optional.Interface(iface = "ic2.api.energy.tile.IEnergySource", modid = "IC2"),
     @Optional.Interface(iface = "mrtjp.projectred.api.IBundledTile", modid = "ProjRed|Transmission"),
     @Optional.Interface(iface = "li.cil.oc.api.network.SidedEnvironment", modid = "OpenComputers"),
     @Optional.Interface(iface = "mekanism.api.gas.IGasHandler", modid = "Mekanism"),
@@ -73,7 +79,7 @@ import vazkii.botania.api.mana.IManaPool;
     @Optional.Interface(iface = "pneumaticCraft.api.tileentity.IManoMeasurable", modid = "PneumaticCraft") })
 public class TileEntityMachine extends TileEntityCM implements ISidedInventory, IFluidHandler, IGasHandler,
     ITubeConnection, IEnergyHandler, IGridHost, IMovableTile, IBundledTile, SidedEnvironment, IManaPool,
-    IEssentiaTransport, ISidedPneumaticMachine, IManoMeasurable, IRemoteBlockProvider {
+    IEssentiaTransport, ISidedPneumaticMachine, IManoMeasurable, IRemoteBlockProvider, IEnergySink, IEnergySource {
 
     public int coords = -1;
     public int[] _fluidid;
@@ -88,6 +94,7 @@ public class TileEntityMachine extends TileEntityCM implements ISidedInventory, 
     public int meta = 0;
 
     public int entangledInstance;
+    private boolean ic2Loaded;
 
     public boolean isUpgraded = false;
 
@@ -185,6 +192,75 @@ public class TileEntityMachine extends TileEntityCM implements ISidedInventory, 
         return storage instanceof FluxStorageAccess ? (FluxStorageAccess) storage : null;
     }
 
+    public EUStorageAccess getStorageEU(int side) {
+        AbstractSharedStorage storage = getStorageForSide(side, "eu");
+        return storage instanceof EUStorageAccess ? (EUStorageAccess) storage : null;
+    }
+
+    @Override
+    public boolean acceptsEnergyFrom(net.minecraft.tileentity.TileEntity emitter, ForgeDirection direction) {
+        return Reference.IC2_AVAILABLE && IC2EnergyHelper.canAccept(getStorageEU(direction.ordinal()), false);
+    }
+
+    @Override
+    public double getDemandedEnergy() {
+        double demanded = 0.0D;
+        for (ForgeDirection direction : ForgeDirection.VALID_DIRECTIONS) {
+            EUStorageAccess storage = getStorageEU(direction.ordinal());
+            if (IC2EnergyHelper.canAccept(storage, false)) {
+                demanded += storage.getEUCapacity() - storage.getEUStored();
+            }
+        }
+        return demanded;
+    }
+
+    @Override
+    public int getSinkTier() {
+        return IC2EnergyHelper.tier();
+    }
+
+    @Override
+    public double injectEnergy(ForgeDirection from, double amount, double voltage) {
+        EUStorageAccess storage = getStorageEU(from.ordinal());
+        double accepted = IC2EnergyHelper.receive(storage, amount, false, false);
+        return amount - accepted;
+    }
+
+    @Override
+    public boolean emitsEnergyTo(net.minecraft.tileentity.TileEntity receiver, ForgeDirection direction) {
+        return Reference.IC2_AVAILABLE && IC2EnergyHelper.canEmit(getStorageEU(direction.ordinal()), false);
+    }
+
+    @Override
+    public double getOfferedEnergy() {
+        double offered = 0.0D;
+        for (ForgeDirection direction : ForgeDirection.VALID_DIRECTIONS) {
+            EUStorageAccess storage = getStorageEU(direction.ordinal());
+            if (IC2EnergyHelper.canEmit(storage, false)) {
+                offered += storage.getEUStored();
+            }
+        }
+        return offered;
+    }
+
+    @Override
+    public void drawEnergy(double amount) {
+        for (ForgeDirection direction : ForgeDirection.VALID_DIRECTIONS) {
+            EUStorageAccess storage = getStorageEU(direction.ordinal());
+            if (IC2EnergyHelper.canEmit(storage, false)) {
+                amount -= storage.extractEU(amount, false);
+                if (amount <= 0.0D) {
+                    return;
+                }
+            }
+        }
+    }
+
+    @Override
+    public int getSourceTier() {
+        return IC2EnergyHelper.tier();
+    }
+
     public AESharedStorage getStorageAE(int side) {
         if (coords < 0 || side < 0 || side >= 6) {
             return null;
@@ -268,6 +344,17 @@ public class TileEntityMachine extends TileEntityCM implements ISidedInventory, 
     public void validate() {
         super.validate();
         integrations.validate();
+        if (Reference.IC2_AVAILABLE && !worldObj.isRemote && !ic2Loaded) {
+            IC2EnergyHelper.load(this);
+            ic2Loaded = true;
+        }
+    }
+
+    private void unloadIC2() {
+        if (ic2Loaded && Reference.IC2_AVAILABLE) {
+            IC2EnergyHelper.unload(this);
+            ic2Loaded = false;
+        }
     }
 
     @Override
@@ -282,6 +369,7 @@ public class TileEntityMachine extends TileEntityCM implements ISidedInventory, 
             ChunkLoadingTools.disableMachine(this);
         }
 
+        unloadIC2();
         deinitialize();
     }
 
@@ -293,6 +381,7 @@ public class TileEntityMachine extends TileEntityCM implements ISidedInventory, 
             return;
         }
 
+        unloadIC2();
         deinitialize();
     }
 

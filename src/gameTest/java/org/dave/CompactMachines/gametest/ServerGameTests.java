@@ -33,6 +33,7 @@ import org.dave.CompactMachines.handler.SharedStorageHandler;
 import org.dave.CompactMachines.init.ModBlocks;
 import org.dave.CompactMachines.init.ModItems;
 import org.dave.CompactMachines.init.Recipes;
+import org.dave.CompactMachines.integration.ic2.EUSharedStorage;
 import org.dave.CompactMachines.integration.item.ItemSharedStorage;
 import org.dave.CompactMachines.integration.redstoneflux.FluxSharedStorage;
 import org.dave.CompactMachines.item.ItemBlockMachine;
@@ -412,6 +413,7 @@ public final class ServerGameTests {
         player.setPosition(x + 0.5D, y, z + 1.5D);
         MessageHoppingModeChange.applyChange(player, x, y, z, tunnel.coords, tunnel.side, 2);
         GameTestSupport.check("the tunnel hopping mode can be changed", flux.getHoppingMode() == 2);
+        checkIC2Energy(tunnel);
 
         // Simulate a legacy tunnel whose tile entity was lost. Removal must still work from the tunnel block alone.
         machineWorld.removeTileEntity(x, y, z);
@@ -784,6 +786,31 @@ public final class ServerGameTests {
         GameTestSupport.check(
             "the configured default biome resolves",
             WorldUtils.getBiomeByName(ConfigurationHandler.defaultBiome) != null);
+    }
+
+    private static void checkIC2Energy(TileEntityTunnel tunnel) {
+        if (!Reference.IC2_AVAILABLE) {
+            return;
+        }
+
+        EUSharedStorage storage = (EUSharedStorage) tunnel.getStorageEU();
+        GameTestSupport.check("the tunnel has shared EU storage", storage != null);
+        if (storage == null) {
+            return;
+        }
+
+        SharedStorageHandler.instance(false)
+            .setHoppingModeForAll(tunnel.coords, tunnel.side, 2);
+        double leftover = tunnel.injectEnergy(ForgeDirection.NORTH, 100.0D, 128.0D);
+        GameTestSupport.check("the tunnel accepts EU from its inside face", leftover == 0.0D);
+        GameTestSupport.check("the tunnel stores EU", storage.getEUStored() > 0.0D);
+
+        SharedStorageHandler.instance(false)
+            .setHoppingModeForAll(tunnel.coords, tunnel.side, 1);
+        storage.setAutoHoppingToInside(true);
+        GameTestSupport.check("the tunnel offers stored EU to the inside", tunnel.getOfferedEnergy() > 0.0D);
+        tunnel.drawEnergy(tunnel.getOfferedEnergy());
+        GameTestSupport.check("the tunnel drains EU when drawn", storage.getEUStored() == 0.0D);
     }
 
     private static void checkItemDuctBridge() {

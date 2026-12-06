@@ -9,6 +9,7 @@ import net.minecraftforge.fluids.FluidTankInfo;
 import org.dave.CompactMachines.handler.ConfigurationHandler;
 import org.dave.CompactMachines.integration.fluid.FluidSharedStorage;
 import org.dave.CompactMachines.integration.gas.GasSharedStorage;
+import org.dave.CompactMachines.integration.ic2.EUStorageAccess;
 import org.dave.CompactMachines.integration.item.ItemSharedStorage;
 import org.dave.CompactMachines.integration.redstoneflux.FluxStorageAccess;
 
@@ -187,7 +188,12 @@ public final class InterfaceStorageFacade {
     }
 
     public int getHoppingMode(ForgeDirection from) {
-        FluxStorageAccess storage = machine.getStorageFlux();
-        return storage == null ? 0 : storage.getHoppingMode();
+        FluxStorageAccess flux = machine.getStorageFlux();
+        if (flux != null) {
+            return flux.getHoppingMode();
+        }
+
+        EUStorageAccess eu = machine.getStorageEU();
+        return eu == null ? 0 : eu.getHoppingMode();
     }
 }

@@ -117,6 +117,10 @@
 > CM3-style clone-world renderer with actual block models, tile entities and entities; that is a large renderer
 > port, not another incremental map slice.
 >
+> **IC2 EU status:** EU buffers are exposed as `EUSharedStorage` behind an IC2-independent access interface.
+> Machines/interfaces implement IC2 sink/source roles and register/unregister with the IC2 energy net; the same
+> per-face hopping modes control EU direction. Capacity/cooldown are configurable.
+>
 > **P3 NEI/Waila status:** NEI information pages now cover tunnels/redstone tunnels, and the Waila provider is
 > registered for machines and the common interface hierarchy with room/side/mode/owner/lock data. Provider
 > registration is hierarchy-deduplicated, and optional harness checks skip NEI/Waila when those mods are absent.

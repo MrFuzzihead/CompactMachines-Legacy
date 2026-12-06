@@ -23,18 +23,23 @@ import org.dave.CompactMachines.integration.botania.BotaniaSharedStorage;
 import org.dave.CompactMachines.integration.bundledredstone.BRSharedStorage;
 import org.dave.CompactMachines.integration.fluid.FluidSharedStorage;
 import org.dave.CompactMachines.integration.gas.GasSharedStorage;
+import org.dave.CompactMachines.integration.ic2.EUStorageAccess;
+import org.dave.CompactMachines.integration.ic2.IC2EnergyHelper;
 import org.dave.CompactMachines.integration.item.ItemSharedStorage;
 import org.dave.CompactMachines.integration.opencomputers.OpenComputersSharedStorage;
 import org.dave.CompactMachines.integration.pneumaticcraft.PneumaticCraftSharedStorage;
 import org.dave.CompactMachines.integration.redstoneflux.FluxStorageAccess;
 import org.dave.CompactMachines.integration.thaumcraft.ThaumcraftSharedStorage;
 import org.dave.CompactMachines.reference.Names;
+import org.dave.CompactMachines.reference.Reference;
 
 import appeng.api.networking.IGridHost;
 import appeng.api.networking.IGridNode;
 import appeng.api.util.AECableType;
 import cofh.api.energy.IEnergyHandler;
 import cpw.mods.fml.common.Optional;
+import ic2.api.energy.tile.IEnergySink;
+import ic2.api.energy.tile.IEnergySource;
 import li.cil.oc.api.network.Environment;
 import li.cil.oc.api.network.Message;
 import li.cil.oc.api.network.Node;
@@ -52,6 +57,8 @@ import vazkii.botania.api.mana.IManaPool;
 
 @Optional.InterfaceList({ @Optional.Interface(iface = "appeng.api.networking.IGridHost", modid = "appliedenergistics2"),
     @Optional.Interface(iface = "cofh.api.energy.IEnergyHandler", modid = "CoFHCore"),
+    @Optional.Interface(iface = "ic2.api.energy.tile.IEnergySink", modid = "IC2"),
+    @Optional.Interface(iface = "ic2.api.energy.tile.IEnergySource", modid = "IC2"),
     @Optional.Interface(iface = "mrtjp.projectred.api.IBundledTile", modid = "ProjRed|Transmission"),
     @Optional.Interface(iface = "li.cil.oc.api.network.Environment", modid = "OpenComputers"),
     @Optional.Interface(iface = "mekanism.api.gas.IGasHandler", modid = "Mekanism"),
@@ -62,7 +69,7 @@ import vazkii.botania.api.mana.IManaPool;
     @Optional.Interface(iface = "pneumaticCraft.api.tileentity.IManoMeasurable", modid = "PneumaticCraft") })
 public class TileEntityInterface extends TileEntityCM
     implements IInventory, IFluidHandler, IGasHandler, ITubeConnection, IEnergyHandler, IGridHost, IBundledTile,
-    Environment, IManaPool, IEssentiaTransport, ISidedPneumaticMachine, IManoMeasurable {
+    Environment, IManaPool, IEssentiaTransport, ISidedPneumaticMachine, IManoMeasurable, IEnergySink, IEnergySource {
 
     public CMGridBlock gridBlock;
 
@@ -82,6 +89,7 @@ public class TileEntityInterface extends TileEntityCM
     private SharedStorageHandler cachedStorageHandler;
     private final InterfaceStorageFacade storageFacade = new InterfaceStorageFacade(this);
     private final InterfaceIntegrationDelegate integrations = new InterfaceIntegrationDelegate(this);
+    private boolean ic2Loaded;
 
     public TileEntityInterface() {
         super();
@@ -138,6 +146,11 @@ public class TileEntityInterface extends TileEntityCM
         return storage instanceof FluxStorageAccess ? (FluxStorageAccess) storage : null;
     }
 
+    public EUStorageAccess getStorageEU() {
+        AbstractSharedStorage storage = getStorageForSide("eu");
+        return storage instanceof EUStorageAccess ? (EUStorageAccess) storage : null;
+    }
+
     public AESharedStorage getStorageAE() {
         return (AESharedStorage) getStorageForSide("appeng");
     }
@@ -170,14 +183,14 @@ public class TileEntityInterface extends TileEntityCM
     @Override
     public void onChunkUnload() {
         super.onChunkUnload();
-
+        unloadIC2();
         deinitialize();
     }
 
     @Override
     public void invalidate() {
         super.invalidate();
-
+        unloadIC2();
         deinitialize();
     }
 
@@ -188,6 +201,17 @@ public class TileEntityInterface extends TileEntityCM
     @Override
     public void validate() {
         super.validate();
+        if (Reference.IC2_AVAILABLE && !worldObj.isRemote && !ic2Loaded) {
+            IC2EnergyHelper.load(this);
+            ic2Loaded = true;
+        }
+    }
+
+    private void unloadIC2() {
+        if (ic2Loaded && Reference.IC2_AVAILABLE) {
+            IC2EnergyHelper.unload(this);
+            ic2Loaded = false;
+        }
     }
 
     public void setSide(int side) {
@@ -434,6 +458,50 @@ public class TileEntityInterface extends TileEntityCM
 
     public int getHoppingMode(ForgeDirection from) {
         return storageFacade.getHoppingMode(from);
+    }
+
+    @Override
+    public boolean acceptsEnergyFrom(net.minecraft.tileentity.TileEntity emitter, ForgeDirection direction) {
+        return Reference.IC2_AVAILABLE && IC2EnergyHelper.canAccept(getStorageEU(), true);
+    }
+
+    @Override
+    public double getDemandedEnergy() {
+        EUStorageAccess storage = getStorageEU();
+        return IC2EnergyHelper.canAccept(storage, true) ? storage.getEUCapacity() - storage.getEUStored() : 0.0D;
+    }
+
+    @Override
+    public int getSinkTier() {
+        return IC2EnergyHelper.tier();
+    }
+
+    @Override
+    public double injectEnergy(ForgeDirection from, double amount, double voltage) {
+        EUStorageAccess storage = getStorageEU();
+        double accepted = IC2EnergyHelper.receive(storage, amount, true, false);
+        return amount - accepted;
+    }
+
+    @Override
+    public boolean emitsEnergyTo(net.minecraft.tileentity.TileEntity receiver, ForgeDirection direction) {
+        return Reference.IC2_AVAILABLE && IC2EnergyHelper.canEmit(getStorageEU(), true);
+    }
+
+    @Override
+    public double getOfferedEnergy() {
+        EUStorageAccess storage = getStorageEU();
+        return IC2EnergyHelper.canEmit(storage, true) ? storage.getEUStored() : 0.0D;
+    }
+
+    @Override
+    public void drawEnergy(double amount) {
+        IC2EnergyHelper.extract(getStorageEU(), amount, true, false);
+    }
+
+    @Override
+    public int getSourceTier() {
+        return IC2EnergyHelper.tier();
     }
 
     public CMGridBlock getGridBlock(ForgeDirection dir) {

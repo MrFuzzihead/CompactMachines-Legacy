@@ -123,6 +123,13 @@ Rewrite this file for the next batch after the pending checks are validated.
 - [ ] Item, fluid, gas, AE2/OC/PR/Botania/Thaumcraft/PneumaticCraft paths still work without CoFH.
 - [ ] Add CoFH Core back; RF buffers and energy hopping work again.
 
+### 7b. IC2 EU path
+
+- [ ] Connect an IC2 cable to the outside machine face and an IC2 sink inside the room.
+- [ ] In Auto mode, EU flows in/out according to the source side.
+- [ ] Import/Export modes force the correct direction and the EU buffer persists.
+- [ ] Removing IC2 from the runtime does not prevent the game from booting.
+
 ### 8. Optional-mod runtime paths
 
 Test with the actual mods loaded, not only compiled stubs:

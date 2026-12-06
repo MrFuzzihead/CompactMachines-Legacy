@@ -16,6 +16,7 @@ public class Reference {
 
     public static boolean AE_AVAILABLE = false;
     public static boolean COFH_AVAILABLE = false;
+    public static boolean IC2_AVAILABLE = false;
     public static boolean PR_AVAILABLE = false;
     public static boolean OC_AVAILABLE = false;
     public static boolean MEK_AVAILABLE = false;

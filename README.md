@@ -69,12 +69,12 @@ All integrations are optional and are compiled against, not bundled:
 | [OpenComputers](https://github.com/GTNewHorizons/OpenComputers)                            | OC cables and component access                     |
 | [Project Red](https://github.com/GTNewHorizons/ProjectRed)                                 | bundled redstone                                   |
 | [Botania](https://github.com/GTNewHorizons/Botania), Thaumcraft                            | mana and essentia buffers                          |
-| [Mekanism](https://github.com/GTNewHorizons/Mekanism), PneumaticCraft, CoFH Core           | gas and RF buffers                                 |
+| [Mekanism](https://github.com/GTNewHorizons/Mekanism), PneumaticCraft, CoFH Core           | gas, RF and EU buffers                             |
 | [LookingGlass](https://www.curseforge.com/minecraft/mc-mods/lookingglass)                  | live room preview in the Personal Shrinking Device |
 | [Waila](https://github.com/GTNewHorizons/waila), [NotEnoughItems](https://github.com/GTNewHorizons/NotEnoughItems) | tooltip support and in-game info pages (U)         |
 
 CoFH Core is optional. Without it, the RF buffer and energy hopping are unavailable; item, fluid, gas, mana,
-essentia, AE2, OpenComputers, Project Red and PneumaticCraft support still work.
+essentia, AE2, OpenComputers, Project Red, PneumaticCraft and IC2 EU support still work.
 
 ## Building
 

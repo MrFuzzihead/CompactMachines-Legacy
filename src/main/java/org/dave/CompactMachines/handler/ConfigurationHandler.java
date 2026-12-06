@@ -20,11 +20,13 @@ public class ConfigurationHandler {
     public static int chunkLoadingMode;
     public static int cubeDistance;
     public static int capacityRF;
+    public static int capacityEU;
     public static int capacityFluid;
     public static int capacityGas;
     public static int capacityMana;
     public static int capacityEssentia;
     public static int cooldownRF;
+    public static int cooldownEU;
     public static int cooldownItems;
     public static int cooldownFluid;
     public static int cooldownGas;
@@ -164,6 +166,13 @@ public class ConfigurationHandler {
             0,
             Integer.MAX_VALUE,
             "Number of ticks between each import/export action for Redstone Flux, i.e. 20 => 10000 RF/s, 0 => 10000 RF/t");
+        cooldownEU = configuration.getInt(
+            "cooldownEU",
+            "CompactMachines",
+            0,
+            0,
+            Integer.MAX_VALUE,
+            "Number of ticks between each import/export action for IC2 EU, i.e. 20 => 10000 EU/s, 0 => 10000 EU/t");
         cooldownItems = configuration.getInt(
             "cooldownItems",
             "CompactMachines",
@@ -200,6 +209,13 @@ public class ConfigurationHandler {
             1,
             Integer.MAX_VALUE,
             "Maximum amount of RF a CM buffer can hold.");
+        capacityEU = configuration.getInt(
+            "capacityEU",
+            "CompactMachines",
+            10000,
+            1,
+            Integer.MAX_VALUE,
+            "Maximum amount of EU a CM buffer can hold.");
         capacityFluid = configuration.getInt(
             "capacityFluid",
             "CompactMachines",
@@ -339,6 +355,7 @@ public class ConfigurationHandler {
 
         // A zero capacity would make the GUI divide by zero when a buffer was filled before the config changed.
         capacityRF = validateCapacity("capacityRF", capacityRF, 10000);
+        capacityEU = validateCapacity("capacityEU", capacityEU, 10000);
         capacityFluid = validateCapacity("capacityFluid", capacityFluid, 1000);
         capacityGas = validateCapacity("capacityGas", capacityGas, 1024);
         capacityMana = validateCapacity("capacityMana", capacityMana, 10000);
