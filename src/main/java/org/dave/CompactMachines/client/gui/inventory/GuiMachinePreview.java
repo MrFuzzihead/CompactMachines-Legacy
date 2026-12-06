@@ -332,7 +332,7 @@ public class GuiMachinePreview extends GuiScreen {
         double spanX = Math.max(1.0D, maxX - minX);
         double spanY = Math.max(1.0D, maxY - minY);
         double scale = Math.min(contentWidth / spanX, contentHeight / spanY);
-        scale = Math.max(0.5D, Math.min(3.0D, scale));
+        scale = Math.max(0.5D, Math.min(6.0D, scale));
         double centerX = (minX + maxX) / 2.0D;
         double centerY = (minY + maxY) / 2.0D;
 
