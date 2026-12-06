@@ -88,6 +88,7 @@ Rewrite this file for the next batch after the pending checks are validated.
 - [ ] The Preview button refreshes the snapshot after changing the room.
 - [ ] The preview auto-refreshes while open, with height shading on the top-down tiles.
 - [ ] Scrolling changes the displayed Y layer and updates the layer label.
+- [ ] Hovering a preview tile highlights it and shows the block name and layer.
 - [ ] An empty room shows the floor/basic layout without crashing.
 - [ ] A locked room without access shows the no-preview message.
 - [ ] The preview does not interfere with the side-buffer slots or tooltips.

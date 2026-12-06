@@ -1,11 +1,14 @@
 package org.dave.CompactMachines.client.gui.inventory;
 
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.List;
 
 import net.minecraft.block.Block;
 import net.minecraft.client.gui.GuiButton;
 import net.minecraft.client.gui.GuiScreen;
 import net.minecraft.client.renderer.texture.TextureMap;
+import net.minecraft.item.ItemStack;
 import net.minecraft.util.IIcon;
 import net.minecraft.util.StatCollector;
 
@@ -32,6 +35,8 @@ public class GuiMachinePreview extends GuiScreen {
     private int panelWidth;
     private int panelHeight;
     private int tileSize = 12;
+    private int mapLeft;
+    private int mapTop;
     private GuiButton refreshButton;
     private int ticksSinceRefresh;
     private boolean waitingForPreview;
@@ -177,8 +182,8 @@ public class GuiMachinePreview extends GuiScreen {
             top + 18,
             0x606060);
 
-        int mapLeft = left + (panelWidth - size * tileSize) / 2;
-        int mapTop = top + 30;
+        mapLeft = left + (panelWidth - size * tileSize) / 2;
+        mapTop = top + 30;
         for (int x = 0; x < size; x++) {
             for (int z = 0; z < size; z++) {
                 int cellX = mapLeft + x * tileSize;
@@ -222,6 +227,41 @@ public class GuiMachinePreview extends GuiScreen {
         }
 
         super.drawScreen(mouseX, mouseY, partialTicks);
+        drawBlockTooltip(mouseX, mouseY);
+    }
+
+    private void drawBlockTooltip(int mouseX, int mouseY) {
+        if (size <= 0 || cells == null || mouseX < mapLeft || mouseY < mapTop) {
+            return;
+        }
+
+        int x = (mouseX - mapLeft) / tileSize;
+        int z = (mouseY - mapTop) / tileSize;
+        if (x < 0 || z < 0 || x >= size || z >= size) {
+            return;
+        }
+
+        int cellX = mapLeft + x * tileSize;
+        int cellY = mapTop + z * tileSize;
+        drawRect(cellX, cellY, cellX + tileSize, cellY + 1, 0xFFFFFFFF);
+        drawRect(cellX, cellY + tileSize - 1, cellX + tileSize, cellY + tileSize, 0xFFFFFFFF);
+        drawRect(cellX, cellY, cellX + 1, cellY + tileSize, 0xFFFFFFFF);
+        drawRect(cellX + tileSize - 1, cellY, cellX + tileSize, cellY + tileSize, 0xFFFFFFFF);
+
+        List<String> lines = new ArrayList<String>();
+        int index = (layer * size + z) * size + x;
+        if (index < cells.length && cells[index] >= 0) {
+            int packed = cells[index];
+            Block block = Block.getBlockById(packed & 0xFFFF);
+            int metadata = (packed >> 16) & 0xFF;
+            if (block != null && block != net.minecraft.init.Blocks.air) {
+                lines.add(new ItemStack(block, 1, metadata).getDisplayName());
+            }
+        } else {
+            lines.add(StatCollector.translateToLocal("gui.cm:machine.preview.empty"));
+        }
+        lines.add(StatCollector.translateToLocal("gui.cm:machine.preview.layer") + " " + layer);
+        drawHoveringText(lines, mouseX, mouseY, fontRendererObj);
     }
 
     @Override
