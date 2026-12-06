@@ -1597,7 +1597,8 @@ OpenComputers, Project Red, Mekanism gas, Botania, Thaumcraft and PneumaticCraft
 
 - **Complete:** one-tunnel-per-face persistence in `MachineSaveData`, duplicate rejection in `ItemTunnelTool`, and link cleanup on tunnel removal or room deletion.
 - **Complete:** newly generated rooms are plain inner walls; they no longer contain the six preset interface blocks or interface tile entities.
-- **Next:** direct item proxy, then fluids/RF/EU, AE2, ComputerCraft, and removal of the legacy interface block registry/classes.
+- **Complete:** direct item passthrough on wall tunnels. Tunnel inventory methods resolve the matching machine face and delegate to the adjacent overworld inventory; no item buffer or item hopping is used on this path.
+- **Next:** fluid/RF/EU proxies, AE2, ComputerCraft, and removal of the legacy interface block registry/classes.
 
 #### Open decisions
 

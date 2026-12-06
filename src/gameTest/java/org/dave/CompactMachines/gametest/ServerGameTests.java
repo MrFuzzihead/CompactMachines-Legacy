@@ -6,8 +6,11 @@ import java.util.UUID;
 
 import net.minecraft.block.Block;
 import net.minecraft.command.ICommand;
+import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.init.Blocks;
+import net.minecraft.init.Items;
+import net.minecraft.inventory.IInventory;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.crafting.CraftingManager;
@@ -323,6 +326,50 @@ public final class ServerGameTests {
         boolean duplicate = new ItemTunnelTool()
             .onItemUse(new ItemStack(ModItems.tunneltool), null, machineWorld, x, y, z, 0, 0.5F, 0.5F, 0.5F);
         GameTestSupport.check("a second tunnel on the same face is rejected", !duplicate);
+
+        WorldServer overworld = MinecraftServer.getServer()
+            .worldServerForDimension(0);
+        TestInventory outside = new TestInventory(2);
+        overworld.setBlock(MACHINE_X, MACHINE_Y, MACHINE_Z - 1, ModBlocks.tunnel, 0, 3);
+        overworld.setTileEntity(MACHINE_X, MACHINE_Y, MACHINE_Z - 1, outside);
+        GameTestSupport.check(
+            "the test outside inventory is attached",
+            overworld.getTileEntity(MACHINE_X, MACHINE_Y, MACHINE_Z - 1) == outside);
+        GameTestSupport.check(
+            "the test machine is registered with the room",
+            CompactMachines.instance.entangleRegistry.getMachinesForCoord(machineCoords) != null);
+
+        GameTestSupport.check(
+            "the tunnel exposes the outside inventory size",
+            tunnel.getSizeInventory() == outside.getSizeInventory());
+        GameTestSupport.check(
+            "the tunnel exposes the outside inventory slots",
+            tunnel.getAccessibleSlotsFromSide(ForgeDirection.SOUTH.ordinal()).length == 2);
+        tile.markDirty();
+
+        ItemStack inserted = new ItemStack(Items.apple, 3);
+        tunnel.setInventorySlotContents(0, inserted);
+        GameTestSupport.check(
+            "items inserted into the tunnel appear in the outside inventory",
+            outside.getStackInSlot(0) == inserted);
+        GameTestSupport.check(
+            "the tunnel does not retain a duplicate item buffer",
+            tunnel.getStorageItem()
+                .getStackInSlot(0) == null);
+
+        outside.setInventorySlotContents(1, new ItemStack(Items.apple, 2));
+        ItemStack extracted = tunnel.decrStackSize(1, 1);
+        GameTestSupport.check(
+            "items extracted through the tunnel come from the outside inventory",
+            extracted != null && extracted.stackSize == 1);
+        GameTestSupport.check(
+            "extraction updates the outside inventory",
+            outside.getStackInSlot(1) != null && outside.getStackInSlot(1).stackSize == 1);
+
+        overworld.setBlockToAir(MACHINE_X, MACHINE_Y, MACHINE_Z - 1);
+        GameTestSupport.check(
+            "a tunnel with no outside inventory has no item slots",
+            tunnel.getSizeInventory() == 0 && tunnel.getStackInSlot(0) == null);
 
         FluxSharedStorage flux = (FluxSharedStorage) tunnel.getStorageFlux();
         GameTestSupport.check("the wall tunnel has shared flux storage", flux != null);
@@ -772,6 +819,82 @@ public final class ServerGameTests {
 
         GameTestSupport.check("the item duct bridge inserts the buffer stack", duct.inserted == 7);
         GameTestSupport.check("the item duct bridge drains the buffer", storage.getStackInSlot(0) == null);
+    }
+
+    private static final class TestInventory extends TileEntity implements IInventory {
+
+        private final ItemStack[] stacks;
+
+        private TestInventory(int size) {
+            stacks = new ItemStack[size];
+        }
+
+        @Override
+        public int getSizeInventory() {
+            return stacks.length;
+        }
+
+        @Override
+        public ItemStack getStackInSlot(int slot) {
+            return stacks[slot];
+        }
+
+        @Override
+        public ItemStack decrStackSize(int slot, int amount) {
+            ItemStack stack = stacks[slot];
+            if (stack == null) {
+                return null;
+            }
+            if (stack.stackSize <= amount) {
+                stacks[slot] = null;
+                return stack;
+            }
+            return stack.splitStack(amount);
+        }
+
+        @Override
+        public ItemStack getStackInSlotOnClosing(int slot) {
+            ItemStack stack = stacks[slot];
+            stacks[slot] = null;
+            return stack;
+        }
+
+        @Override
+        public void setInventorySlotContents(int slot, ItemStack stack) {
+            stacks[slot] = stack;
+            markDirty();
+        }
+
+        @Override
+        public String getInventoryName() {
+            return "cm-gametest-outside";
+        }
+
+        @Override
+        public boolean hasCustomInventoryName() {
+            return false;
+        }
+
+        @Override
+        public int getInventoryStackLimit() {
+            return 64;
+        }
+
+        @Override
+        public boolean isUseableByPlayer(EntityPlayer player) {
+            return false;
+        }
+
+        @Override
+        public void openInventory() {}
+
+        @Override
+        public void closeInventory() {}
+
+        @Override
+        public boolean isItemValidForSlot(int slot, ItemStack stack) {
+            return true;
+        }
     }
 
     private static final class TestItemDuct extends TileEntity implements IItemDuct {

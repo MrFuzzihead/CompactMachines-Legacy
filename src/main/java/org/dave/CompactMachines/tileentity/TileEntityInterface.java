@@ -279,12 +279,16 @@ public class TileEntityInterface extends TileEntityCM
             SharedStorageHandler handler = storageHandler();
             if (handler != null) {
                 for (AbstractSharedStorage storage : handler.getAllHoppingStorages(coords, side)) {
-                    if (storage instanceof AbstractHoppingStorage) {
+                    if (storage instanceof AbstractHoppingStorage && isHoppingEnabled(storage)) {
                         hopStorage((AbstractHoppingStorage) storage, tileEntityInside);
                     }
                 }
             }
         }
+    }
+
+    protected boolean isHoppingEnabled(AbstractSharedStorage storage) {
+        return true;
     }
 
     private void hopStorage(AbstractHoppingStorage storage, TileEntity tileEntityInside) {
