@@ -7,6 +7,7 @@ import java.util.List;
 import net.minecraft.block.Block;
 import net.minecraft.client.gui.GuiButton;
 import net.minecraft.client.gui.GuiScreen;
+import net.minecraft.client.renderer.Tessellator;
 import net.minecraft.client.renderer.texture.TextureMap;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
@@ -42,7 +43,9 @@ public class GuiMachinePreview extends GuiScreen {
     private int tileSize = 12;
     private int mapLeft;
     private int mapTop;
+    private boolean isometric;
     private GuiButton refreshButton;
+    private GuiButton viewButton;
     private int ticksSinceRefresh;
     private boolean waitingForPreview;
 
@@ -62,7 +65,7 @@ public class GuiMachinePreview extends GuiScreen {
         super.initGui();
         int mapSize = Math.max(0, size * tileSize);
         panelWidth = Math.max(180, mapSize + 16);
-        panelHeight = Math.max(104, mapSize + 64);
+        panelHeight = Math.max(128, mapSize + 88);
         left = (width - panelWidth) / 2;
         top = (height - panelHeight) / 2;
 
@@ -82,6 +85,8 @@ public class GuiMachinePreview extends GuiScreen {
                 70,
                 20,
                 StatCollector.translateToLocal("gui.cm:machine.preview.done")));
+        viewButton = new GuiButton(2, left + 8, top + panelHeight - 52, 70, 20, "Iso View");
+        buttonList.add(viewButton);
         ticksSinceRefresh = 0;
     }
 
@@ -135,6 +140,9 @@ public class GuiMachinePreview extends GuiScreen {
             requestRefresh();
         } else if (button.id == 1) {
             closeToMachine();
+        } else if (button.id == 2) {
+            isometric = !isometric;
+            viewButton.displayString = isometric ? "Top View" : "Iso View";
         }
     }
 
@@ -190,13 +198,18 @@ public class GuiMachinePreview extends GuiScreen {
 
         drawCenteredString(
             fontRendererObj,
-            "Layer " + layer + " / " + (size - 1) + "  (scroll)",
+            isometric ? "Isometric surface" : "Layer " + layer + " / " + (size - 1) + "  (scroll)",
             width / 2,
             top + 18,
             0x606060);
 
         mapLeft = left + (panelWidth - size * tileSize) / 2;
         mapTop = top + 30;
+        if (isometric) {
+            drawIsometric();
+            super.drawScreen(mouseX, mouseY, partialTicks);
+            return;
+        }
         for (int x = 0; x < size; x++) {
             for (int z = 0; z < size; z++) {
                 int cellX = mapLeft + x * tileSize;
@@ -244,6 +257,54 @@ public class GuiMachinePreview extends GuiScreen {
         drawBlockTooltip(mouseX, mouseY);
     }
 
+    private void drawIsometric() {
+        int isoLeft = left + panelWidth / 2;
+        int isoTop = mapTop + 38;
+        int isoWidth = 8;
+        int isoHeight = 4;
+        Tessellator tessellator = Tessellator.instance;
+        mc.getTextureManager()
+            .bindTexture(TextureMap.locationBlocksTexture);
+
+        for (int z = size - 1; z >= 0; z--) {
+            for (int x = 0; x < size; x++) {
+                int height = topHeights[z * size + x];
+                if (height < 0) {
+                    continue;
+                }
+
+                int index = (height * size + z) * size + x;
+                if (index < 0 || index >= cells.length || cells[index] < 0) {
+                    continue;
+                }
+
+                int packed = cells[index];
+                Block block = Block.getBlockById(packed & 0xFFFF);
+                int metadata = (packed >> 16) & 0xFF;
+                IIcon icon = block == null ? null : block.getIcon(1, metadata);
+                if (icon == null && block != null) {
+                    icon = block.getIcon(0, metadata);
+                }
+                if (icon == null) {
+                    continue;
+                }
+
+                int sx = isoLeft + (x - z) * isoWidth / 2;
+                int sy = isoTop + (x + z) * isoHeight - height * isoHeight;
+                float brightness = 0.65F + 0.35F * Math.min(1.0F, height / (float) Math.max(1, size - 1));
+                GL11.glColor4f(brightness, brightness, brightness, 1.0F);
+                tessellator.startDrawingQuads();
+                tessellator.setNormal(0.0F, 1.0F, 0.0F);
+                tessellator.addVertexWithUV(sx, sy, zLevel, icon.getMinU(), icon.getMinV());
+                tessellator.addVertexWithUV(sx + isoWidth / 2, sy + isoHeight, zLevel, icon.getMaxU(), icon.getMinV());
+                tessellator.addVertexWithUV(sx, sy + isoHeight * 2, zLevel, icon.getMaxU(), icon.getMaxV());
+                tessellator.addVertexWithUV(sx - isoWidth / 2, sy + isoHeight, zLevel, icon.getMinU(), icon.getMaxV());
+                tessellator.draw();
+                GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
+            }
+        }
+    }
+
     private void drawMarkers(int x, int z, int cellX, int cellY) {
         for (int i = 0; i + 2 < tilePositions.length; i += 3) {
             if (tilePositions[i] == x && tilePositions[i + 1] == layer && tilePositions[i + 2] == z) {
@@ -258,7 +319,7 @@ public class GuiMachinePreview extends GuiScreen {
     }
 
     private void drawBlockTooltip(int mouseX, int mouseY) {
-        if (size <= 0 || cells == null || mouseX < mapLeft || mouseY < mapTop) {
+        if (isometric || size <= 0 || cells == null || mouseX < mapLeft || mouseY < mapTop) {
             return;
         }
 
