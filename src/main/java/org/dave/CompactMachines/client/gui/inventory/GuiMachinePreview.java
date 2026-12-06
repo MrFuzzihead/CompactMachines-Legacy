@@ -11,6 +11,7 @@ import org.dave.CompactMachines.network.MessageMachinePreviewRequest;
 import org.dave.CompactMachines.network.MessageMachinePreviewResponse;
 import org.dave.CompactMachines.network.PacketHandler;
 import org.dave.CompactMachines.tileentity.TileEntityMachine;
+import org.lwjgl.opengl.GL11;
 
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
@@ -27,6 +28,8 @@ public class GuiMachinePreview extends GuiScreen {
     private int panelHeight;
     private int tileSize = 12;
     private GuiButton refreshButton;
+    private int ticksSinceRefresh;
+    private boolean waitingForPreview;
 
     public GuiMachinePreview(TileEntityMachine machine, int size, int[] cells) {
         this.machine = machine;
@@ -59,6 +62,7 @@ public class GuiMachinePreview extends GuiScreen {
                 70,
                 20,
                 StatCollector.translateToLocal("gui.cm:machine.preview.done")));
+        ticksSinceRefresh = 0;
     }
 
     public void applyPreview(MessageMachinePreviewResponse response) {
@@ -68,6 +72,7 @@ public class GuiMachinePreview extends GuiScreen {
 
         size = response.getSize();
         cells = response.getCells();
+        waitingForPreview = false;
         if (refreshButton != null) {
             refreshButton.displayString = StatCollector.translateToLocal("gui.cm:machine.preview.refresh");
         }
@@ -76,11 +81,28 @@ public class GuiMachinePreview extends GuiScreen {
     @Override
     protected void actionPerformed(GuiButton button) {
         if (button.id == 0) {
-            refreshButton.displayString = StatCollector.translateToLocal("gui.cm:machine.preview.loading");
-            PacketHandler.INSTANCE.sendToServer(new MessageMachinePreviewRequest(machine.coords));
+            requestRefresh();
         } else if (button.id == 1) {
             closeToMachine();
         }
+    }
+
+    @Override
+    public void updateScreen() {
+        super.updateScreen();
+        ticksSinceRefresh++;
+        if (ticksSinceRefresh >= 20 && !waitingForPreview) {
+            requestRefresh();
+        }
+    }
+
+    private void requestRefresh() {
+        ticksSinceRefresh = 0;
+        waitingForPreview = true;
+        if (refreshButton != null) {
+            refreshButton.displayString = StatCollector.translateToLocal("gui.cm:machine.preview.loading");
+        }
+        PacketHandler.INSTANCE.sendToServer(new MessageMachinePreviewRequest(machine.coords));
     }
 
     @Override
@@ -129,11 +151,22 @@ public class GuiMachinePreview extends GuiScreen {
                 if (icon == null) {
                     icon = block.getIcon(0, metadata);
                 }
+                float brightness = 0.65F + 0.35F * Math.min(1.0F, cells[index + 2] / (float) Math.max(1, size - 1));
+                GL11.glColor4f(brightness, brightness, brightness, 1.0F);
                 if (icon != null) {
                     mc.getTextureManager()
                         .bindTexture(TextureMap.locationBlocksTexture);
                     drawTexturedModelRectFromIcon(cellX, cellY, icon, tileSize, tileSize);
+                } else {
+                    drawRect(
+                        cellX,
+                        cellY,
+                        cellX + tileSize,
+                        cellY + tileSize,
+                        0xFF000000 | block.getMaterial()
+                            .getMaterialMapColor().colorValue);
                 }
+                GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
             }
         }
 
