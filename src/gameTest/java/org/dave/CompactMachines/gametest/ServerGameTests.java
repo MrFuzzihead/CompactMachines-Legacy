@@ -376,6 +376,13 @@ public final class ServerGameTests {
         GameTestSupport.check("the wall tunnel keeps the north side", tunnel.side == ForgeDirection.NORTH.ordinal());
         GameTestSupport
             .check("the wall tunnel accepts energy connections", tunnel.canConnectEnergy(ForgeDirection.NORTH));
+        GameTestSupport.check(
+            "the wall tunnel is mapped to its room face",
+            CompactMachines.instance.machineHandler.getTunnel(machineCoords, ForgeDirection.NORTH.ordinal()) != null);
+
+        boolean duplicate = new ItemTunnelTool()
+            .onItemUse(new ItemStack(ModItems.tunneltool), null, machineWorld, x, y, z, 0, 0.5F, 0.5F, 0.5F);
+        GameTestSupport.check("a second tunnel on the same face is rejected", !duplicate);
 
         FluxSharedStorage flux = (FluxSharedStorage) tunnel.getStorageFlux();
         GameTestSupport.check("the wall tunnel has shared flux storage", flux != null);
@@ -424,6 +431,9 @@ public final class ServerGameTests {
         GameTestSupport.check(
             "the removed wall tunnel restores the inner wall",
             machineWorld.getBlock(x, y, z) == ModBlocks.innerwall);
+        GameTestSupport.check(
+            "removing a wall tunnel clears its room-face link",
+            CompactMachines.instance.machineHandler.getTunnel(machineCoords, ForgeDirection.NORTH.ordinal()) == null);
     }
 
     private static final class EnergyTarget extends TileEntity implements IEnergyHandler {

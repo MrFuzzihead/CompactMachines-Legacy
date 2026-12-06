@@ -97,6 +97,33 @@ public class MachineSaveDataTest {
     }
 
     @Test
+    public void tunnelLinksRoundTripAndAreDroppedWithTheirRoom() {
+        MachineSaveData original = new MachineSaveData("test");
+        original.roomSizes.put(3, 2);
+        original.setTunnel(3, 2, 10, 41, 20);
+        original.setTunnel(3, 3, 10, 41, 21);
+
+        Assert.assertNotNull(original.getTunnel(3, 2));
+        Assert.assertEquals(20, original.getTunnel(3, 2).posZ);
+        Assert.assertEquals(21, original.getTunnel(3, 3).posZ);
+
+        NBTTagCompound tag = new NBTTagCompound();
+        original.writeToNBT(tag);
+        MachineSaveData restored = new MachineSaveData("test");
+        restored.readFromNBT(tag);
+
+        Assert.assertNotNull(restored.getTunnel(3, 2));
+        Assert.assertEquals(10, restored.getTunnel(3, 2).posX);
+        Assert.assertEquals(41, restored.getTunnel(3, 2).posY);
+        Assert.assertEquals(20, restored.getTunnel(3, 2).posZ);
+        Assert.assertEquals(21, restored.getTunnel(3, 3).posZ);
+
+        restored.removeRoom(3);
+        Assert.assertNull(restored.getTunnel(3, 2));
+        Assert.assertNull(restored.getTunnel(3, 3));
+    }
+
+    @Test
     public void removingARoomAlsoDropsItsSpawnPoint() {
         MachineSaveData data = new MachineSaveData("test");
         data.roomSizes.put(3, 2);

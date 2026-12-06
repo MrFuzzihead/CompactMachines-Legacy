@@ -65,6 +65,15 @@ public class ItemTunnelTool extends ItemCM {
             return false;
         }
 
+        ChunkCoordinates existing = data.getTunnel(roomId, side);
+        if (existing != null) {
+            TileEntity existingTile = world.getTileEntity(existing.posX, existing.posY, existing.posZ);
+            if (existingTile instanceof TileEntityTunnel) {
+                return false;
+            }
+            data.removeTunnel(roomId, side);
+        }
+
         Block previousBlock = currentBlock;
         int previousMeta = world.getBlockMetadata(x, y, z);
         world.setBlock(x, y, z, ModBlocks.tunnel, 0, 3);
@@ -76,6 +85,7 @@ public class ItemTunnelTool extends ItemCM {
         TileEntityTunnel tunnel = (TileEntityTunnel) placed;
         tunnel.setCoordSide(roomId, side);
         tunnel.setOriginalBlock(previousBlock, previousMeta);
+        data.setTunnel(roomId, side, x, y, z);
         tunnel.markDirty();
         world.markBlockForUpdate(x, y, z);
         // The setBlock call above notifies neighbors before the new tunnel knows its room/side. Notify again now
@@ -110,6 +120,13 @@ public class ItemTunnelTool extends ItemCM {
             }
 
             restore = isPresetInterface(data, roomId, side, x, y, z) ? ModBlocks.interfaceblock : ModBlocks.innerwall;
+        }
+
+        if (roomId >= 0 && side >= 0) {
+            ChunkCoordinates mapped = data.getTunnel(roomId, side);
+            if (mapped != null && mapped.posX == x && mapped.posY == y && mapped.posZ == z) {
+                data.removeTunnel(roomId, side);
+            }
         }
 
         world.setBlock(x, y, z, restore, restoreMeta, 3);

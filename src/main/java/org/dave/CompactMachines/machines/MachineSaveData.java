@@ -45,6 +45,7 @@ public class MachineSaveData extends WorldSavedData {
     HashMap<UUID, Integer> bedLocations = new HashMap<UUID, Integer>();
     HashMap<Integer, ChunkCoordinates> roomPositions = new HashMap<Integer, ChunkCoordinates>();
     HashMap<Integer, HashMap<Integer, ChunkCoordinates>> redstoneTunnels = new HashMap<Integer, HashMap<Integer, ChunkCoordinates>>();
+    HashMap<Integer, HashMap<Integer, ChunkCoordinates>> tunnels = new HashMap<Integer, HashMap<Integer, ChunkCoordinates>>();
 
     private static HashMap<Integer, ChunkCoordinates> clientRoomPositions = new HashMap<Integer, ChunkCoordinates>();
     private static HashMap<Integer, Integer> clientRoomSizes = new HashMap<Integer, Integer>();
@@ -161,6 +162,7 @@ public class MachineSaveData extends WorldSavedData {
         roomAllowlists.remove(coord);
         roomPositions.remove(coord);
         redstoneTunnels.remove(coord);
+        tunnels.remove(coord);
         Iterator<Map.Entry<UUID, Integer>> beds = bedLocations.entrySet()
             .iterator();
         while (beds.hasNext()) {
@@ -228,6 +230,19 @@ public class MachineSaveData extends WorldSavedData {
         roomAllowlists.clear();
         bedLocations.clear();
         redstoneTunnels.clear();
+        tunnels.clear();
+        if (nbt.hasKey("tunnels")) {
+            NBTTagList tunnelList = nbt.getTagList("tunnels", 10);
+            for (int i = 0; i < tunnelList.tagCount(); i++) {
+                NBTTagCompound tag = tunnelList.getCompoundTagAt(i);
+                setTunnel(
+                    tag.getInteger("coords"),
+                    tag.getInteger("side"),
+                    tag.getInteger("x"),
+                    tag.getInteger("y"),
+                    tag.getInteger("z"));
+            }
+        }
         if (nbt.hasKey("redstonetunnels")) {
             NBTTagList tunnelList = nbt.getTagList("redstonetunnels", 10);
             for (int i = 0; i < tunnelList.tagCount(); i++) {
@@ -409,6 +424,53 @@ public class MachineSaveData extends WorldSavedData {
             }
         }
         nbt.setTag("redstonetunnels", redstoneTunnelList);
+
+        NBTTagList tunnelList = new NBTTagList();
+        for (Map.Entry<Integer, HashMap<Integer, ChunkCoordinates>> roomEntry : tunnels.entrySet()) {
+            for (Map.Entry<Integer, ChunkCoordinates> sideEntry : roomEntry.getValue()
+                .entrySet()) {
+                NBTTagCompound tag = new NBTTagCompound();
+                ChunkCoordinates pos = sideEntry.getValue();
+                tag.setInteger("coords", roomEntry.getKey());
+                tag.setInteger("side", sideEntry.getKey());
+                tag.setInteger("x", pos.posX);
+                tag.setInteger("y", pos.posY);
+                tag.setInteger("z", pos.posZ);
+                tunnelList.appendTag(tag);
+            }
+        }
+        nbt.setTag("tunnels", tunnelList);
+    }
+
+    public void setTunnel(int coord, int side, int x, int y, int z) {
+        if (coord < 0 || side < 0 || side > 5) {
+            return;
+        }
+
+        HashMap<Integer, ChunkCoordinates> sides = tunnels.get(coord);
+        if (sides == null) {
+            sides = new HashMap<Integer, ChunkCoordinates>();
+            tunnels.put(coord, sides);
+        }
+        sides.put(side, new ChunkCoordinates(x, y, z));
+        markDirty();
+    }
+
+    public ChunkCoordinates getTunnel(int coord, int side) {
+        HashMap<Integer, ChunkCoordinates> sides = tunnels.get(coord);
+        return sides == null ? null : sides.get(side);
+    }
+
+    public void removeTunnel(int coord, int side) {
+        HashMap<Integer, ChunkCoordinates> sides = tunnels.get(coord);
+        if (sides == null) {
+            return;
+        }
+        sides.remove(side);
+        if (sides.isEmpty()) {
+            tunnels.remove(coord);
+        }
+        markDirty();
     }
 
     public void setRedstoneTunnel(int coord, int side, int x, int y, int z) {
