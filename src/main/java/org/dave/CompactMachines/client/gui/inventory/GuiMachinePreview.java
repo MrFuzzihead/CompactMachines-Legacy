@@ -14,6 +14,7 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.util.IIcon;
 import net.minecraft.util.StatCollector;
 
+import org.dave.CompactMachines.init.ModBlocks;
 import org.dave.CompactMachines.network.MessageMachinePreviewRequest;
 import org.dave.CompactMachines.network.MessageMachinePreviewResponse;
 import org.dave.CompactMachines.network.PacketHandler;
@@ -307,6 +308,10 @@ public class GuiMachinePreview extends GuiScreen {
                         }
                         int packed = cells[index];
                         Block block = Block.getBlockById(packed & 0xFFFF);
+                        if (block == ModBlocks.innerwall || block == ModBlocks.innerwalldecor
+                            || block == ModBlocks.innerwallcreative) {
+                            continue;
+                        }
                         int metadata = (packed >> 16) & 0xFF;
                         drawIsoBlock(
                             tessellator,
@@ -319,7 +324,7 @@ public class GuiMachinePreview extends GuiScreen {
                             isoTop,
                             isoWidth,
                             isoHeight,
-                            0.38F);
+                            0.62F);
                     }
                 }
             }
