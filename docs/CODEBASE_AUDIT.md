@@ -1322,7 +1322,7 @@ floor only once the optional-integration surface is excluded or mocked.
    clone-world renderer remains a separate large P3 item.
 4. Compact Sky/sky world — not planned.
 5. Sounds/particles (NEI/Waila compatibility is complete).
-6. Room upgrades/dynamic rooms (modern-port ideas).
+6. Room upgrades/dynamic rooms — not planned.
 
 **Deferred:** field projector/miniaturisation and its dependent multiblock recipe/crafting work. This is a
 nice-to-have, not a missing functional capability, so it should only be revisited if a concrete gameplay use case
@@ -1424,12 +1424,39 @@ P3 item, not another incremental preview slice.
 | Compact Sky / sky world | Not planned | Not worth the world-generation compatibility and maintenance risk for this legacy port. | — |
 | Sounds/particles | Not started | Entry/exit, tunnel placement/removal, projector-like effects. Low gameplay risk. | S |
 | Advanced JEI/TOP compatibility | Complete for 1.7.10 | NEI pages and Waila providers are implemented; JEI/TOP are not practical 1.7.10 targets. | — |
-| Room upgrades / dynamic rooms | Not started | Modern-port concept; modular per-room upgrades and optionally dynamic room shapes/sizes. | L |
+| Room upgrades / dynamic rooms | Not planned | Deferred out of scope for this legacy port; would require a new room-data architecture. | — |
 | Schemas / room templates | Deferred admin tooling | Save/load/backup only without the field projector; permission-gate because loading can duplicate blocks/items. | M/L |
 | Field projector / miniaturisation | Deferred | Non-functional nice-to-have; JSON multiblock recipes, multiblock crafting and projector config deferred with it. | L |
 | Tunnel cross-face rotation | Intentionally not planned | Current tunnels are physical-face based and redstone tunnels are mapped per face. Revisit only if a concrete need appears. | M |
 | Tunnel multiplicity decision | Open design question | Normal tunnels currently allow multiple ports per face sharing one buffer/mode; CM3 maps one tunnel per side. | S/M |
 | GUI buffer presentation | Deferred polish | The machine/interface GUI still draws type gauges over item slots; separate gauges or a dedicated side-buffer panel would be clearer. | S/M |
+
+### Planned direction: capability-style passthrough tunnels
+
+The current tunnel implementation is still the legacy buffer model: a room face owns shared item/fluid/RF/EU
+buffers and the tunnel/interface exposes them. The next tunnel direction is to imitate CM3 more closely: a tunnel
+is a **proxy to the block adjacent to the corresponding outside machine face**, not a buffer.
+
+1.7.10 has no Forge capability system, so the proxy must be implemented per interface:
+
+- `IInventory` / `ISidedInventory` for items.
+- `IFluidHandler` for fluids.
+- CoFH `IEnergyHandler` for RF.
+- IC2 `IEnergySink` / `IEnergySource` for EU.
+- Optional mod interfaces (AE2/OC/PR/etc.) as separate later adapters.
+
+Required architecture:
+
+1. Persist one tunnel position per room face (or otherwise make the outside-face mapping unambiguous).
+2. Resolve the outside machine block from the room via `EntangleRegistry`.
+3. Resolve the inside block adjacent to the tunnel and the outside block adjacent to the machine face.
+4. Delegate requests directly between the two tiles, with correct side translation.
+5. Remove buffer creation/hopping for passthrough tunnels; retain legacy interfaces only if compatibility is needed.
+6. Add tests for proxying, side direction, chunk unload behavior, and no duplicate/loop transfers.
+
+This is a large architectural change, not a small tunnel patch. A safe first slice is item-only passthrough for wall
+tunnels, one tunnel per face, while leaving the existing interfaces/buffers in place until the proxy behavior is
+validated.
 
 ### Recommended order
 
