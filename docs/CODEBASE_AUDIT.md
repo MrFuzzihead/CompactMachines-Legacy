@@ -1320,7 +1320,7 @@ floor only once the optional-integration surface is excluded or mocked.
    backup tooling, not a normal-player feature; loading can duplicate blocks/items, so it must be permission-gated.
 3. Live machine preview â€” lightweight snapshot/map/isometric preview is implemented; the CM3-style
    clone-world renderer remains a separate large P3 item.
-4. Compact Sky/sky world.
+4. Compact Sky/sky world — not planned.
 5. Sounds/particles (NEI/Waila compatibility is complete).
 6. Room upgrades/dynamic rooms (modern-port ideas).
 
@@ -1421,10 +1421,10 @@ P3 item, not another incremental preview slice.
 | Item | Status | Notes | Effort |
 |---|---|---|---|
 | Clone-world live preview renderer | Not started | Current preview is snapshot/map/isometric. Full parity needs a client-side preview world, block/tile/entity rendering, display lists, camera controls and render-state handling. | L |
-| Compact Sky / sky world | Not started | Separate world-generation feature: sky world type, chunk generator, borders and events. | L |
+| Compact Sky / sky world | Not planned | Not worth the world-generation compatibility and maintenance risk for this legacy port. | — |
 | Sounds/particles | Not started | Entry/exit, tunnel placement/removal, projector-like effects. Low gameplay risk. | S |
 | Advanced JEI/TOP compatibility | Complete for 1.7.10 | NEI pages and Waila providers are implemented; JEI/TOP are not practical 1.7.10 targets. | — |
-| Room upgrades / dynamic rooms | Not started | Modern-port concept; changes room size/config semantics. | L |
+| Room upgrades / dynamic rooms | Not started | Modern-port concept; modular per-room upgrades and optionally dynamic room shapes/sizes. | L |
 | Schemas / room templates | Deferred admin tooling | Save/load/backup only without the field projector; permission-gate because loading can duplicate blocks/items. | M/L |
 | Field projector / miniaturisation | Deferred | Non-functional nice-to-have; JSON multiblock recipes, multiblock crafting and projector config deferred with it. | L |
 | Tunnel cross-face rotation | Intentionally not planned | Current tunnels are physical-face based and redstone tunnels are mapped per face. Revisit only if a concrete need appears. | M |
