@@ -93,6 +93,7 @@ Rewrite this file for the next batch after the pending checks are validated.
 - [ ] The Iso View button shows a height-shaded isometric surface; Top View returns to the layer map.
 - [ ] Entering Iso View enables X-Ray by default; X-Ray Off returns to the opaque surface.
 - [ ] X-Ray hides plain room wall/floor blocks so actual contents are readable.
+- [ ] Isometric blocks show top and side faces with height/depth.
 - [ ] An empty room shows the floor/basic layout without crashing.
 - [ ] A locked room without access shows the no-preview message.
 - [ ] The preview does not interfere with the side-buffer slots or tooltips.

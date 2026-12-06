@@ -298,7 +298,7 @@ public class GuiMachinePreview extends GuiScreen {
                         minX = Math.min(minX, sx - baseWidth / 2.0D);
                         maxX = Math.max(maxX, sx + baseWidth / 2.0D);
                         minY = Math.min(minY, sy);
-                        maxY = Math.max(maxY, sy + baseHeight * 2.0D);
+                        maxY = Math.max(maxY, sy + baseHeight * 2.0D + baseHeight * 2.0D);
                         found = true;
                     }
                 }
@@ -315,7 +315,7 @@ public class GuiMachinePreview extends GuiScreen {
                     minX = Math.min(minX, sx - baseWidth / 2.0D);
                     maxX = Math.max(maxX, sx + baseWidth / 2.0D);
                     minY = Math.min(minY, sy);
-                    maxY = Math.max(maxY, sy + baseHeight * 2.0D);
+                    maxY = Math.max(maxY, sy + baseHeight * 2.0D + baseHeight * 2.0D);
                     found = true;
                 }
             }
@@ -448,24 +448,80 @@ public class GuiMachinePreview extends GuiScreen {
             return;
         }
 
-        IIcon icon = block.getIcon(1, metadata);
-        if (icon == null) {
-            icon = block.getIcon(0, metadata);
+        IIcon topIcon = block.getIcon(1, metadata);
+        if (topIcon == null) {
+            topIcon = block.getIcon(0, metadata);
         }
-        if (icon == null) {
+        if (topIcon == null) {
             return;
         }
 
         int sx = isoLeft + (x - z) * isoWidth / 2;
         int sy = isoTop + (x + z) * isoHeight - height * isoHeight;
+        int halfWidth = isoWidth / 2;
+        int depth = isoHeight * 2;
         float brightness = 0.65F + 0.35F * Math.min(1.0F, height / (float) Math.max(1, size - 1));
+
+        IIcon leftIcon = block.getIcon(2, metadata);
+        IIcon rightIcon = block.getIcon(5, metadata);
+        if (leftIcon == null) {
+            leftIcon = topIcon;
+        }
+        if (rightIcon == null) {
+            rightIcon = topIcon;
+        }
+
+        // Left side
+        GL11.glColor4f(brightness * 0.62F, brightness * 0.62F, brightness * 0.62F, alpha);
+        drawIsoQuad(
+            tessellator,
+            leftIcon,
+            sx - halfWidth,
+            sy + isoHeight,
+            sx,
+            sy + isoHeight * 2,
+            sx,
+            sy + isoHeight * 2 + depth,
+            sx - halfWidth,
+            sy + isoHeight + depth);
+
+        // Right side
+        GL11.glColor4f(brightness * 0.78F, brightness * 0.78F, brightness * 0.78F, alpha);
+        drawIsoQuad(
+            tessellator,
+            rightIcon,
+            sx,
+            sy + isoHeight * 2,
+            sx + halfWidth,
+            sy + isoHeight,
+            sx + halfWidth,
+            sy + isoHeight + depth,
+            sx,
+            sy + isoHeight * 2 + depth);
+
+        // Top face
         GL11.glColor4f(brightness, brightness, brightness, alpha);
+        drawIsoQuad(
+            tessellator,
+            topIcon,
+            sx,
+            sy,
+            sx + halfWidth,
+            sy + isoHeight,
+            sx,
+            sy + isoHeight * 2,
+            sx - halfWidth,
+            sy + isoHeight);
+    }
+
+    private void drawIsoQuad(Tessellator tessellator, IIcon icon, int x1, int y1, int x2, int y2, int x3, int y3,
+        int x4, int y4) {
         tessellator.startDrawingQuads();
         tessellator.setNormal(0.0F, 1.0F, 0.0F);
-        tessellator.addVertexWithUV(sx, sy, zLevel, icon.getMinU(), icon.getMinV());
-        tessellator.addVertexWithUV(sx + isoWidth / 2, sy + isoHeight, zLevel, icon.getMaxU(), icon.getMinV());
-        tessellator.addVertexWithUV(sx, sy + isoHeight * 2, zLevel, icon.getMaxU(), icon.getMaxV());
-        tessellator.addVertexWithUV(sx - isoWidth / 2, sy + isoHeight, zLevel, icon.getMinU(), icon.getMaxV());
+        tessellator.addVertexWithUV(x1, y1, zLevel, icon.getMinU(), icon.getMinV());
+        tessellator.addVertexWithUV(x2, y2, zLevel, icon.getMaxU(), icon.getMinV());
+        tessellator.addVertexWithUV(x3, y3, zLevel, icon.getMaxU(), icon.getMaxV());
+        tessellator.addVertexWithUV(x4, y4, zLevel, icon.getMinU(), icon.getMaxV());
         tessellator.draw();
     }
 
