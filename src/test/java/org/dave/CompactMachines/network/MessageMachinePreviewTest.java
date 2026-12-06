@@ -10,7 +10,7 @@ public class MessageMachinePreviewTest {
 
     @Test
     public void previewCellsRoundTrip() {
-        int[] cells = new int[] { 1, 0, 4, 2, 3, 5, -1, -1, -1 };
+        int[] cells = new int[] { 1, 2, 3, -1, 5, 6, -1, 8, 9 };
         MessageMachinePreviewResponse response = new MessageMachinePreviewResponse(7, 3, cells);
 
         ByteBuf buffer = Unpooled.buffer();

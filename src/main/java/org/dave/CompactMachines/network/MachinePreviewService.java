@@ -40,7 +40,7 @@ public final class MachinePreviewService {
 
         int size = Reference.getBoxSize(data.getRoomSize(roomId));
         ChunkCoordinates origin = data.getRoomOrigin(roomId);
-        int[] cells = new int[size * size * size * 3];
+        int[] cells = new int[size * size * size];
         Arrays.fill(cells, -1);
 
         for (int y = 0; y < size; y++) {
@@ -52,10 +52,10 @@ public final class MachinePreviewService {
                         continue;
                     }
 
-                    int index = ((y * size + z) * size + x) * 3;
-                    cells[index] = net.minecraft.block.Block.getIdFromBlock(block);
-                    cells[index + 1] = world.getBlockMetadata(origin.posX + x, origin.posY + y, origin.posZ + z);
-                    cells[index + 2] = y;
+                    int index = (y * size + z) * size + x;
+                    int blockId = net.minecraft.block.Block.getIdFromBlock(block) & 0xFFFF;
+                    int metadata = world.getBlockMetadata(origin.posX + x, origin.posY + y, origin.posZ + z) & 0xFF;
+                    cells[index] = blockId | (metadata << 16) | (y << 24);
                 }
             }
         }

@@ -97,8 +97,8 @@ public class GuiMachinePreview extends GuiScreen {
             for (int y = size - 1; y >= 0; y--) {
                 for (int z = 0; z < size; z++) {
                     for (int x = 0; x < size; x++) {
-                        int index = ((y * size + z) * size + x) * 3;
-                        if (index + 2 < cells.length && cells[index + 2] >= 0 && topHeights[z * size + x] < 0) {
+                        int index = (y * size + z) * size + x;
+                        if (index < cells.length && cells[index] >= 0 && topHeights[z * size + x] < 0) {
                             topHeights[z * size + x] = y;
                             highest = Math.max(highest, y);
                         }
@@ -185,17 +185,18 @@ public class GuiMachinePreview extends GuiScreen {
                 int cellY = mapTop + z * tileSize;
                 drawRect(cellX, cellY, cellX + tileSize, cellY + tileSize, (x + z) % 2 == 0 ? 0xFF9A9A9A : 0xFF8C8C8C);
 
-                int index = ((layer * size + z) * size + x) * 3;
-                if (index + 2 >= cells.length || cells[index + 2] < 0) {
+                int index = (layer * size + z) * size + x;
+                if (index >= cells.length || cells[index] < 0) {
                     continue;
                 }
 
-                Block block = Block.getBlockById(cells[index]);
+                int packed = cells[index];
+                Block block = Block.getBlockById(packed & 0xFFFF);
                 if (block == null || block == net.minecraft.init.Blocks.air) {
                     continue;
                 }
 
-                int metadata = cells[index + 1];
+                int metadata = (packed >> 16) & 0xFF;
                 IIcon icon = block.getIcon(1, metadata);
                 if (icon == null) {
                     icon = block.getIcon(0, metadata);
