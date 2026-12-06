@@ -37,8 +37,7 @@ public class GuiMachine extends AbstractGuiCM {
     private TileEntityMachine tileEntityMachine;
 
     private static int tankHeight = 16;
-    private int previewSize;
-    private int[] previewCells;
+    private MessageMachinePreviewResponse previewResponse;
     private GuiButton previewButton;
     private static int[] xPositions = new int[] { 80, 80, 80, 109, 109, 51 };
     private static int[] yPositions = new int[] { 66, 24, 45, 66, 45, 45 };
@@ -84,8 +83,8 @@ public class GuiMachine extends AbstractGuiCM {
         if (button.id == 0) {
             mc.displayGuiScreen(new GuiMachineAccess(tileEntityMachine.coords));
         } else if (button.id == 1 && tileEntityMachine.coords >= 0) {
-            if (previewCells != null && previewSize > 0) {
-                mc.displayGuiScreen(new GuiMachinePreview(tileEntityMachine, previewSize, previewCells));
+            if (previewResponse != null && previewResponse.getSize() > 0) {
+                mc.displayGuiScreen(new GuiMachinePreview(tileEntityMachine, previewResponse));
             } else {
                 previewButton.displayString = StatCollector.translateToLocal("gui.cm:machine.preview.loading");
                 PacketHandler.INSTANCE.sendToServer(new MessageMachinePreviewRequest(tileEntityMachine.coords));
@@ -98,12 +97,10 @@ public class GuiMachine extends AbstractGuiCM {
             return;
         }
 
-        previewSize = response.getSize();
-        previewCells = response.getCells();
+        previewResponse = response;
         if (previewButton != null) {
             previewButton.displayString = StatCollector.translateToLocal(
-                previewCells != null && previewSize > 0 ? "gui.cm:machine.preview.open"
-                    : "gui.cm:machine.preview.button");
+                previewResponse.getSize() > 0 ? "gui.cm:machine.preview.open" : "gui.cm:machine.preview.button");
         }
     }
 

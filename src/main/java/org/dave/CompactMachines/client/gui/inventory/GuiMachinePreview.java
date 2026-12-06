@@ -29,6 +29,10 @@ public class GuiMachinePreview extends GuiScreen {
     private final TileEntityMachine machine;
     private int size;
     private int[] cells;
+    private int[] tilePositions = new int[0];
+    private String[] tileTypes = new String[0];
+    private int[] entityPositions = new int[0];
+    private String[] entityTypes = new String[0];
     private int[] topHeights;
     private int layer;
     private int left;
@@ -42,10 +46,14 @@ public class GuiMachinePreview extends GuiScreen {
     private int ticksSinceRefresh;
     private boolean waitingForPreview;
 
-    public GuiMachinePreview(TileEntityMachine machine, int size, int[] cells) {
+    public GuiMachinePreview(TileEntityMachine machine, MessageMachinePreviewResponse response) {
         this.machine = machine;
-        this.size = size;
-        this.cells = cells;
+        this.size = response.getSize();
+        this.cells = response.getCells();
+        this.tilePositions = response.getTilePositions();
+        this.tileTypes = response.getTileTypes();
+        this.entityPositions = response.getEntityPositions();
+        this.entityTypes = response.getEntityTypes();
         rebuildLayers();
     }
 
@@ -85,6 +93,10 @@ public class GuiMachinePreview extends GuiScreen {
         int previousSize = size;
         size = response.getSize();
         cells = response.getCells();
+        tilePositions = response.getTilePositions();
+        tileTypes = response.getTileTypes();
+        entityPositions = response.getEntityPositions();
+        entityTypes = response.getEntityTypes();
         if (previousSize != size) {
             layer = 0;
         }
@@ -224,11 +236,25 @@ public class GuiMachinePreview extends GuiScreen {
                             .getMaterialMapColor().colorValue);
                 }
                 GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
+                drawMarkers(x, z, cellX, cellY);
             }
         }
 
         super.drawScreen(mouseX, mouseY, partialTicks);
         drawBlockTooltip(mouseX, mouseY);
+    }
+
+    private void drawMarkers(int x, int z, int cellX, int cellY) {
+        for (int i = 0; i + 2 < tilePositions.length; i += 3) {
+            if (tilePositions[i] == x && tilePositions[i + 1] == layer && tilePositions[i + 2] == z) {
+                drawRect(cellX + 3, cellY + 3, cellX + 7, cellY + 7, 0xFFFFD24A);
+            }
+        }
+        for (int i = 0; i + 2 < entityPositions.length; i += 3) {
+            if (entityPositions[i] == x && entityPositions[i + 1] == layer && entityPositions[i + 2] == z) {
+                drawRect(cellX + 8, cellY + 8, cellX + 11, cellY + 11, 0xFF5AB0FF);
+            }
+        }
     }
 
     private void drawBlockTooltip(int mouseX, int mouseY) {
@@ -261,6 +287,16 @@ public class GuiMachinePreview extends GuiScreen {
             }
         } else {
             lines.add(StatCollector.translateToLocal("gui.cm:machine.preview.empty"));
+        }
+        for (int i = 0; i < tileTypes.length && i * 3 + 2 < tilePositions.length; i++) {
+            if (tilePositions[i * 3] == x && tilePositions[i * 3 + 1] == layer && tilePositions[i * 3 + 2] == z) {
+                lines.add("Tile: " + tileTypes[i]);
+            }
+        }
+        for (int i = 0; i < entityTypes.length && i * 3 + 2 < entityPositions.length; i++) {
+            if (entityPositions[i * 3] == x && entityPositions[i * 3 + 1] == layer && entityPositions[i * 3 + 2] == z) {
+                lines.add("Entity: " + entityTypes[i]);
+            }
         }
         lines.add(StatCollector.translateToLocal("gui.cm:machine.preview.layer") + " " + layer);
         drawHoveringText(lines, mouseX, mouseY, fontRendererObj);

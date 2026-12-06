@@ -9,9 +9,20 @@ import io.netty.buffer.Unpooled;
 public class MessageMachinePreviewTest {
 
     @Test
-    public void previewCellsRoundTrip() {
+    public void previewCellsAndMarkersRoundTrip() {
         int[] cells = new int[] { 1, 2, 3, -1, 5, 6, -1, 8, 9 };
-        MessageMachinePreviewResponse response = new MessageMachinePreviewResponse(7, 3, cells);
+        int[] tilePositions = new int[] { 1, 2, 3 };
+        String[] tileTypes = new String[] { "TileEntityChest" };
+        int[] entityPositions = new int[] { 4, 5, 6 };
+        String[] entityTypes = new String[] { "Pig" };
+        MessageMachinePreviewResponse response = new MessageMachinePreviewResponse(
+            7,
+            3,
+            cells,
+            tilePositions,
+            tileTypes,
+            entityPositions,
+            entityTypes);
 
         ByteBuf buffer = Unpooled.buffer();
         response.toBytes(buffer);
@@ -22,5 +33,9 @@ public class MessageMachinePreviewTest {
         Assert.assertEquals(7, restored.getRoomId());
         Assert.assertEquals(3, restored.getSize());
         Assert.assertArrayEquals(cells, restored.getCells());
+        Assert.assertArrayEquals(tilePositions, restored.getTilePositions());
+        Assert.assertArrayEquals(tileTypes, restored.getTileTypes());
+        Assert.assertArrayEquals(entityPositions, restored.getEntityPositions());
+        Assert.assertArrayEquals(entityTypes, restored.getEntityTypes());
     }
 }

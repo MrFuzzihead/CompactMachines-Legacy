@@ -112,7 +112,8 @@
 > deferred with it.
 >
 > **P3 live-preview slice status:** the machine GUI now requests a top-surface block snapshot and renders a
-> top-down room preview with auto-refresh, height shading, mouse-wheel Y-layer browsing and tile tooltips.
+> top-down room preview with auto-refresh, height shading, mouse-wheel Y-layer browsing, tile tooltips and
+> tile-entity/entity markers.
 > Tile entities,
 > entities and a 3D/isometric view remain
 > future slices.

@@ -1,12 +1,18 @@
 package org.dave.CompactMachines.network;
 
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.List;
 import java.util.Map;
 
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.EntityList;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.init.Blocks;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.ChunkCoordinates;
+import net.minecraft.util.MathHelper;
 import net.minecraft.world.WorldServer;
 
 import org.dave.CompactMachines.CompactMachines;
@@ -60,7 +66,57 @@ public final class MachinePreviewService {
             }
         }
 
-        PacketHandler.INSTANCE.sendTo(new MessageMachinePreviewResponse(roomId, size, cells), player);
+        List<Integer> tilePositions = new ArrayList<Integer>();
+        List<String> tileTypes = new ArrayList<String>();
+        for (TileEntity tile : world.loadedTileEntityList) {
+            int x = tile.xCoord - origin.posX;
+            int y = tile.yCoord - origin.posY;
+            int z = tile.zCoord - origin.posZ;
+            if (x > 0 && x < size && y >= 0 && y < size && z > 0 && z < size && tilePositions.size() < 768) {
+                tilePositions.add(x);
+                tilePositions.add(y);
+                tilePositions.add(z);
+                tileTypes.add(
+                    tile.getClass()
+                        .getSimpleName());
+            }
+        }
+
+        List<Integer> entityPositions = new ArrayList<Integer>();
+        List<String> entityTypes = new ArrayList<String>();
+        for (Entity entity : world.loadedEntityList) {
+            int x = MathHelper.floor_double(entity.posX) - origin.posX;
+            int y = MathHelper.floor_double(entity.posY) - origin.posY;
+            int z = MathHelper.floor_double(entity.posZ) - origin.posZ;
+            if (x > 0 && x < size && y >= 0 && y < size && z > 0 && z < size && entityPositions.size() < 768) {
+                entityPositions.add(x);
+                entityPositions.add(y);
+                entityPositions.add(z);
+                String name = EntityList.getEntityString(entity);
+                entityTypes.add(
+                    name == null ? entity.getClass()
+                        .getSimpleName() : name);
+            }
+        }
+
+        PacketHandler.INSTANCE.sendTo(
+            new MessageMachinePreviewResponse(
+                roomId,
+                size,
+                cells,
+                toIntArray(tilePositions),
+                tileTypes.toArray(new String[0]),
+                toIntArray(entityPositions),
+                entityTypes.toArray(new String[0])),
+            player);
+    }
+
+    private static int[] toIntArray(List<Integer> values) {
+        int[] result = new int[values.size()];
+        for (int i = 0; i < values.size(); i++) {
+            result[i] = values.get(i);
+        }
+        return result;
     }
 
     private static boolean isNearMachine(EntityPlayerMP player, int roomId) {
