@@ -1,5 +1,7 @@
 package org.dave.CompactMachines.client.gui.inventory;
 
+import java.util.Arrays;
+
 import net.minecraft.block.Block;
 import net.minecraft.client.gui.GuiButton;
 import net.minecraft.client.gui.GuiScreen;
@@ -11,6 +13,7 @@ import org.dave.CompactMachines.network.MessageMachinePreviewRequest;
 import org.dave.CompactMachines.network.MessageMachinePreviewResponse;
 import org.dave.CompactMachines.network.PacketHandler;
 import org.dave.CompactMachines.tileentity.TileEntityMachine;
+import org.lwjgl.input.Mouse;
 import org.lwjgl.opengl.GL11;
 
 import cpw.mods.fml.relauncher.Side;
@@ -22,6 +25,8 @@ public class GuiMachinePreview extends GuiScreen {
     private final TileEntityMachine machine;
     private int size;
     private int[] cells;
+    private int[] topHeights;
+    private int layer;
     private int left;
     private int top;
     private int panelWidth;
@@ -35,6 +40,7 @@ public class GuiMachinePreview extends GuiScreen {
         this.machine = machine;
         this.size = size;
         this.cells = cells;
+        rebuildLayers();
     }
 
     @Override
@@ -42,7 +48,7 @@ public class GuiMachinePreview extends GuiScreen {
         super.initGui();
         int mapSize = Math.max(0, size * tileSize);
         panelWidth = Math.max(180, mapSize + 16);
-        panelHeight = Math.max(80, mapSize + 50);
+        panelHeight = Math.max(104, mapSize + 64);
         left = (width - panelWidth) / 2;
         top = (height - panelHeight) / 2;
 
@@ -70,11 +76,38 @@ public class GuiMachinePreview extends GuiScreen {
             return;
         }
 
+        int previousSize = size;
         size = response.getSize();
         cells = response.getCells();
+        if (previousSize != size) {
+            layer = 0;
+        }
+        rebuildLayers();
         waitingForPreview = false;
         if (refreshButton != null) {
             refreshButton.displayString = StatCollector.translateToLocal("gui.cm:machine.preview.refresh");
+        }
+    }
+
+    private void rebuildLayers() {
+        topHeights = new int[Math.max(0, size * size)];
+        Arrays.fill(topHeights, -1);
+        int highest = 0;
+        if (size > 0 && cells != null) {
+            for (int y = size - 1; y >= 0; y--) {
+                for (int z = 0; z < size; z++) {
+                    for (int x = 0; x < size; x++) {
+                        int index = ((y * size + z) * size + x) * 3;
+                        if (index + 2 < cells.length && cells[index + 2] >= 0 && topHeights[z * size + x] < 0) {
+                            topHeights[z * size + x] = y;
+                            highest = Math.max(highest, y);
+                        }
+                    }
+                }
+            }
+        }
+        if (layer < 0 || layer >= Math.max(1, size)) {
+            layer = highest;
         }
     }
 
@@ -106,6 +139,15 @@ public class GuiMachinePreview extends GuiScreen {
     }
 
     @Override
+    public void handleMouseInput() {
+        super.handleMouseInput();
+        int wheel = Mouse.getEventDWheel();
+        if (wheel != 0 && size > 0) {
+            layer = Math.max(0, Math.min(size - 1, layer + (wheel > 0 ? 1 : -1)));
+        }
+    }
+
+    @Override
     public void drawScreen(int mouseX, int mouseY, float partialTicks) {
         drawDefaultBackground();
         drawRect(left - 2, top - 2, left + panelWidth + 2, top + panelHeight + 2, 0xFF2D2D2D);
@@ -122,22 +164,29 @@ public class GuiMachinePreview extends GuiScreen {
                 fontRendererObj,
                 StatCollector.translateToLocal("gui.cm:machine.preview.none"),
                 width / 2,
-                top + 30,
+                top + 34,
                 0x606060);
             super.drawScreen(mouseX, mouseY, partialTicks);
             return;
         }
 
+        drawCenteredString(
+            fontRendererObj,
+            "Layer " + layer + " / " + (size - 1) + "  (scroll)",
+            width / 2,
+            top + 18,
+            0x606060);
+
         int mapLeft = left + (panelWidth - size * tileSize) / 2;
-        int mapTop = top + 20;
+        int mapTop = top + 30;
         for (int x = 0; x < size; x++) {
             for (int z = 0; z < size; z++) {
                 int cellX = mapLeft + x * tileSize;
                 int cellY = mapTop + z * tileSize;
                 drawRect(cellX, cellY, cellX + tileSize, cellY + tileSize, (x + z) % 2 == 0 ? 0xFF9A9A9A : 0xFF8C8C8C);
 
-                int index = (z * size + x) * 3;
-                if (cells == null || index + 2 >= cells.length || cells[index + 2] < 0) {
+                int index = ((layer * size + z) * size + x) * 3;
+                if (index + 2 >= cells.length || cells[index + 2] < 0) {
                     continue;
                 }
 
@@ -151,7 +200,8 @@ public class GuiMachinePreview extends GuiScreen {
                 if (icon == null) {
                     icon = block.getIcon(0, metadata);
                 }
-                float brightness = 0.65F + 0.35F * Math.min(1.0F, cells[index + 2] / (float) Math.max(1, size - 1));
+                int height = topHeights[z * size + x];
+                float brightness = 0.65F + 0.35F * Math.min(1.0F, Math.max(0, height) / (float) Math.max(1, size - 1));
                 GL11.glColor4f(brightness, brightness, brightness, 1.0F);
                 if (icon != null) {
                     mc.getTextureManager()

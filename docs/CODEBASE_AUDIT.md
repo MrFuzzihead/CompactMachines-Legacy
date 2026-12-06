@@ -112,7 +112,8 @@
 > deferred with it.
 >
 > **P3 live-preview slice status:** the machine GUI now requests a top-surface block snapshot and renders a
-> top-down room preview with auto-refresh and height shading. Tile entities, entities and a 3D/isometric view remain
+> top-down room preview with auto-refresh, height shading and mouse-wheel Y-layer browsing. Tile entities,
+> entities and a 3D/isometric view remain
 > future slices.
 >
 > **Optional CoFH status (branch `feat/optional-cofh`):** CoFH is now compile-time only and optional at runtime.

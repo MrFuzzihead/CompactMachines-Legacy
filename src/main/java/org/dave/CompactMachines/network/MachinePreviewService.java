@@ -40,23 +40,22 @@ public final class MachinePreviewService {
 
         int size = Reference.getBoxSize(data.getRoomSize(roomId));
         ChunkCoordinates origin = data.getRoomOrigin(roomId);
-        int[] cells = new int[size * size * 3];
+        int[] cells = new int[size * size * size * 3];
         Arrays.fill(cells, -1);
 
-        for (int x = 1; x < size; x++) {
-            for (int z = 1; z < size; z++) {
-                for (int y = size - 1; y >= 0; y--) {
+        for (int y = 0; y < size; y++) {
+            for (int x = 1; x < size; x++) {
+                for (int z = 1; z < size; z++) {
                     net.minecraft.block.Block block = world.getBlock(origin.posX + x, origin.posY + y, origin.posZ + z);
                     if (block == null || block == Blocks.air
                         || block.isAir(world, origin.posX + x, origin.posY + y, origin.posZ + z)) {
                         continue;
                     }
 
-                    int index = (z * size + x) * 3;
+                    int index = ((y * size + z) * size + x) * 3;
                     cells[index] = net.minecraft.block.Block.getIdFromBlock(block);
                     cells[index + 1] = world.getBlockMetadata(origin.posX + x, origin.posY + y, origin.posZ + z);
                     cells[index + 2] = y;
-                    break;
                 }
             }
         }
