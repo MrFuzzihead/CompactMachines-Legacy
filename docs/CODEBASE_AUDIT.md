@@ -1433,9 +1433,14 @@ P3 item, not another incremental preview slice.
 
 ### Planned direction: capability-style passthrough tunnels
 
-The current tunnel implementation is still the legacy buffer model: a room face owns shared item/fluid/RF/EU
-buffers and the tunnel/interface exposes them. The next tunnel direction is to imitate CM3 more closely: a tunnel
-is a **proxy to the block adjacent to the corresponding outside machine face**, not a buffer.
+The target tunnel model is **passthrough only**. There is no user-selectable buffer mode and no preset interface
+layer. A tunnel placed on a room wall is an explicit, opt-in port for that face:
+
+- A tunnel on the north wall connects only to the machine block's north overworld face.
+- A face without a tunnel has no item/fluid/energy passthrough.
+- Multiple tunnels on one face are ambiguous and must be rejected: one tunnel per room face.
+- Newly generated rooms contain plain walls, not six preset interface blocks.
+- Machines require the player to place tunnels; access is opt-in and costs materials.
 
 1.7.10 has no Forge capability system, so the proxy must be implemented per interface:
 
@@ -1447,25 +1452,27 @@ is a **proxy to the block adjacent to the corresponding outside machine face**, 
 
 Required architecture:
 
-1. Persist one tunnel position per room face (or otherwise make the outside-face mapping unambiguous).
+1. Persist one tunnel position per room face and reject a second tunnel on the same face.
 2. Resolve the outside machine block from the room via `EntangleRegistry`.
 3. Resolve the inside block adjacent to the tunnel and the outside block adjacent to the machine face.
 4. Delegate requests directly between the two tiles, with correct side translation.
-5. Remove buffer creation/hopping for passthrough tunnels; retain legacy interfaces only if compatibility is needed.
-6. Add tests for proxying, side direction, chunk unload behavior, and no duplicate/loop transfers.
+5. Remove buffer creation/hopping and the buffer GUI/mode controls for tunnel ports.
+6. Migrate or remove the generated `interfaceblock` ports; new rooms use plain walls.
+7. Add tests for proxying, side direction, chunk unload behavior, duplicate rejection, and loop prevention.
 
-This is a large architectural change, not a small tunnel patch. A safe first slice is item-only passthrough for wall
-tunnels, one tunnel per face, while leaving the existing interfaces/buffers in place until the proxy behavior is
-validated.
+This is a large storage-architecture change, not a small tunnel patch. The first implementation slice should be
+**item-only passthrough for wall tunnels**, with one tunnel per face, before adding fluids, RF, EU and optional-mod
+proxies. Existing buffered interface blocks should be treated as legacy migration work, not as a parallel mode.
 
 ### Recommended order
 
-1. **Sounds/particles + advanced JEI/TOP compatibility** â€” small, contained polish that closes the remaining
-   low-risk P3 items without changing core architecture.
-2. **Compact Sky / sky world** â€” the next substantial player-facing feature.
-3. **Clone-world preview renderer** â€” only if the lightweight preview is no longer sufficient; treat it as a
+1. **Passthrough tunnels** — replace the buffer/interface model with one opt-in wall tunnel per face and direct
+   proxy behavior. Start with items, then fluids, RF, EU and optional-mod adapters.
+2. **Clone-world preview renderer** — only if the lightweight preview is no longer sufficient; treat it as a
    dedicated renderer project.
-4. **Room upgrades/dynamic rooms** â€” large design change; schedule after the smaller P3 work.
-5. **Schemas and field projector** â€” keep deferred unless a concrete gameplay/admin use case appears.
+3. **Sounds/particles** — small polish; can be done independently.
+4. **Schemas and field projector** — keep deferred unless a concrete gameplay/admin use case appears.
+5. **Room upgrades/dynamic rooms and Compact Sky** — not planned.
 
-Tunnel multiplicity and the GUI buffer presentation should be settled before any further tunnel/GUI work.
+Tunnel multiplicity and the GUI buffer presentation are now settled: one tunnel per face, passthrough only, and
+no preset interface ports in newly generated rooms.
