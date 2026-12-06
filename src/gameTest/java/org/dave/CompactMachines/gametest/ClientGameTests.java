@@ -1,6 +1,8 @@
 package org.dave.CompactMachines.gametest;
 
 import java.lang.reflect.Field;
+import java.lang.reflect.Proxy;
+import java.util.ArrayList;
 import java.util.List;
 
 import net.minecraft.client.Minecraft;
@@ -27,6 +29,7 @@ import org.dave.CompactMachines.reference.Textures;
 
 import cpw.mods.fml.client.registry.RenderingRegistry;
 import cpw.mods.fml.common.FMLCommonHandler;
+import cpw.mods.fml.common.Loader;
 import cpw.mods.fml.common.registry.GameRegistry;
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
@@ -65,6 +68,7 @@ public final class ClientGameTests {
         checkResourceLocations();
         checkClientRegistries();
         checkNeiInfoPages();
+        checkWailaIntegration();
         checkTooltips();
         checkMachineNames();
         checkUpgradedMachineVisuals();
@@ -181,6 +185,10 @@ public final class ClientGameTests {
     }
 
     private static void checkNeiInfoPages() {
+        if (!Loader.isModLoaded("NotEnoughItems")) {
+            return;
+        }
+
         try {
             Class<?> informationHandler = Class.forName("codechicken.nei.recipe.InformationHandler");
             Field pagesField = informationHandler.getDeclaredField("ITEM_INFO");
@@ -209,6 +217,51 @@ public final class ClientGameTests {
             }
         } catch (Throwable t) {
             GameTestSupport.check("NEI information pages can be inspected: " + t, false);
+        }
+    }
+
+    private static void checkWailaIntegration() {
+        if (!Loader.isModLoaded("Waila")) {
+            return;
+        }
+
+        try {
+            final List<String> registrations = new ArrayList<String>();
+            Class<?> registrarClass = Class.forName("mcp.mobius.waila.api.IWailaRegistrar");
+            Object registrar = Proxy.newProxyInstance(
+                registrarClass.getClassLoader(),
+                new Class<?>[] { registrarClass },
+                (proxy, method, args) -> {
+                    if (method.getName()
+                        .startsWith("register") && args != null
+                        && args.length >= 2) {
+                        registrations.add(method.getName() + ":" + args[1]);
+                    }
+                    return null;
+                });
+
+            Class<?> handler = Class.forName("org.dave.CompactMachines.handler.WailaHandler");
+            handler.getMethod("callbackRegister", registrarClass)
+                .invoke(null, registrar);
+
+            long interfaceBodies = registrations.stream()
+                .filter(
+                    entry -> entry.equals("registerBodyProvider:class org.dave.CompactMachines.block.BlockInterface"))
+                .count();
+            GameTestSupport.check("Waila registers one common interface body provider", interfaceBodies == 1);
+            GameTestSupport.check(
+                "Waila does not register duplicate normal-tunnel bodies",
+                registrations.stream()
+                    .noneMatch(entry -> entry.contains("BlockTunnel")));
+            GameTestSupport.check(
+                "Waila does not register duplicate redstone-tunnel bodies",
+                registrations.stream()
+                    .noneMatch(entry -> entry.contains("BlockRedstoneTunnel")));
+            GameTestSupport.check(
+                "Waila registers the machine NBT provider",
+                registrations.contains("registerNBTProvider:class org.dave.CompactMachines.block.BlockMachine"));
+        } catch (Throwable t) {
+            GameTestSupport.check("Waila integration can be inspected: " + t, false);
         }
     }
 

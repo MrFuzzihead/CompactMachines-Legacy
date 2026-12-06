@@ -35,12 +35,11 @@ public class WailaHandler implements IWailaDataProvider {
         registrar.registerHeadProvider(instance, ModBlocks.machine.getClass());
         registrar.registerBodyProvider(instance, ModBlocks.machine.getClass());
         registrar.registerNBTProvider(instance, ModBlocks.machine.getClass());
+        // BlockInterface is the common base for interfaces, normal tunnels and redstone tunnels. Waila matches
+        // providers through the block hierarchy, so registering the concrete tunnel classes as well produces
+        // duplicate body/NBT sections.
         registrar.registerBodyProvider(instance, ModBlocks.interfaceblock.getClass());
         registrar.registerNBTProvider(instance, ModBlocks.interfaceblock.getClass());
-        registrar.registerBodyProvider(instance, ModBlocks.tunnel.getClass());
-        registrar.registerNBTProvider(instance, ModBlocks.tunnel.getClass());
-        registrar.registerBodyProvider(instance, ModBlocks.redstonetunnel.getClass());
-        registrar.registerNBTProvider(instance, ModBlocks.redstonetunnel.getClass());
     }
 
     @Override

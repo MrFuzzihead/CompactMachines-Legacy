@@ -118,8 +118,8 @@
 > port, not another incremental map slice.
 >
 > **P3 NEI/Waila status:** NEI information pages now cover tunnels/redstone tunnels, and the Waila provider is
-> registered for machines, interfaces and both tunnel types with room/side/mode/owner/lock data. Optional classes
-> remain isolated from dedicated servers.
+> registered for machines and the common interface hierarchy with room/side/mode/owner/lock data. Provider
+> registration is hierarchy-deduplicated, and optional harness checks skip NEI/Waila when those mods are absent.
 >
 > **Optional CoFH status (branch `feat/optional-cofh`):** CoFH is now compile-time only and optional at runtime.
 > RF storage lives behind `FluxStorageAccess`, the flux factory registers only when CoFH is loaded, and the machine/
