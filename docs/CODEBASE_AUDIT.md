@@ -1431,48 +1431,179 @@ P3 item, not another incremental preview slice.
 | Tunnel multiplicity decision | Open design question | Normal tunnels currently allow multiple ports per face sharing one buffer/mode; CM3 maps one tunnel per side. | S/M |
 | GUI buffer presentation | Deferred polish | The machine/interface GUI still draws type gauges over item slots; separate gauges or a dedicated side-buffer panel would be clearer. | S/M |
 
-### Planned direction: capability-style passthrough tunnels
+### Spike: passthrough tunnel architecture
 
-The target tunnel model is **passthrough only**. There is no user-selectable buffer mode and no preset interface
-layer. A tunnel placed on a room wall is an explicit, opt-in port for that face:
+**Branch:** `feat/passthrough-tunnels`  
+**Status:** architecture spike only; no implementation yet.  
+**Explicit non-goal:** migration of existing rooms/worlds. We can assume new rooms and a new storage model.
 
-- A tunnel on the north wall connects only to the machine block's north overworld face.
-- A face without a tunnel has no item/fluid/energy passthrough.
-- Multiple tunnels on one face are ambiguous and must be rejected: one tunnel per room face.
-- Newly generated rooms contain plain walls, not six preset interface blocks.
-- Machines require the player to place tunnels; access is opt-in and costs materials.
+#### Target behavior
 
-1.7.10 has no Forge capability system, so the proxy must be implemented per interface:
+- Tunnels are the only room ports. Newly generated rooms contain plain walls; there are no preset interface blocks.
+- A tunnel placed on a room wall is an explicit, opt-in port for that face.
+- A tunnel on the north wall connects **only** to the north overworld face of the corresponding machine block.
+- A face without a tunnel has no item/fluid/energy/network passthrough.
+- One tunnel per face. A second tunnel on the same face is rejected.
+- No room-side buffers, no hopper modes, and no buffer GUI for tunnel ports.
+- The machine block is a proxy shell: it forwards the outside face to the inside block adjacent to the matching tunnel.
 
-- `IInventory` / `ISidedInventory` for items.
-- `IFluidHandler` for fluids.
-- CoFH `IEnergyHandler` for RF.
-- IC2 `IEnergySink` / `IEnergySource` for EU.
-- Optional mod interfaces (AE2/OC/PR/etc.) as separate later adapters.
+#### Core data model
 
-Required architecture:
+Add a room-face link record, e.g.:
 
-1. Persist one tunnel position per room face and reject a second tunnel on the same face.
-2. Resolve the outside machine block from the room via `EntangleRegistry`.
-3. Resolve the inside block adjacent to the tunnel and the outside block adjacent to the machine face.
-4. Delegate requests directly between the two tiles, with correct side translation.
-5. Remove buffer creation/hopping and the buffer GUI/mode controls for tunnel ports.
-6. Migrate or remove the generated `interfaceblock` ports; new rooms use plain walls.
-7. Add tests for proxying, side direction, chunk unload behavior, duplicate rejection, and loop prevention.
+```text
+RoomFaceLink {
+    int roomId;
+    ForgeDirection side;
+    ChunkCoordinates tunnelPos;   // inside the machine dimension
+    ChunkCoordinates machinePos;  // optional; see multi-machine note
+}
+```
 
-This is a large storage-architecture change, not a small tunnel patch. The first implementation slice should be
-**item-only passthrough for wall tunnels**, with one tunnel per face, before adding fluids, RF, EU and optional-mod
-proxies. Existing buffered interface blocks should be treated as legacy migration work, not as a parallel mode.
+Persist links in `MachineSaveData` (or a dedicated `RoomTunnelData`). The link is created when the Tunnel Tool places a tunnel and removed when the tunnel is removed.
+
+**Multi-machine note:** `EntangleRegistry` currently allows multiple overworld machines to share one room. A tunnel has one inside position but multiple outside machine faces. The architecture must choose one of:
+
+1. Restrict tunnel-enabled rooms to one machine block.
+2. Store one link per machine block, and choose the nearest/registered machine for the room.
+3. Proxy all machine faces to the same inside endpoint (requires explicit semantics and is likely undesirable).
+
+For the first slice, use **one machine per tunnel-enabled room** and reject/warn on ambiguity.
+
+#### Endpoint resolution
+
+For a link `(roomId, side, tunnelPos)`:
+
+- Inside endpoint: `tunnelPos.offset(side.getOpposite())` in the machine dimension.
+- Outside endpoint: `machinePos.offset(side)` in the overworld.
+- Resolve the machine block through `EntangleRegistry`/room data.
+- Resolve both tiles fresh on server access; do not cache across chunks without invalidation.
+- If either endpoint is missing/unloaded, return empty/no capability. No buffer fallback.
+
+The tunnel tile itself should not own item/fluid/energy storage. It is a proxy and a lifecycle/registration anchor.
+
+#### Direction translation
+
+Define one helper that maps a caller's `ForgeDirection` to the endpoint's local side:
+
+- Tunnel inside face receives a side from the adjacent pipe; forwarding to the outside endpoint uses that side.
+- Machine outside face receives a side from the outside pipe; forwarding to the inside endpoint uses that side.
+- `ISidedInventory`, `IFluidHandler`, CoFH energy, IC2 energy and AE2 grid sides must all use the same translation table.
+- Unit tests should assert every side (including `UNKNOWN`) rather than only north/south.
+
+#### Adapter architecture
+
+Use a small bridge layer rather than overloading `TileEntityInterface`:
+
+```text
+TunnelLink
+  -> EndpointResolver
+  -> CapabilityAdapter<T>
+       InventoryAdapter
+       FluidAdapter
+       RfAdapter
+       EuAdapter
+       Ae2Adapter
+       ComputerCraftAdapter (future)
+```
+
+Each adapter should:
+
+- Be optional-mod isolated if it imports optional APIs.
+- Return safe defaults when either endpoint is missing.
+- Never create a buffer or a synthetic storage object.
+- Preserve `markDirty`/notifications only where the target endpoint expects them.
+- Avoid recursive forwarding (mark the proxy endpoint or check the target is not the opposite proxy).
+
+#### Capability-specific notes
+
+**Items (`IInventory` / `ISidedInventory`)**
+
+- Proxy size/slot/decr/set/stack-limit/validity methods.
+- Proxy `getAccessibleSlotsFromSide`, `canInsertItem`, `canExtractItem` with side translation.
+- Do not merge stacks or fabricate slots; target inventory semantics win.
+- `markDirty` should notify the target, not a buffer.
+
+**Forge fluids (`IFluidHandler`)**
+
+- Proxy `fill`, `drain`, `canFill`, `canDrain`, `getTankInfo`.
+- Preserve the caller side; target tank owns capacity and fluid type.
+- Handle null tanks/endpoints without creating an empty tank.
+
+**CoFH RF (`IEnergyHandler`)**
+
+- Proxy `canConnectEnergy`, `receiveEnergy`, `extractEnergy`, `getEnergyStored`, `getMaxEnergyStored`.
+- No RF buffer; the target endpoint owns the storage.
+- Optional CoFH classloading must remain isolated.
+
+**IC2 EU (`IEnergySink` / `IEnergySource`)**
+
+- IC2 is not a capability; the tunnel/machine must participate in the IC2 energy net.
+- Delegate `getDemandedEnergy`, `injectEnergy`, `getOfferedEnergy`, `drawEnergy`, tiers and accept/emit checks to the endpoint.
+- Register/unregister energy tiles only while both endpoints are valid.
+- Avoid source/sink recursion and duplicate energy-net nodes.
+- IC2 tier must be explicit; LV is the first compatibility target.
+
+**AE2 (`IGridHost` / `IGridNode` / `AECableType`)**
+
+- Return the endpoint's grid node/cable type rather than creating a CM-owned node or `CMGridBlock`.
+- Proxy `getGridNode`, `getCableConnectionType`, `securityBreak`.
+- AE2 expects a node to have a host; the outside/inside endpoint remains the real host. The proxy must not create a second node.
+- Test cable connection, node identity, chunk unload/reload and security-break behavior with AE2 installed.
+- Remove AE2 shared-storage/node ownership from the tunnel path; keep any legacy interface adapter only if explicitly retained.
+
+**ComputerCraft-Legacy (future)**
+
+- ComputerCraft is not a Forge capability. The first step is an API audit of its `IPeripheral`, peripheral-provider, wired modem and `INetwork`/`IReceiver` surfaces.
+- Likely approach: proxy `IPeripheral` calls (`getType`, method names, `callMethod`, attach/detach) and register a provider/adaptor at the machine face/tunnel.
+- Wired network/modem data may require more than `IPeripheral`; do not assume a simple peripheral proxy until the API is inspected.
+- Treat this as a separate adapter after items/fluids/RF/EU/AE2 are stable.
+
+**Other optional mods**
+
+OpenComputers, Project Red, Mekanism gas, Botania, Thaumcraft and PneumaticCraft should be separate adapters. They should not block the core proxying architecture.
+
+#### Lifecycle and safety
+
+- Remove buffers and hopping modes from the tunnel path entirely.
+- Tunnel placement adds the link; tunnel removal removes it and notifies both sides.
+- Reject a second tunnel on a face before changing the world.
+- On chunk unload, drop endpoint references; no stale tile access.
+- Notify adjacent pipes/cables when a tunnel is added/removed or endpoints change.
+- Do not proxy client-side calls; capability queries are server-side.
+- Prevent loops when inside and outside endpoints are themselves proxies.
+
+#### Testing strategy
+
+- Fake `IInventory`, `IFluidHandler`, `IEnergyHandler` endpoints.
+- Assert insert/extract in both directions and every side.
+- Assert no `SharedStorageHandler` entries are created for tunnel faces.
+- Assert duplicate tunnel placement is rejected.
+- Assert removal clears the link and stops proxying.
+- Assert missing/unloaded endpoints return safe defaults.
+- Optional integration tests gated by `Loader.isModLoaded`.
+- In-game tests with real AE2/IC2/Thermal Dynamics after the unit/game-test layer is stable.
+
+#### Implementation phases
+
+1. **Link model and tool:** remove preset interfaces, one tunnel per face, link persistence, removal, notifications.
+2. **Item proxy:** tunnel/inside and machine/outside `IInventory` delegation.
+3. **Fluid/RF/EU proxies:** one adapter at a time, with side tests.
+4. **AE2 proxy:** grid-node/cable-type passthrough.
+5. **ComputerCraft API audit and adapter.**
+6. **Optional-mod adapters and removal of legacy interface/buffer code.**
+
+#### Open decisions
+
+- Multi-machine rooms: restrict to one machine, or map one link per machine.
+- Whether the machine block GUI should lose side-buffer slots entirely (recommended: yes).
+- Whether legacy interface blocks are removed from the block registry or kept as deprecated migration-only blocks.
+- How to represent a face link in saved data without a schema/version bump.
 
 ### Recommended order
 
-1. **Passthrough tunnels** — replace the buffer/interface model with one opt-in wall tunnel per face and direct
-   proxy behavior. Start with items, then fluids, RF, EU and optional-mod adapters.
-2. **Clone-world preview renderer** — only if the lightweight preview is no longer sufficient; treat it as a
-   dedicated renderer project.
-3. **Sounds/particles** — small polish; can be done independently.
-4. **Schemas and field projector** — keep deferred unless a concrete gameplay/admin use case appears.
+1. **Passthrough tunnels** — start with the link model and item proxy, then fluids, RF, EU, AE2 and ComputerCraft.
+2. **Clone-world preview renderer** — only if the lightweight preview is no longer sufficient; treat it as a dedicated renderer project.
+3. **Sounds/particles** — small independent polish.
+4. **Schemas and field projector** — deferred unless a concrete admin/gameplay use case appears.
 5. **Room upgrades/dynamic rooms and Compact Sky** — not planned.
-
-Tunnel multiplicity and the GUI buffer presentation are now settled: one tunnel per face, passthrough only, and
-no preset interface ports in newly generated rooms.
