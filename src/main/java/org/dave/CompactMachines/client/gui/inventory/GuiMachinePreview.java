@@ -44,8 +44,10 @@ public class GuiMachinePreview extends GuiScreen {
     private int mapLeft;
     private int mapTop;
     private boolean isometric;
+    private boolean xray;
     private GuiButton refreshButton;
     private GuiButton viewButton;
+    private GuiButton xrayButton;
     private int ticksSinceRefresh;
     private boolean waitingForPreview;
 
@@ -87,6 +89,9 @@ public class GuiMachinePreview extends GuiScreen {
                 StatCollector.translateToLocal("gui.cm:machine.preview.done")));
         viewButton = new GuiButton(2, left + 8, top + panelHeight - 52, 70, 20, "Iso View");
         buttonList.add(viewButton);
+        xrayButton = new GuiButton(3, left + panelWidth - 78, top + panelHeight - 52, 70, 20, "X-Ray Off");
+        xrayButton.enabled = isometric;
+        buttonList.add(xrayButton);
         ticksSinceRefresh = 0;
     }
 
@@ -143,6 +148,10 @@ public class GuiMachinePreview extends GuiScreen {
         } else if (button.id == 2) {
             isometric = !isometric;
             viewButton.displayString = isometric ? "Top View" : "Iso View";
+            xrayButton.enabled = isometric;
+        } else if (button.id == 3) {
+            xray = !xray;
+            xrayButton.displayString = xray ? "X-Ray On" : "X-Ray Off";
         }
     }
 
@@ -198,7 +207,8 @@ public class GuiMachinePreview extends GuiScreen {
 
         drawCenteredString(
             fontRendererObj,
-            isometric ? "Isometric surface" : "Layer " + layer + " / " + (size - 1) + "  (scroll)",
+            isometric ? (xray ? "Isometric X-Ray" : "Isometric surface")
+                : "Layer " + layer + " / " + (size - 1) + "  (scroll)",
             width / 2,
             top + 18,
             0x606060);
@@ -265,59 +275,120 @@ public class GuiMachinePreview extends GuiScreen {
         Tessellator tessellator = Tessellator.instance;
         boolean cullEnabled = GL11.glIsEnabled(GL11.GL_CULL_FACE);
         boolean lightingEnabled = GL11.glIsEnabled(GL11.GL_LIGHTING);
+        boolean blendEnabled = GL11.glIsEnabled(GL11.GL_BLEND);
+        boolean depthEnabled = GL11.glIsEnabled(GL11.GL_DEPTH_TEST);
         if (cullEnabled) {
             GL11.glDisable(GL11.GL_CULL_FACE);
         }
         if (lightingEnabled) {
             GL11.glDisable(GL11.GL_LIGHTING);
         }
+        if (depthEnabled) {
+            GL11.glDisable(GL11.GL_DEPTH_TEST);
+        }
+        if (!blendEnabled) {
+            GL11.glEnable(GL11.GL_BLEND);
+            GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
+        }
         mc.getTextureManager()
             .bindTexture(TextureMap.locationBlocksTexture);
 
-        for (int z = size - 1; z >= 0; z--) {
-            for (int x = 0; x < size; x++) {
-                int height = topHeights[z * size + x];
-                if (height < 0) {
-                    continue;
+        if (xray) {
+            for (int y = 0; y < size; y++) {
+                for (int z = size - 1; z >= 0; z--) {
+                    for (int x = 0; x < size; x++) {
+                        int index = (y * size + z) * size + x;
+                        if (index < 0 || index >= cells.length || cells[index] < 0) {
+                            continue;
+                        }
+                        int packed = cells[index];
+                        Block block = Block.getBlockById(packed & 0xFFFF);
+                        int metadata = (packed >> 16) & 0xFF;
+                        drawIsoBlock(
+                            tessellator,
+                            block,
+                            metadata,
+                            y,
+                            x,
+                            z,
+                            isoLeft,
+                            isoTop,
+                            isoWidth,
+                            isoHeight,
+                            0.38F);
+                    }
                 }
-
-                int index = (height * size + z) * size + x;
-                if (index < 0 || index >= cells.length || cells[index] < 0) {
-                    continue;
+            }
+        } else {
+            for (int z = size - 1; z >= 0; z--) {
+                for (int x = 0; x < size; x++) {
+                    int height = topHeights[z * size + x];
+                    if (height < 0) {
+                        continue;
+                    }
+                    int index = (height * size + z) * size + x;
+                    if (index < 0 || index >= cells.length || cells[index] < 0) {
+                        continue;
+                    }
+                    int packed = cells[index];
+                    Block block = Block.getBlockById(packed & 0xFFFF);
+                    int metadata = (packed >> 16) & 0xFF;
+                    drawIsoBlock(
+                        tessellator,
+                        block,
+                        metadata,
+                        height,
+                        x,
+                        z,
+                        isoLeft,
+                        isoTop,
+                        isoWidth,
+                        isoHeight,
+                        1.0F);
                 }
-
-                int packed = cells[index];
-                Block block = Block.getBlockById(packed & 0xFFFF);
-                int metadata = (packed >> 16) & 0xFF;
-                IIcon icon = block == null ? null : block.getIcon(1, metadata);
-                if (icon == null && block != null) {
-                    icon = block.getIcon(0, metadata);
-                }
-                if (icon == null) {
-                    continue;
-                }
-
-                int sx = isoLeft + (x - z) * isoWidth / 2;
-                int sy = isoTop + (x + z) * isoHeight - height * isoHeight;
-                float brightness = 0.65F + 0.35F * Math.min(1.0F, height / (float) Math.max(1, size - 1));
-                GL11.glColor4f(brightness, brightness, brightness, 1.0F);
-                tessellator.startDrawingQuads();
-                tessellator.setNormal(0.0F, 1.0F, 0.0F);
-                tessellator.addVertexWithUV(sx, sy, zLevel, icon.getMinU(), icon.getMinV());
-                tessellator.addVertexWithUV(sx + isoWidth / 2, sy + isoHeight, zLevel, icon.getMaxU(), icon.getMinV());
-                tessellator.addVertexWithUV(sx, sy + isoHeight * 2, zLevel, icon.getMaxU(), icon.getMaxV());
-                tessellator.addVertexWithUV(sx - isoWidth / 2, sy + isoHeight, zLevel, icon.getMinU(), icon.getMaxV());
-                tessellator.draw();
-                GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
             }
         }
 
+        GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
+        if (!blendEnabled) {
+            GL11.glDisable(GL11.GL_BLEND);
+        }
+        if (depthEnabled) {
+            GL11.glEnable(GL11.GL_DEPTH_TEST);
+        }
         if (lightingEnabled) {
             GL11.glEnable(GL11.GL_LIGHTING);
         }
         if (cullEnabled) {
             GL11.glEnable(GL11.GL_CULL_FACE);
         }
+    }
+
+    private void drawIsoBlock(Tessellator tessellator, Block block, int metadata, int height, int x, int z, int isoLeft,
+        int isoTop, int isoWidth, int isoHeight, float alpha) {
+        if (block == null || block == net.minecraft.init.Blocks.air) {
+            return;
+        }
+
+        IIcon icon = block.getIcon(1, metadata);
+        if (icon == null) {
+            icon = block.getIcon(0, metadata);
+        }
+        if (icon == null) {
+            return;
+        }
+
+        int sx = isoLeft + (x - z) * isoWidth / 2;
+        int sy = isoTop + (x + z) * isoHeight - height * isoHeight;
+        float brightness = 0.65F + 0.35F * Math.min(1.0F, height / (float) Math.max(1, size - 1));
+        GL11.glColor4f(brightness, brightness, brightness, alpha);
+        tessellator.startDrawingQuads();
+        tessellator.setNormal(0.0F, 1.0F, 0.0F);
+        tessellator.addVertexWithUV(sx, sy, zLevel, icon.getMinU(), icon.getMinV());
+        tessellator.addVertexWithUV(sx + isoWidth / 2, sy + isoHeight, zLevel, icon.getMaxU(), icon.getMinV());
+        tessellator.addVertexWithUV(sx, sy + isoHeight * 2, zLevel, icon.getMaxU(), icon.getMaxV());
+        tessellator.addVertexWithUV(sx - isoWidth / 2, sy + isoHeight, zLevel, icon.getMinU(), icon.getMaxV());
+        tessellator.draw();
     }
 
     private void drawMarkers(int x, int z, int cellX, int cellY) {

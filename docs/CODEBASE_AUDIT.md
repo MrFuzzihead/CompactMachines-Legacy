@@ -113,7 +113,7 @@
 >
 > **P3 live-preview slice status:** the machine GUI now requests a top-surface block snapshot and renders a
 > top-down room preview with auto-refresh, height shading, mouse-wheel Y-layer browsing, tile tooltips and
-> tile-entity/entity markers and an optional isometric surface view.
+> tile-entity/entity markers, an optional isometric surface view and an X-Ray all-layer view.
 > Tile entities,
 > entities and a 3D/isometric view remain
 > future slices.
