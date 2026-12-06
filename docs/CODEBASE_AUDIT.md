@@ -111,12 +111,11 @@
 > recipes, multiblock crafting, field size/catalyst configuration and the projector hologram/particle work are
 > deferred with it.
 >
-> **P3 live-preview slice status:** the machine GUI now requests a top-surface block snapshot and renders a
-> top-down room preview with auto-refresh, height shading, mouse-wheel Y-layer browsing, tile tooltips and
-> tile-entity/entity markers, an optional isometric block view with top/side faces and an X-Ray all-layer view.
-> Tile entities,
-> entities and a 3D/isometric view remain
-> future slices.
+> **P3 live-preview slice status:** the lightweight machine preview is complete: top-down room map with
+> auto-refresh, height shading, mouse-wheel Y-layer browsing, tile tooltips, tile-entity/entity markers, and an
+> optional isometric block view with top/side faces and X-Ray. The remaining preview work is the separate
+> CM3-style clone-world renderer with actual block models, tile entities and entities; that is a large renderer
+> port, not another incremental map slice.
 >
 > **Optional CoFH status (branch `feat/optional-cofh`):** CoFH is now compile-time only and optional at runtime.
 > RF storage lives behind `FluxStorageAccess`, the flux factory registers only when CoFH is loaded, and the machine/
@@ -1311,7 +1310,8 @@ floor only once the optional-integration surface is excluded or mocked.
    cross-face rotation is intentionally not planned.
 2. Schemas/room templates — admin/server tooling only. Without the deferred field projector this is save/load and
    backup tooling, not a normal-player feature; loading can duplicate blocks/items, so it must be permission-gated.
-3. Live machine preview (`WorldClone`/snapshot sync).
+3. Live machine preview — lightweight snapshot/map/isometric preview is implemented; the CM3-style
+   clone-world renderer remains a separate large P3 item.
 4. Compact Sky/sky world.
 5. Sounds/particles and advanced JEI/TOP compat.
 6. Room upgrades/dynamic rooms (modern-port ideas).
