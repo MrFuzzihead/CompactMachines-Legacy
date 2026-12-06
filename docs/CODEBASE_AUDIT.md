@@ -117,6 +117,10 @@
 > CM3-style clone-world renderer with actual block models, tile entities and entities; that is a large renderer
 > port, not another incremental map slice.
 >
+> **P3 NEI/Waila status:** NEI information pages now cover tunnels/redstone tunnels, and the Waila provider is
+> registered for machines, interfaces and both tunnel types with room/side/mode/owner/lock data. Optional classes
+> remain isolated from dedicated servers.
+>
 > **Optional CoFH status (branch `feat/optional-cofh`):** CoFH is now compile-time only and optional at runtime.
 > RF storage lives behind `FluxStorageAccess`, the flux factory registers only when CoFH is loaded, and the machine/
 > interface tiles use `@Optional.Interface`. The no-CoFH server and client harnesses pass.
@@ -1313,7 +1317,7 @@ floor only once the optional-integration surface is excluded or mocked.
 3. Live machine preview â€” lightweight snapshot/map/isometric preview is implemented; the CM3-style
    clone-world renderer remains a separate large P3 item.
 4. Compact Sky/sky world.
-5. Sounds/particles and advanced JEI/TOP compat.
+5. Sounds/particles (NEI/Waila compatibility is complete).
 6. Room upgrades/dynamic rooms (modern-port ideas).
 
 **Deferred:** field projector/miniaturisation and its dependent multiblock recipe/crafting work. This is a
@@ -1415,7 +1419,7 @@ P3 item, not another incremental preview slice.
 | Clone-world live preview renderer | Not started | Current preview is snapshot/map/isometric. Full parity needs a client-side preview world, block/tile/entity rendering, display lists, camera controls and render-state handling. | L |
 | Compact Sky / sky world | Not started | Separate world-generation feature: sky world type, chunk generator, borders and events. | L |
 | Sounds/particles | Not started | Entry/exit, tunnel placement/removal, projector-like effects. Low gameplay risk. | S |
-| Advanced JEI/TOP compatibility | Partial | NEI/PSD documentation exists; review 1.7.10 TOP/JEI availability and add practical info pages/callbacks. | S/M |
+| Advanced JEI/TOP compatibility | Complete for 1.7.10 | NEI pages and Waila providers are implemented; JEI/TOP are not practical 1.7.10 targets. | — |
 | Room upgrades / dynamic rooms | Not started | Modern-port concept; changes room size/config semantics. | L |
 | Schemas / room templates | Deferred admin tooling | Save/load/backup only without the field projector; permission-gate because loading can duplicate blocks/items. | M/L |
 | Field projector / miniaturisation | Deferred | Non-functional nice-to-have; JSON multiblock recipes, multiblock crafting and projector config deferred with it. | L |

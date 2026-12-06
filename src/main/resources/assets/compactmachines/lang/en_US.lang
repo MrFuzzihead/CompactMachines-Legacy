@@ -37,6 +37,7 @@ container.cm:hoppingMode.disabled=Disabled
 container.cm:hoppingMode.importing=Importing
 container.cm:hoppingMode.exporting=Exporting
 container.cm:hoppingMode.auto=Auto
+container.cm:hoppingMode.both=Both
 
 # ToolTips
 tooltip.cm:machine.size.zero=Tiny
@@ -65,6 +66,15 @@ tooltip.cm:atom.usage=Crafts the World Resizing Interface
 tooltip.cm:machine.mana=Mana
 tooltip.cm:machine.unknownaspect=Unknown Aspect
 
+# Waila
+waila.cm.room=Room
+waila.cm.side=Side
+waila.cm.size=Size
+waila.cm.owner=Owner
+waila.cm.locked=Locked
+waila.cm.upgraded=Upgraded
+waila.cm.mode=Mode
+
 # Dimension Travelling
 loading.cm:enter=Shrinking to machine size. Ffffflllp.
 loading.cm:leave=Expanding to normal size. Ffffflllp.
@@ -92,6 +102,7 @@ nei.compactmachines.machine.3=Compact Machine: Big (9x9x9)\nA single block conta
 nei.compactmachines.machine.4=Compact Machine: Giant (11x11x11)\nA single block containing an 11x11x11 room.\n\nRight-click with a Personal Shrinking Device to enter or leave. Wall interfaces expose the side buffers.\n\nUpgrade with a Nether Star before moving it; unupgraded machines may lose their contents. Chunk loading follows the server config.
 nei.compactmachines.machine.5=Compact Machine: Maximum Size (13x13x13)\nA single block containing a 13x13x13 room.\n\nRight-click with a Personal Shrinking Device to enter or leave. Wall interfaces expose the side buffers.\n\nUpgrade with a Nether Star before moving it; unupgraded machines may lose their contents. Chunk loading follows the server config.
 nei.compactmachines.interface=Compact Machine Interface\nEach room wall has an interface on every side. It exposes the room's buffers: 1 stack of items, 1 bucket of fluid, 1024 gas, and 10,000 RF.\n\nRight-click to change the side's hopping mode: Disabled, Importing, Exporting, or Auto. From outside, interfaces also connect AE2, Project Red bundled cables, and OpenComputers.
+nei.compactmachines.tunnel=Compact Machine Tunnel\nA wall port placed on any inner-wall block. It shares the room-side item, fluid, RF and gas buffers with the matching face. Right-click the Tunnel Tool on a tunnel while sneaking to remove it.\n
 nei.compactmachines.redstonetunnel=Compact Machine Redstone Tunnel\nTransmits a redstone signal through one machine face. Right-click the placed tunnel to toggle between input and output. Only one redstone tunnel can be mapped to a face.\n
 nei.compactmachines.wall=Compact Machine Wall\nThe protected wall of a room. It cannot be placed or broken normally. Decorative and creative variants are available for building. Interfaces replace wall blocks on each side.
 nei.compactmachines.resizingcube=World Resizing Cube\nCrafting component only. Surround it with wood, iron, gold, obsidian, diamond, or a nether star to craft the matching Compact Machine size.
