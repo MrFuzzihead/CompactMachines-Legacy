@@ -149,6 +149,10 @@ public class GuiMachinePreview extends GuiScreen {
             isometric = !isometric;
             viewButton.displayString = isometric ? "Top View" : "Iso View";
             xrayButton.enabled = isometric;
+            if (isometric) {
+                xray = true;
+                xrayButton.displayString = "X-Ray On";
+            }
         } else if (button.id == 3) {
             xray = !xray;
             xrayButton.displayString = xray ? "X-Ray On" : "X-Ray Off";
