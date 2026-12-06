@@ -263,6 +263,14 @@ public class GuiMachinePreview extends GuiScreen {
         int isoWidth = 8;
         int isoHeight = 4;
         Tessellator tessellator = Tessellator.instance;
+        boolean cullEnabled = GL11.glIsEnabled(GL11.GL_CULL_FACE);
+        boolean lightingEnabled = GL11.glIsEnabled(GL11.GL_LIGHTING);
+        if (cullEnabled) {
+            GL11.glDisable(GL11.GL_CULL_FACE);
+        }
+        if (lightingEnabled) {
+            GL11.glDisable(GL11.GL_LIGHTING);
+        }
         mc.getTextureManager()
             .bindTexture(TextureMap.locationBlocksTexture);
 
@@ -302,6 +310,13 @@ public class GuiMachinePreview extends GuiScreen {
                 tessellator.draw();
                 GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
             }
+        }
+
+        if (lightingEnabled) {
+            GL11.glEnable(GL11.GL_LIGHTING);
+        }
+        if (cullEnabled) {
+            GL11.glEnable(GL11.GL_CULL_FACE);
         }
     }
 
