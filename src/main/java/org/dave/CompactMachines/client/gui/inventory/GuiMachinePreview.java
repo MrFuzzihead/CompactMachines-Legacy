@@ -273,11 +273,69 @@ public class GuiMachinePreview extends GuiScreen {
     }
 
     private void drawIsometric() {
-        int isoLeft = left + panelWidth / 2;
-        int isoTop = mapTop + 38;
-        int isoWidth = 8;
-        int isoHeight = 4;
-        Tessellator tessellator = Tessellator.instance;
+        int baseWidth = 8;
+        int baseHeight = 4;
+        double minX = Double.MAX_VALUE;
+        double maxX = -Double.MAX_VALUE;
+        double minY = Double.MAX_VALUE;
+        double maxY = -Double.MAX_VALUE;
+        boolean found = false;
+
+        if (xray) {
+            for (int y = 0; y < size; y++) {
+                for (int z = 0; z < size; z++) {
+                    for (int x = 0; x < size; x++) {
+                        int index = (y * size + z) * size + x;
+                        if (index < 0 || index >= cells.length || cells[index] < 0) {
+                            continue;
+                        }
+                        Block block = Block.getBlockById(cells[index] & 0xFFFF);
+                        if (isRoomShell(block)) {
+                            continue;
+                        }
+                        double sx = (x - z) * baseWidth / 2.0D;
+                        double sy = (x + z) * baseHeight - y * baseHeight;
+                        minX = Math.min(minX, sx - baseWidth / 2.0D);
+                        maxX = Math.max(maxX, sx + baseWidth / 2.0D);
+                        minY = Math.min(minY, sy);
+                        maxY = Math.max(maxY, sy + baseHeight * 2.0D);
+                        found = true;
+                    }
+                }
+            }
+        } else {
+            for (int z = 0; z < size; z++) {
+                for (int x = 0; x < size; x++) {
+                    int height = topHeights[z * size + x];
+                    if (height < 0) {
+                        continue;
+                    }
+                    double sx = (x - z) * baseWidth / 2.0D;
+                    double sy = (x + z) * baseHeight - height * baseHeight;
+                    minX = Math.min(minX, sx - baseWidth / 2.0D);
+                    maxX = Math.max(maxX, sx + baseWidth / 2.0D);
+                    minY = Math.min(minY, sy);
+                    maxY = Math.max(maxY, sy + baseHeight * 2.0D);
+                    found = true;
+                }
+            }
+        }
+
+        if (!found) {
+            return;
+        }
+
+        double contentLeft = left + 8;
+        double contentTop = mapTop + 4;
+        double contentWidth = panelWidth - 16;
+        double contentHeight = panelHeight - 90;
+        double spanX = Math.max(1.0D, maxX - minX);
+        double spanY = Math.max(1.0D, maxY - minY);
+        double scale = Math.min(contentWidth / spanX, contentHeight / spanY);
+        scale = Math.max(0.5D, Math.min(3.0D, scale));
+        double centerX = (minX + maxX) / 2.0D;
+        double centerY = (minY + maxY) / 2.0D;
+
         boolean cullEnabled = GL11.glIsEnabled(GL11.GL_CULL_FACE);
         boolean lightingEnabled = GL11.glIsEnabled(GL11.GL_LIGHTING);
         boolean blendEnabled = GL11.glIsEnabled(GL11.GL_BLEND);
@@ -298,6 +356,15 @@ public class GuiMachinePreview extends GuiScreen {
         mc.getTextureManager()
             .bindTexture(TextureMap.locationBlocksTexture);
 
+        GL11.glPushMatrix();
+        GL11.glTranslatef(
+            (float) (contentLeft + contentWidth / 2.0D),
+            (float) (contentTop + contentHeight / 2.0D),
+            0.0F);
+        GL11.glScalef((float) scale, (float) scale, 1.0F);
+        GL11.glTranslatef((float) -centerX, (float) -centerY, 0.0F);
+
+        Tessellator tessellator = Tessellator.instance;
         if (xray) {
             for (int y = 0; y < size; y++) {
                 for (int z = size - 1; z >= 0; z--) {
@@ -308,22 +375,20 @@ public class GuiMachinePreview extends GuiScreen {
                         }
                         int packed = cells[index];
                         Block block = Block.getBlockById(packed & 0xFFFF);
-                        if (block == ModBlocks.innerwall || block == ModBlocks.innerwalldecor
-                            || block == ModBlocks.innerwallcreative) {
+                        if (isRoomShell(block)) {
                             continue;
                         }
-                        int metadata = (packed >> 16) & 0xFF;
                         drawIsoBlock(
                             tessellator,
                             block,
-                            metadata,
+                            (packed >> 16) & 0xFF,
                             y,
                             x,
                             z,
-                            isoLeft,
-                            isoTop,
-                            isoWidth,
-                            isoHeight,
+                            0,
+                            0,
+                            baseWidth,
+                            baseHeight,
                             0.62F);
                     }
                 }
@@ -340,24 +405,23 @@ public class GuiMachinePreview extends GuiScreen {
                         continue;
                     }
                     int packed = cells[index];
-                    Block block = Block.getBlockById(packed & 0xFFFF);
-                    int metadata = (packed >> 16) & 0xFF;
                     drawIsoBlock(
                         tessellator,
-                        block,
-                        metadata,
+                        Block.getBlockById(packed & 0xFFFF),
+                        (packed >> 16) & 0xFF,
                         height,
                         x,
                         z,
-                        isoLeft,
-                        isoTop,
-                        isoWidth,
-                        isoHeight,
+                        0,
+                        0,
+                        baseWidth,
+                        baseHeight,
                         1.0F);
                 }
             }
         }
 
+        GL11.glPopMatrix();
         GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
         if (!blendEnabled) {
             GL11.glDisable(GL11.GL_BLEND);
@@ -371,6 +435,11 @@ public class GuiMachinePreview extends GuiScreen {
         if (cullEnabled) {
             GL11.glEnable(GL11.GL_CULL_FACE);
         }
+    }
+
+    private boolean isRoomShell(Block block) {
+        return block == ModBlocks.innerwall || block == ModBlocks.innerwalldecor
+            || block == ModBlocks.innerwallcreative;
     }
 
     private void drawIsoBlock(Tessellator tessellator, Block block, int metadata, int height, int x, int z, int isoLeft,
