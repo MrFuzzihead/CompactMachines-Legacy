@@ -1399,3 +1399,38 @@ the P0 fixes with the large feature work; the P0 set is small and high-value.
 - Where a finding depends on an optional mod's runtime behaviour (AE/OC/Thaumcraft/Mekanism/
   PneumaticCraft/LookingGlass), it is marked as a code-path risk rather than a confirmed runtime crash.
 - No production code was modified; the branch exists for the refactor sequence in §12.
+
+---
+
+## 13. Remaining work tracker (living)
+
+The P0/P1 correctness and architecture batches are complete. The P2 feature-parity list is effectively
+closed. The lightweight machine preview is complete; a CM3-style clone-world renderer is a separate large
+P3 item, not another incremental preview slice.
+
+### P3 / optional work remaining
+
+| Item | Status | Notes | Effort |
+|---|---|---|---|
+| Clone-world live preview renderer | Not started | Current preview is snapshot/map/isometric. Full parity needs a client-side preview world, block/tile/entity rendering, display lists, camera controls and render-state handling. | L |
+| Compact Sky / sky world | Not started | Separate world-generation feature: sky world type, chunk generator, borders and events. | L |
+| Sounds/particles | Not started | Entry/exit, tunnel placement/removal, projector-like effects. Low gameplay risk. | S |
+| Advanced JEI/TOP compatibility | Partial | NEI/PSD documentation exists; review 1.7.10 TOP/JEI availability and add practical info pages/callbacks. | S/M |
+| Room upgrades / dynamic rooms | Not started | Modern-port concept; changes room size/config semantics. | L |
+| Schemas / room templates | Deferred admin tooling | Save/load/backup only without the field projector; permission-gate because loading can duplicate blocks/items. | M/L |
+| Field projector / miniaturisation | Deferred | Non-functional nice-to-have; JSON multiblock recipes, multiblock crafting and projector config deferred with it. | L |
+| Tunnel cross-face rotation | Intentionally not planned | Current tunnels are physical-face based and redstone tunnels are mapped per face. Revisit only if a concrete need appears. | M |
+| Tunnel multiplicity decision | Open design question | Normal tunnels currently allow multiple ports per face sharing one buffer/mode; CM3 maps one tunnel per side. | S/M |
+| GUI buffer presentation | Deferred polish | The machine/interface GUI still draws type gauges over item slots; separate gauges or a dedicated side-buffer panel would be clearer. | S/M |
+
+### Recommended order
+
+1. **Sounds/particles + advanced JEI/TOP compatibility** — small, contained polish that closes the remaining
+   low-risk P3 items without changing core architecture.
+2. **Compact Sky / sky world** — the next substantial player-facing feature.
+3. **Clone-world preview renderer** — only if the lightweight preview is no longer sufficient; treat it as a
+   dedicated renderer project.
+4. **Room upgrades/dynamic rooms** — large design change; schedule after the smaller P3 work.
+5. **Schemas and field projector** — keep deferred unless a concrete gameplay/admin use case appears.
+
+Tunnel multiplicity and the GUI buffer presentation should be settled before any further tunnel/GUI work.
