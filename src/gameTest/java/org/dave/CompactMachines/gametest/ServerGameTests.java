@@ -283,6 +283,31 @@ public final class ServerGameTests {
                 !(machineWorld.getTileEntity(x, y, z) instanceof TileEntityInterface));
         }
 
+        Vec3 legacyPos = CubeTools.getInterfacePosition(machineCoords, MACHINE_META, ForgeDirection.UP);
+        int legacyX = (int) legacyPos.xCoord;
+        int legacyY = (int) legacyPos.yCoord;
+        int legacyZ = (int) legacyPos.zCoord;
+        machineWorld.setBlock(legacyX, legacyY, legacyZ, ModBlocks.interfaceblock, 0, 3);
+        TileEntity legacy = machineWorld.getTileEntity(legacyX, legacyY, legacyZ);
+        if (legacy instanceof TileEntityInterface) {
+            TileEntityInterface legacyInterface = (TileEntityInterface) legacy;
+            legacyInterface.setCoordSide(machineCoords, ForgeDirection.UP.ordinal());
+            legacyInterface.setInventorySlotContents(0, new ItemStack(Items.apple, 1));
+        }
+
+        TileEntity machineTile = MinecraftServer.getServer()
+            .worldServerForDimension(0)
+            .getTileEntity(MACHINE_X, MACHINE_Y, MACHINE_Z);
+        if (machineTile instanceof TileEntityMachine) {
+            CompactMachines.instance.machineHandler.createOrGetChunk((TileEntityMachine) machineTile);
+        }
+        GameTestSupport.check(
+            "legacy preset interfaces are removed from existing rooms",
+            machineWorld.getBlock(legacyX, legacyY, legacyZ) == ModBlocks.innerwall);
+        GameTestSupport.check(
+            "the removed preset interface tile entity is gone",
+            !(machineWorld.getTileEntity(legacyX, legacyY, legacyZ) instanceof TileEntityInterface));
+
         checkManualWallTunnel();
         checkRedstoneTunnel();
 
@@ -370,6 +395,46 @@ public final class ServerGameTests {
         GameTestSupport.check(
             "a tunnel with no outside inventory has no item slots",
             tunnel.getSizeInventory() == 0 && tunnel.getStackInSlot(0) == null);
+
+        TestInventory inside = new TestInventory(2);
+        machineWorld.setBlock(x, y, z + 1, ModBlocks.tunnel, 0, 3);
+        machineWorld.setTileEntity(x, y, z + 1, inside);
+        CompactMachines.instance.machineHandler.removeTunnel(machineCoords, ForgeDirection.NORTH.ordinal());
+
+        TileEntity machineTile = overworld.getTileEntity(MACHINE_X, MACHINE_Y, MACHINE_Z);
+        GameTestSupport
+            .check("the machine tile is available for item proxying", machineTile instanceof TileEntityMachine);
+        if (machineTile instanceof TileEntityMachine) {
+            TileEntityMachine machineEntity = (TileEntityMachine) machineTile;
+            int[] machineSlots = machineEntity.getAccessibleSlotsFromSide(ForgeDirection.NORTH.ordinal());
+            GameTestSupport.check(
+                "the machine backfills an existing tunnel link and exposes its inside slots",
+                machineSlots.length == 2);
+            GameTestSupport.check(
+                "the existing tunnel link is repaired after the backfill",
+                CompactMachines.instance.machineHandler.getTunnel(machineCoords, ForgeDirection.NORTH.ordinal())
+                    != null);
+
+            if (machineSlots.length == 2) {
+                machineEntity.setInventorySlotContents(machineSlots[0], new ItemStack(Items.apple, 4));
+                GameTestSupport.check(
+                    "items inserted into the machine face reach the inside inventory",
+                    inside.getStackInSlot(0) != null && inside.getStackInSlot(0).stackSize == 4);
+                GameTestSupport.check(
+                    "the machine does not retain a duplicate item buffer",
+                    machineEntity.getStorage(ForgeDirection.NORTH.ordinal())
+                        .getStackInSlot(0) == null);
+
+                inside.setInventorySlotContents(1, new ItemStack(Items.apple, 2));
+                ItemStack machineExtracted = machineEntity.decrStackSize(machineSlots[1], 1);
+                GameTestSupport.check(
+                    "items extracted through the machine face come from the inside inventory",
+                    machineExtracted != null && machineExtracted.stackSize == 1
+                        && inside.getStackInSlot(1) != null
+                        && inside.getStackInSlot(1).stackSize == 1);
+            }
+        }
+        machineWorld.setBlockToAir(x, y, z + 1);
 
         FluxSharedStorage flux = (FluxSharedStorage) tunnel.getStorageFlux();
         GameTestSupport.check("the wall tunnel has shared flux storage", flux != null);

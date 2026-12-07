@@ -105,6 +105,7 @@ public class TileEntityMachine extends TileEntityCM implements ISidedInventory, 
     private SharedStorageHandler cachedStorageHandler;
     private final MachineIntegrationDelegate integrations = new MachineIntegrationDelegate(this);
     private final MachineStorageFacade storageFacade = new MachineStorageFacade(this);
+    private final MachineItemProxy itemProxy = new MachineItemProxy(this);
 
     public static final int INVENTORY_SIZE = 6;
 
@@ -147,8 +148,7 @@ public class TileEntityMachine extends TileEntityCM implements ISidedInventory, 
 
     @Override
     public int[] getAccessibleSlotsFromSide(int side) {
-        // Side directly determines the inventory
-        return new int[] { side };
+        return itemProxy.getAccessibleSlotsFromSide(side);
     }
 
     private SharedStorageHandler storageHandler() {
@@ -465,27 +465,27 @@ public class TileEntityMachine extends TileEntityCM implements ISidedInventory, 
 
     @Override
     public int getSizeInventory() {
-        return INVENTORY_SIZE;
+        return itemProxy.getSizeInventory();
     }
 
     @Override
     public ItemStack getStackInSlot(int slotIndex) {
-        return storageFacade.getStackInSlot(slotIndex);
+        return itemProxy.getStackInSlot(slotIndex);
     }
 
     @Override
     public ItemStack decrStackSize(int slotIndex, int decreaseAmount) {
-        return storageFacade.decrStackSize(slotIndex, decreaseAmount);
+        return itemProxy.decrStackSize(slotIndex, decreaseAmount);
     }
 
     @Override
     public ItemStack getStackInSlotOnClosing(int slotIndex) {
-        return storageFacade.getStackInSlotOnClosing(slotIndex);
+        return itemProxy.getStackInSlotOnClosing(slotIndex);
     }
 
     @Override
     public void setInventorySlotContents(int slotIndex, ItemStack itemStack) {
-        storageFacade.setInventorySlotContents(slotIndex, itemStack);
+        itemProxy.setInventorySlotContents(slotIndex, itemStack);
     }
 
     @Override
@@ -500,7 +500,7 @@ public class TileEntityMachine extends TileEntityCM implements ISidedInventory, 
 
     @Override
     public int getInventoryStackLimit() {
-        return storageFacade.getInventoryStackLimit();
+        return itemProxy.getInventoryStackLimit();
     }
 
     @Override
@@ -516,17 +516,17 @@ public class TileEntityMachine extends TileEntityCM implements ISidedInventory, 
 
     @Override
     public boolean isItemValidForSlot(int slot, ItemStack stack) {
-        return storageFacade.isItemValidForSlot(slot, stack);
+        return itemProxy.isItemValidForSlot(slot, stack);
     }
 
     @Override
     public boolean canInsertItem(int slotIndex, ItemStack itemStack, int side) {
-        return storageFacade.canInsertItem(slotIndex, itemStack);
+        return itemProxy.canInsertItem(slotIndex, itemStack, side);
     }
 
     @Override
     public boolean canExtractItem(int slotIndex, ItemStack itemStack, int side) {
-        return storageFacade.canExtractItem(slotIndex, itemStack);
+        return itemProxy.canExtractItem(slotIndex, itemStack, side);
     }
 
     @Override
