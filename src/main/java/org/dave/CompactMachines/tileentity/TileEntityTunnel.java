@@ -16,6 +16,8 @@ import net.minecraftforge.fluids.IFluidHandler;
 import org.dave.CompactMachines.integration.AbstractSharedStorage;
 import org.dave.CompactMachines.integration.fluid.FluidSharedStorage;
 import org.dave.CompactMachines.integration.ic2.EUSharedStorage;
+import org.dave.CompactMachines.integration.ic2.EUStorageAccess;
+import org.dave.CompactMachines.integration.ic2.IC2EnergyHelper;
 import org.dave.CompactMachines.integration.item.ItemSharedStorage;
 import org.dave.CompactMachines.integration.redstoneflux.FluxSharedStorage;
 import org.dave.CompactMachines.machines.tools.TunnelLinkResolver;
@@ -102,37 +104,49 @@ public class TileEntityTunnel extends TileEntityInterface implements ISidedInven
     @Override
     public boolean acceptsEnergyFrom(TileEntity emitter, ForgeDirection direction) {
         IEnergySink sink = TunnelLinkResolver.getOutsideEnergySink(this);
-        return sink != null && sink.acceptsEnergyFrom(emitter, outsideAccessSide());
+        return sink != null ? sink.acceptsEnergyFrom(emitter, outsideAccessSide()) : hasRoom();
     }
 
     @Override
     public double getDemandedEnergy() {
         IEnergySink sink = TunnelLinkResolver.getOutsideEnergySink(this);
-        return sink == null ? 0.0D : sink.getDemandedEnergy();
+        if (sink != null) {
+            return sink.getDemandedEnergy();
+        }
+        EUStorageAccess storage = getStorageEU();
+        return storage == null ? 0.0D : Math.max(0.0D, storage.getEUCapacity() - storage.getEUStored());
     }
 
     @Override
     public int getSinkTier() {
         IEnergySink sink = TunnelLinkResolver.getOutsideEnergySink(this);
-        return sink == null ? 0 : sink.getSinkTier();
+        return sink == null ? IC2EnergyHelper.MAX_CABLE_TIER : sink.getSinkTier();
     }
 
     @Override
     public double injectEnergy(ForgeDirection from, double amount, double voltage) {
         IEnergySink sink = TunnelLinkResolver.getOutsideEnergySink(this);
-        return sink == null ? amount : sink.injectEnergy(outsideAccessSide(), amount, voltage);
+        if (sink != null) {
+            return sink.injectEnergy(outsideAccessSide(), amount, voltage);
+        }
+        EUStorageAccess storage = getStorageEU();
+        return storage == null ? amount : amount - storage.receiveEU(amount, false);
     }
 
     @Override
     public boolean emitsEnergyTo(TileEntity receiver, ForgeDirection direction) {
         IEnergySource source = TunnelLinkResolver.getOutsideEnergySource(this);
-        return source != null && source.emitsEnergyTo(receiver, outsideAccessSide());
+        return source != null ? source.emitsEnergyTo(receiver, outsideAccessSide()) : hasRoom();
     }
 
     @Override
     public double getOfferedEnergy() {
         IEnergySource source = TunnelLinkResolver.getOutsideEnergySource(this);
-        return source == null ? 0.0D : source.getOfferedEnergy();
+        if (source != null) {
+            return source.getOfferedEnergy();
+        }
+        EUStorageAccess storage = getStorageEU();
+        return storage == null ? 0.0D : storage.getEUStored();
     }
 
     @Override
@@ -140,13 +154,18 @@ public class TileEntityTunnel extends TileEntityInterface implements ISidedInven
         IEnergySource source = TunnelLinkResolver.getOutsideEnergySource(this);
         if (source != null) {
             source.drawEnergy(Math.min(amount, source.getOfferedEnergy()));
+            return;
+        }
+        EUStorageAccess storage = getStorageEU();
+        if (storage != null) {
+            storage.extractEU(Math.min(amount, storage.getEUStored()), false);
         }
     }
 
     @Override
     public int getSourceTier() {
         IEnergySource source = TunnelLinkResolver.getOutsideEnergySource(this);
-        return source == null ? 0 : source.getSourceTier();
+        return source == null ? IC2EnergyHelper.MAX_CABLE_TIER : source.getSourceTier();
     }
 
     @Override

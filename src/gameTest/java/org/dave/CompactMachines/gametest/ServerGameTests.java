@@ -42,6 +42,7 @@ import org.dave.CompactMachines.handler.SharedStorageHandler;
 import org.dave.CompactMachines.init.ModBlocks;
 import org.dave.CompactMachines.init.ModItems;
 import org.dave.CompactMachines.init.Recipes;
+import org.dave.CompactMachines.integration.ic2.IC2EnergyHelper;
 import org.dave.CompactMachines.integration.item.ItemSharedStorage;
 import org.dave.CompactMachines.item.ItemBlockMachine;
 import org.dave.CompactMachines.item.ItemRedstoneTunnelTool;
@@ -1015,6 +1016,36 @@ public final class ServerGameTests {
             GameTestSupport.check("drawing EU drains the inside source", insideSource.stored == 300.0D);
         }
         machineWorld.setBlockToAir(x, y, z + 1);
+
+        if (tunnel.getStorageEU() != null) {
+            tunnel.getStorageEU()
+                .extractEU(Integer.MAX_VALUE, false);
+        }
+        overworld.setBlock(MACHINE_X, MACHINE_Y, MACHINE_Z - 1, ModBlocks.tunnel, 0, 3);
+        overworld.setTileEntity(MACHINE_X, MACHINE_Y, MACHINE_Z - 1, new TestEUCable());
+        GameTestSupport.check(
+            "the tunnel accepts an EU cable connection without a sink endpoint",
+            tunnel.acceptsEnergyFrom(tunnel, ForgeDirection.SOUTH));
+        GameTestSupport.check(
+            "the tunnel reports the cable EU tier",
+            tunnel.getSinkTier() == IC2EnergyHelper.MAX_CABLE_TIER
+                && tunnel.getSourceTier() == IC2EnergyHelper.MAX_CABLE_TIER);
+        double cableLeftover = tunnel.injectEnergy(ForgeDirection.SOUTH, 120.0D, 512.0D);
+        GameTestSupport.check(
+            "EU from an inside cable is handed to the shared link",
+            cableLeftover == 0.0D && tunnel.getStorageEU()
+                .getEUStored() == 120.0D);
+        if (machineTile instanceof TileEntityMachine) {
+            TileEntityMachine machineEntity = (TileEntityMachine) machineTile;
+            GameTestSupport
+                .check("the machine offers cable EU to the outside", machineEntity.getOfferedEnergy() == 120.0D);
+            machineEntity.drawEnergy(20.0D);
+            GameTestSupport.check(
+                "drawing cable EU drains the shared link",
+                tunnel.getStorageEU()
+                    .getEUStored() == 100.0D);
+        }
+        overworld.setBlockToAir(MACHINE_X, MACHINE_Y, MACHINE_Z - 1);
     }
 
     private static void checkThermalDynamicsConnection(WorldServer world, int x, int y, int z, ForgeDirection side,
@@ -1060,6 +1091,9 @@ public final class ServerGameTests {
 
         GameTestSupport.check("the item duct bridge inserts the buffer stack", duct.inserted == 7);
         GameTestSupport.check("the item duct bridge drains the buffer", storage.getStackInSlot(0) == null);
+    }
+
+    private static final class TestEUCable extends TileEntity {
     }
 
     private static final class TestEUSink extends TileEntity implements IEnergySink {

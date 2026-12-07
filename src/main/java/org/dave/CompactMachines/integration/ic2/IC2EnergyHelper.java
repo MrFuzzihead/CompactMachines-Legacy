@@ -13,6 +13,7 @@ public final class IC2EnergyHelper {
 
     // LV is the safest default for basic IC2 tin/copper cable setups. Higher-tier sources can still feed it.
     private static final int TIER = 1;
+    public static final int MAX_CABLE_TIER = 4;
 
     private IC2EnergyHelper() {}
 
