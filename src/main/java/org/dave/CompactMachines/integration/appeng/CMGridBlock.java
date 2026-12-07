@@ -36,7 +36,7 @@ public class CMGridBlock implements IGridBlock {
     }
 
     public boolean isWorldAccessable() {
-        return false;
+        return true;
     }
 
     @Override
