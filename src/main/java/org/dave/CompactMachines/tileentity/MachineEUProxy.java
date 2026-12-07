@@ -37,13 +37,14 @@ final class MachineEUProxy {
     }
 
     int getSinkTier() {
+        int highest = 0;
         for (ForgeDirection direction : ForgeDirection.VALID_DIRECTIONS) {
             IEnergySink sink = TunnelLinkResolver.getInsideEnergySink(machine, direction.ordinal());
             if (sink != null) {
-                return sink.getSinkTier();
+                highest = Math.max(highest, sink.getSinkTier());
             }
         }
-        return 0;
+        return highest;
     }
 
     double injectEnergy(ForgeDirection from, double amount, double voltage) {
@@ -79,12 +80,13 @@ final class MachineEUProxy {
     }
 
     int getSourceTier() {
+        int highest = 0;
         for (ForgeDirection direction : ForgeDirection.VALID_DIRECTIONS) {
             IEnergySource source = TunnelLinkResolver.getInsideEnergySource(machine, direction.ordinal());
             if (source != null) {
-                return source.getSourceTier();
+                highest = Math.max(highest, source.getSourceTier());
             }
         }
-        return 0;
+        return highest;
     }
 }
