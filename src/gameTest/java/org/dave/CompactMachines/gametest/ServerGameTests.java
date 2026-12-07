@@ -11,6 +11,7 @@ import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.init.Blocks;
 import net.minecraft.init.Items;
 import net.minecraft.inventory.IInventory;
+import net.minecraft.inventory.ISidedInventory;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.crafting.CraftingManager;
@@ -41,7 +42,10 @@ import org.dave.CompactMachines.handler.ConfigurationHandler;
 import org.dave.CompactMachines.init.ModBlocks;
 import org.dave.CompactMachines.init.ModItems;
 import org.dave.CompactMachines.init.Recipes;
+import org.dave.CompactMachines.integration.appeng.AESharedStorage;
 import org.dave.CompactMachines.integration.ic2.IC2EnergyHelper;
+import org.dave.CompactMachines.integration.item.BuildCraftPowerIntegration;
+import org.dave.CompactMachines.integration.item.ItemPipeIntegration;
 import org.dave.CompactMachines.item.ItemBlockMachine;
 import org.dave.CompactMachines.item.ItemRedstoneTunnelTool;
 import org.dave.CompactMachines.item.ItemTunnelTool;
@@ -59,11 +63,14 @@ import org.dave.CompactMachines.utility.WorldUtils;
 import com.mojang.authlib.GameProfile;
 
 import appeng.api.AEApi;
+import appeng.api.networking.IGridHost;
 import appeng.api.networking.IGridNode;
 import appeng.api.util.AEColor;
 import appeng.parts.PartPlacement;
+import buildcraft.api.transport.IPipeTile;
 import cofh.api.energy.IEnergyHandler;
 import cofh.api.transport.IItemDuct;
+import cpw.mods.fml.common.Loader;
 import cpw.mods.fml.common.registry.GameData;
 import ic2.api.energy.tile.IEnergySink;
 import ic2.api.energy.tile.IEnergySource;
@@ -289,6 +296,10 @@ public final class ServerGameTests {
         }
 
         checkManualWallTunnel();
+        checkAllTunnelFaces();
+        checkBuildCraftPowerPipe();
+        checkBuildCraftItemPipe();
+        checkBuildCraftFluidPipe();
         checkRedstoneTunnel();
 
         // The inside of the cube is one block narrower than the wall-to-wall bounding box.
@@ -296,6 +307,104 @@ public final class ServerGameTests {
             "the interface is on the cube boundary",
             CubeTools.getBoundingBoxForCube(machineCoords, size)
                 .isVecInside(CubeTools.getInterfacePosition(machineCoords, MACHINE_META, ForgeDirection.UP)));
+    }
+
+    private static void checkAllTunnelFaces() {
+        if (machineCoords < 0 || machineWorld == null) {
+            GameTestSupport.check("a room is available for the all-face tunnel checks", false);
+            return;
+        }
+
+        TileEntity overworldMachine = MinecraftServer.getServer()
+            .worldServerForDimension(0)
+            .getTileEntity(MACHINE_X, MACHINE_Y, MACHINE_Z);
+        if (!(overworldMachine instanceof TileEntityMachine)) {
+            GameTestSupport.check("the machine tile is available for the all-face tunnel checks", false);
+            return;
+        }
+
+        TileEntityMachine machine = (TileEntityMachine) overworldMachine;
+        MachineSaveData data = CompactMachines.instance.machineHandler;
+        for (ForgeDirection direction : ForgeDirection.VALID_DIRECTIONS) {
+            Vec3 wall = CubeTools.getInterfacePosition(machineCoords, MACHINE_META, direction);
+            int x = (int) wall.xCoord;
+            int y = (int) wall.yCoord;
+            int z = (int) wall.zCoord;
+
+            boolean placed = new ItemTunnelTool()
+                .onItemUse(new ItemStack(ModItems.tunneltool), null, machineWorld, x, y, z, 0, 0.5F, 0.5F, 0.5F);
+            GameTestSupport.check("the tunnel tool places a tunnel on the " + direction + " face", placed);
+            TileEntity tunnelTile = machineWorld.getTileEntity(x, y, z);
+            GameTestSupport
+                .check("the " + direction + " face has a tunnel tile", tunnelTile instanceof TileEntityTunnel);
+            if (!(tunnelTile instanceof TileEntityTunnel)) {
+                continue;
+            }
+            TileEntityTunnel tunnel = (TileEntityTunnel) tunnelTile;
+            GameTestSupport.check("the " + direction + " tunnel records its side", tunnel.side == direction.ordinal());
+            GameTestSupport.check(
+                "the " + direction + " tunnel is linked in room data",
+                data.getTunnel(machineCoords, direction.ordinal()) != null);
+
+            int outsideX = MACHINE_X + direction.offsetX;
+            int outsideY = MACHINE_Y + direction.offsetY;
+            int outsideZ = MACHINE_Z + direction.offsetZ;
+            TestInventory outside = new TestInventory(2);
+            WorldServer overworld = MinecraftServer.getServer()
+                .worldServerForDimension(0);
+            overworld.setBlock(outsideX, outsideY, outsideZ, ModBlocks.tunnel, 0, 3);
+            overworld.setTileEntity(outsideX, outsideY, outsideZ, outside);
+
+            tunnel.getAccessibleSlotsFromSide(direction.ordinal());
+            tunnel.setInventorySlotContents(0, new ItemStack(Items.apple, 3));
+            GameTestSupport.check(
+                "the " + direction + " tunnel writes items to the matching machine face",
+                outside.getStackInSlot(0) != null && outside.getStackInSlot(0).stackSize == 3);
+            GameTestSupport.check(
+                "the " + direction + " tunnel uses the opposite outside side",
+                outside.lastSide == direction.getOpposite());
+
+            ForgeDirection interior = direction.getOpposite();
+            TestInventory inside = new TestInventory(2);
+            machineWorld
+                .setBlock(x + interior.offsetX, y + interior.offsetY, z + interior.offsetZ, ModBlocks.tunnel, 0, 3);
+            machineWorld.setTileEntity(x + interior.offsetX, y + interior.offsetY, z + interior.offsetZ, inside);
+            int[] slots = machine.getAccessibleSlotsFromSide(direction.ordinal());
+            GameTestSupport.check("the machine exposes the " + direction + " inside inventory", slots.length == 2);
+            if (slots.length == 2) {
+                machine.setInventorySlotContents(slots[0], new ItemStack(Items.apple, 2));
+                GameTestSupport.check(
+                    "the machine writes items to the " + direction + " inside inventory",
+                    inside.getStackInSlot(0) != null && inside.getStackInSlot(0).stackSize == 2);
+                GameTestSupport.check("the machine uses the matching inside side", inside.lastSide == direction);
+            }
+
+            EntityPlayerMP player = new EntityPlayerMP(
+                MinecraftServer.getServer(),
+                machineWorld,
+                new GameProfile(
+                    UUID.randomUUID(),
+                    "cm-gametest-face-" + direction.name()
+                        .toLowerCase()),
+                new ItemInWorldManager(machineWorld));
+            player.dimension = ConfigurationHandler.dimensionId;
+            player.setSneaking(true);
+            player.setPosition(x + 0.5D, y, z + interior.offsetZ + 0.5D);
+            boolean removed = new ItemTunnelTool()
+                .onItemUse(new ItemStack(ModItems.tunneltool), player, machineWorld, x, y, z, 0, 0.5F, 0.5F, 0.5F);
+            GameTestSupport.check("the " + direction + " tunnel can be removed", removed);
+            GameTestSupport
+                .check("the " + direction + " wall is restored", machineWorld.getBlock(x, y, z) == ModBlocks.innerwall);
+            GameTestSupport.check(
+                "the " + direction + " tunnel link is cleared",
+                data.getTunnel(machineCoords, direction.ordinal()) == null);
+            GameTestSupport.check(
+                "the " + direction + " machine face closes after removal",
+                machine.getAccessibleSlotsFromSide(direction.ordinal()).length == 0);
+
+            overworld.setBlockToAir(outsideX, outsideY, outsideZ);
+            machineWorld.setBlockToAir(x + interior.offsetX, y + interior.offsetY, z + interior.offsetZ);
+        }
     }
 
     private static void checkManualWallTunnel() {
@@ -355,9 +464,11 @@ public final class ServerGameTests {
         GameTestSupport.check(
             "the tunnel exposes the outside inventory size",
             tunnel.getSizeInventory() == outside.getSizeInventory());
+        int[] outsideSlots = tunnel.getAccessibleSlotsFromSide(ForgeDirection.SOUTH.ordinal());
+        GameTestSupport.check("the tunnel exposes the outside inventory slots", outsideSlots.length == 2);
         GameTestSupport.check(
-            "the tunnel exposes the outside inventory slots",
-            tunnel.getAccessibleSlotsFromSide(ForgeDirection.SOUTH.ordinal()).length == 2);
+            "the tunnel asks the outside inventory for its interior side",
+            outside.lastSide == ForgeDirection.SOUTH);
         tile.markDirty();
 
         ItemStack inserted = new ItemStack(Items.apple, 3);
@@ -406,6 +517,9 @@ public final class ServerGameTests {
         GameTestSupport.check(
             "fluid inserted into the tunnel reaches the outside tank",
             fluidFilled == 1000 && outsideFluid.tank.getFluidAmount() == 1000);
+        GameTestSupport.check(
+            "the tunnel fills the outside tank from its interior side",
+            outsideFluid.lastSide == ForgeDirection.SOUTH);
         FluidStack fluidDrained = tunnel.drain(ForgeDirection.SOUTH, 400, true);
         GameTestSupport.check(
             "fluid drained through the tunnel comes from the outside tank",
@@ -426,6 +540,9 @@ public final class ServerGameTests {
             GameTestSupport.check(
                 "the machine backfills an existing tunnel link and exposes its inside slots",
                 machineSlots.length == 2);
+            GameTestSupport.check(
+                "the machine asks the inside inventory for its outer side",
+                inside.lastSide == ForgeDirection.NORTH);
             GameTestSupport.check(
                 "the existing tunnel link is repaired after the backfill",
                 CompactMachines.instance.machineHandler.getTunnel(machineCoords, ForgeDirection.NORTH.ordinal())
@@ -456,6 +573,9 @@ public final class ServerGameTests {
             GameTestSupport.check(
                 "fluid inserted into the machine face reaches the inside tank",
                 machineFilled == 1000 && insideFluid.tank.getFluidAmount() == 1000);
+            GameTestSupport.check(
+                "the machine fills the inside tank from its outer side",
+                insideFluid.lastSide == ForgeDirection.NORTH);
             FluidStack machineDrained = machineEntity.drain(ForgeDirection.NORTH, 250, true);
             GameTestSupport.check(
                 "fluid drained through the machine face comes from the inside tank",
@@ -472,6 +592,8 @@ public final class ServerGameTests {
         GameTestSupport.check(
             "RF inserted into the tunnel reaches the outside energy handler",
             rfFilled == 400 && outsideEnergy.stored == 400);
+        GameTestSupport
+            .check("the tunnel receives RF from its interior side", outsideEnergy.lastSide == ForgeDirection.SOUTH);
         int rfExtracted = tunnel.extractEnergy(ForgeDirection.SOUTH, 150, false);
         GameTestSupport.check(
             "RF extracted through the tunnel comes from the outside handler",
@@ -500,6 +622,8 @@ public final class ServerGameTests {
             GameTestSupport.check(
                 "RF inserted into the machine face reaches the inside energy handler",
                 machineRfFilled == 300 && insideEnergy.stored == 300);
+            GameTestSupport
+                .check("the machine receives RF from its outer side", insideEnergy.lastSide == ForgeDirection.NORTH);
             int machineRfExtracted = machineEntity.extractEnergy(ForgeDirection.NORTH, 100, false);
             GameTestSupport.check(
                 "RF extracted through the machine face comes from the inside handler",
@@ -525,6 +649,7 @@ public final class ServerGameTests {
         checkIC2Energy(tunnel);
         checkAE2GridBridge(tunnel);
         checkAE2CableConnection(tunnel);
+        checkAE2DeviceChain(tunnel);
 
         EntityPlayerMP player = new EntityPlayerMP(
             MinecraftServer.getServer(),
@@ -546,6 +671,14 @@ public final class ServerGameTests {
         GameTestSupport.check(
             "removing a wall tunnel clears its room-face link",
             CompactMachines.instance.machineHandler.getTunnel(machineCoords, ForgeDirection.NORTH.ordinal()) == null);
+        if (Reference.AE_AVAILABLE) {
+            AESharedStorage aeStorage = (AESharedStorage) org.dave.CompactMachines.handler.SharedStorageHandler
+                .instance(false)
+                .getStorage(machineCoords, ForgeDirection.NORTH.ordinal(), "appeng");
+            GameTestSupport.check(
+                "removing a wall tunnel destroys its AE2 interface node",
+                aeStorage != null && aeStorage.interfaceNode == null);
+        }
     }
 
     private static void checkPublicApi() {
@@ -725,6 +858,122 @@ public final class ServerGameTests {
             !ChunkLoadingTools.isCoordChunkLoaded(machineCoords));
     }
 
+    private static void checkBuildCraftPowerPipe() {
+        if (!Loader.isModLoaded("BuildCraft|Transport")) {
+            return;
+        }
+
+        Item pipeItem = (Item) GameData.getItemRegistry()
+            .getObject("BuildCraft|Transport:item.buildcraftPipe.pipepowerstone");
+        GameTestSupport.check("the BuildCraft stone kinesis pipe item is registered", pipeItem != null);
+        if (pipeItem == null) {
+            return;
+        }
+
+        WorldServer overworld = MinecraftServer.getServer()
+            .worldServerForDimension(0);
+        EntityPlayerMP player = new EntityPlayerMP(
+            MinecraftServer.getServer(),
+            overworld,
+            new GameProfile(UUID.randomUUID(), "cm-gametest-bc-power"),
+            new ItemInWorldManager(overworld));
+        player.dimension = 0;
+        player.setPosition(MACHINE_X + 0.5D, MACHINE_Y, MACHINE_Z - 0.5D);
+
+        ItemStack stack = new ItemStack(pipeItem);
+        boolean placed = stack.tryPlaceItemIntoWorld(
+            player,
+            overworld,
+            MACHINE_X,
+            MACHINE_Y,
+            MACHINE_Z,
+            ForgeDirection.NORTH.ordinal(),
+            0.5F,
+            0.5F,
+            0.5F);
+        GameTestSupport.check("the BuildCraft stone kinesis pipe is placed", placed);
+        TileEntity pipeTile = overworld.getTileEntity(MACHINE_X, MACHINE_Y, MACHINE_Z - 1);
+        GameTestSupport.check("the BuildCraft power pipe tile is present", pipeTile instanceof IPipeTile);
+        if (pipeTile instanceof IPipeTile) {
+            GameTestSupport.check(
+                "the BuildCraft power pipe reports the power type",
+                ((IPipeTile) pipeTile).getPipeType() == IPipeTile.PipeType.POWER);
+            GameTestSupport.check(
+                "the BuildCraft power pipe exposes an RF sink adapter",
+                BuildCraftPowerIntegration.asEnergyHandler(pipeTile, ForgeDirection.SOUTH) != null);
+        }
+        overworld.setBlockToAir(MACHINE_X, MACHINE_Y, MACHINE_Z - 1);
+    }
+
+    private static TileEntity placeBuildCraftPipe(String itemName) {
+        Item pipeItem = (Item) GameData.getItemRegistry()
+            .getObject(itemName);
+        if (pipeItem == null) {
+            return null;
+        }
+
+        WorldServer overworld = MinecraftServer.getServer()
+            .worldServerForDimension(0);
+        EntityPlayerMP player = new EntityPlayerMP(
+            MinecraftServer.getServer(),
+            overworld,
+            new GameProfile(UUID.randomUUID(), "cm-gametest-bc-pipe"),
+            new ItemInWorldManager(overworld));
+        player.dimension = 0;
+        player.setPosition(MACHINE_X + 0.5D, MACHINE_Y, MACHINE_Z - 0.5D);
+        boolean placed = new ItemStack(pipeItem).tryPlaceItemIntoWorld(
+            player,
+            overworld,
+            MACHINE_X,
+            MACHINE_Y,
+            MACHINE_Z,
+            ForgeDirection.NORTH.ordinal(),
+            0.5F,
+            0.5F,
+            0.5F);
+        return placed ? overworld.getTileEntity(MACHINE_X, MACHINE_Y, MACHINE_Z - 1) : null;
+    }
+
+    private static void checkBuildCraftItemPipe() {
+        if (!Loader.isModLoaded("BuildCraft|Transport")) {
+            return;
+        }
+
+        TileEntity pipeTile = placeBuildCraftPipe("BuildCraft|Transport:item.buildcraftPipe.pipeitemsstone");
+        GameTestSupport.check("the BuildCraft item pipe tile is present", pipeTile instanceof IPipeTile);
+        if (pipeTile instanceof IPipeTile) {
+            GameTestSupport.check(
+                "the BuildCraft item pipe reports the item type",
+                ((IPipeTile) pipeTile).getPipeType() == IPipeTile.PipeType.ITEM);
+            GameTestSupport.check(
+                "the BuildCraft item pipe exposes an insertion adapter",
+                ItemPipeIntegration.asInventory(pipeTile, ForgeDirection.SOUTH) != null);
+        }
+        MinecraftServer.getServer()
+            .worldServerForDimension(0)
+            .setBlockToAir(MACHINE_X, MACHINE_Y, MACHINE_Z - 1);
+    }
+
+    private static void checkBuildCraftFluidPipe() {
+        if (!Loader.isModLoaded("BuildCraft|Transport")) {
+            return;
+        }
+
+        TileEntity pipeTile = placeBuildCraftPipe("BuildCraft|Transport:item.buildcraftPipe.pipefluidsstone");
+        GameTestSupport.check("the BuildCraft fluid pipe tile is present", pipeTile instanceof IPipeTile);
+        if (pipeTile instanceof IPipeTile) {
+            GameTestSupport.check(
+                "the BuildCraft fluid pipe reports the fluid type",
+                ((IPipeTile) pipeTile).getPipeType() == IPipeTile.PipeType.FLUID);
+            GameTestSupport.check(
+                "the BuildCraft fluid pipe exposes the standard fluid handler",
+                pipeTile instanceof IFluidHandler);
+        }
+        MinecraftServer.getServer()
+            .worldServerForDimension(0)
+            .setBlockToAir(MACHINE_X, MACHINE_Y, MACHINE_Z - 1);
+    }
+
     private static void checkRedstoneTunnel() {
         int baseX = machineCoords * ConfigurationHandler.cubeDistance;
         int x = baseX + 1;
@@ -897,6 +1146,8 @@ public final class ServerGameTests {
         GameTestSupport.check(
             "EU inserted into the tunnel reaches the outside sink",
             leftover == 0.0D && outsideSink.stored == 400.0D);
+        GameTestSupport
+            .check("the tunnel injects EU from its interior side", outsideSink.lastSide == ForgeDirection.SOUTH);
         overworld.setBlockToAir(MACHINE_X, MACHINE_Y, MACHINE_Z - 1);
 
         TestEUSink insideSink = new TestEUSink(1000.0D, 2);
@@ -911,6 +1162,8 @@ public final class ServerGameTests {
             GameTestSupport.check(
                 "EU inserted into the machine face reaches the inside sink",
                 machineLeftover == 0.0D && insideSink.stored == 300.0D);
+            GameTestSupport
+                .check("the machine injects EU from its outer side", insideSink.lastSide == ForgeDirection.NORTH);
         }
         machineWorld.setBlockToAir(x, y, z + 1);
 
@@ -977,6 +1230,64 @@ public final class ServerGameTests {
                 machineEntity.acceptsEnergyFrom(machineEntity, ForgeDirection.SOUTH));
         }
         overworld.setBlockToAir(MACHINE_X, MACHINE_Y, MACHINE_Z - 1);
+    }
+
+    private static void checkAE2DeviceChain(TileEntityTunnel tunnel) {
+        if (!Reference.AE_AVAILABLE) {
+            return;
+        }
+
+        net.minecraft.item.ItemBlock controllerItem = AEApi.instance()
+            .definitions()
+            .blocks()
+            .controller()
+            .maybeItemBlock()
+            .orNull();
+        net.minecraft.item.ItemBlock chestItem = AEApi.instance()
+            .definitions()
+            .blocks()
+            .chest()
+            .maybeItemBlock()
+            .orNull();
+        if (controllerItem == null || chestItem == null) {
+            return;
+        }
+
+        WorldServer overworld = MinecraftServer.getServer()
+            .worldServerForDimension(0);
+        overworld.setBlock(MACHINE_X, MACHINE_Y, MACHINE_Z - 1, controllerItem.field_150939_a, 0, 3);
+        machineWorld.setBlock(tunnel.xCoord, tunnel.yCoord, tunnel.zCoord + 1, chestItem.field_150939_a, 0, 3);
+
+        TileEntity controllerTile = overworld.getTileEntity(MACHINE_X, MACHINE_Y, MACHINE_Z - 1);
+        TileEntity chestTile = machineWorld.getTileEntity(tunnel.xCoord, tunnel.yCoord, tunnel.zCoord + 1);
+        try {
+            if (controllerTile != null) {
+                controllerTile.getClass()
+                    .getMethod("onReady")
+                    .invoke(controllerTile);
+            }
+            if (chestTile != null) {
+                chestTile.getClass()
+                    .getMethod("onReady")
+                    .invoke(chestTile);
+            }
+        } catch (Exception ignored) {}
+        GameTestSupport.check("the AE2 controller tile was created", controllerTile instanceof IGridHost);
+        GameTestSupport.check("the AE2 chest tile was created", chestTile instanceof IGridHost);
+        if (controllerTile instanceof IGridHost && chestTile instanceof IGridHost) {
+            IGridNode controllerNode = ((IGridHost) controllerTile).getGridNode(ForgeDirection.UNKNOWN);
+            IGridNode chestNode = ((IGridHost) chestTile).getGridNode(ForgeDirection.UNKNOWN);
+            GameTestSupport.check("the AE2 controller node exists", controllerNode != null);
+            GameTestSupport.check("the AE2 chest node exists", chestNode != null);
+            if (controllerNode != null && chestNode != null) {
+                GameTestSupport.check(
+                    "the AE2 controller and inside chest share a grid",
+                    controllerNode.getGrid() != null && controllerNode.getGrid() == chestNode.getGrid());
+            }
+        }
+
+        overworld.setBlockToAir(MACHINE_X, MACHINE_Y, MACHINE_Z - 1);
+        machineWorld.setBlockToAir(tunnel.xCoord, tunnel.yCoord, tunnel.zCoord + 1);
     }
 
     private static void checkAE2CableConnection(TileEntityTunnel tunnel) {
@@ -1092,6 +1403,7 @@ public final class ServerGameTests {
         private final double capacity;
         private final int tier;
         private double stored;
+        private ForgeDirection lastSide;
 
         private TestEUSink(double capacity, int tier) {
             this.capacity = capacity;
@@ -1115,6 +1427,7 @@ public final class ServerGameTests {
 
         @Override
         public double injectEnergy(ForgeDirection from, double amount, double voltage) {
+            lastSide = from;
             double accepted = Math.min(amount, capacity - stored);
             stored += accepted;
             return amount - accepted;
@@ -1156,6 +1469,7 @@ public final class ServerGameTests {
 
         private final int capacity;
         private int stored;
+        private ForgeDirection lastSide;
 
         private TestEnergyHandler(int capacity) {
             this.capacity = capacity;
@@ -1168,6 +1482,7 @@ public final class ServerGameTests {
 
         @Override
         public int receiveEnergy(ForgeDirection from, int maxReceive, boolean simulate) {
+            lastSide = from;
             int accepted = Math.min(maxReceive, capacity - stored);
             if (!simulate) {
                 stored += accepted;
@@ -1177,6 +1492,7 @@ public final class ServerGameTests {
 
         @Override
         public int extractEnergy(ForgeDirection from, int maxExtract, boolean simulate) {
+            lastSide = from;
             int extracted = Math.min(maxExtract, stored);
             if (!simulate) {
                 stored -= extracted;
@@ -1198,6 +1514,7 @@ public final class ServerGameTests {
     private static final class TestFluidHandler extends TileEntity implements IFluidHandler {
 
         private final FluidTank tank;
+        private ForgeDirection lastSide;
 
         private TestFluidHandler(int capacity) {
             tank = new FluidTank(capacity);
@@ -1205,16 +1522,19 @@ public final class ServerGameTests {
 
         @Override
         public int fill(ForgeDirection from, FluidStack resource, boolean doFill) {
+            lastSide = from;
             return tank.fill(resource, doFill);
         }
 
         @Override
         public FluidStack drain(ForgeDirection from, FluidStack resource, boolean doDrain) {
+            lastSide = from;
             return tank.drain(resource.amount, doDrain);
         }
 
         @Override
         public FluidStack drain(ForgeDirection from, int maxDrain, boolean doDrain) {
+            lastSide = from;
             return tank.drain(maxDrain, doDrain);
         }
 
@@ -1234,9 +1554,10 @@ public final class ServerGameTests {
         }
     }
 
-    private static final class TestInventory extends TileEntity implements IInventory {
+    private static final class TestInventory extends TileEntity implements IInventory, ISidedInventory {
 
         private final ItemStack[] stacks;
+        private ForgeDirection lastSide;
 
         private TestInventory(int size) {
             stacks = new ItemStack[size];
@@ -1306,6 +1627,28 @@ public final class ServerGameTests {
 
         @Override
         public boolean isItemValidForSlot(int slot, ItemStack stack) {
+            return true;
+        }
+
+        @Override
+        public int[] getAccessibleSlotsFromSide(int side) {
+            lastSide = ForgeDirection.getOrientation(side);
+            int[] slots = new int[stacks.length];
+            for (int i = 0; i < slots.length; i++) {
+                slots[i] = i;
+            }
+            return slots;
+        }
+
+        @Override
+        public boolean canInsertItem(int slot, ItemStack stack, int side) {
+            lastSide = ForgeDirection.getOrientation(side);
+            return true;
+        }
+
+        @Override
+        public boolean canExtractItem(int slot, ItemStack stack, int side) {
+            lastSide = ForgeDirection.getOrientation(side);
             return true;
         }
     }
