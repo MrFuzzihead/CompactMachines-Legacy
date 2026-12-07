@@ -14,6 +14,7 @@ import net.minecraftforge.fluids.IFluidHandler;
 import org.dave.CompactMachines.CompactMachines;
 import org.dave.CompactMachines.handler.ConfigurationHandler;
 import org.dave.CompactMachines.init.ModBlocks;
+import org.dave.CompactMachines.integration.item.BuildCraftPowerIntegration;
 import org.dave.CompactMachines.integration.item.ItemDuctIntegration;
 import org.dave.CompactMachines.integration.item.ItemPipeIntegration;
 import org.dave.CompactMachines.machines.MachineSaveData;
@@ -168,6 +169,13 @@ public final class TunnelLinkResolver {
                 tunnel.xCoord + direction.offsetX,
                 tunnel.yCoord + direction.offsetY,
                 tunnel.zCoord + direction.offsetZ);
+        if (Loader.isModLoaded("BuildCraft|Transport")) {
+            IEnergyHandler pipe = BuildCraftPowerIntegration
+                .asEnergyHandler(inside, ForgeDirection.getOrientation(side));
+            if (pipe != null) {
+                return pipe;
+            }
+        }
         return inside instanceof IEnergyHandler ? (IEnergyHandler) inside : null;
     }
 
@@ -187,6 +195,12 @@ public final class TunnelLinkResolver {
                 machine.xCoord + direction.offsetX,
                 machine.yCoord + direction.offsetY,
                 machine.zCoord + direction.offsetZ);
+        if (Loader.isModLoaded("BuildCraft|Transport")) {
+            IEnergyHandler pipe = BuildCraftPowerIntegration.asEnergyHandler(outside, direction.getOpposite());
+            if (pipe != null) {
+                return pipe;
+            }
+        }
         return outside instanceof IEnergyHandler ? (IEnergyHandler) outside : null;
     }
 
