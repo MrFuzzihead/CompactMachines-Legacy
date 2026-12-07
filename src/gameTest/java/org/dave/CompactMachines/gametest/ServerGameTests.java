@@ -42,7 +42,6 @@ import org.dave.CompactMachines.handler.SharedStorageHandler;
 import org.dave.CompactMachines.init.ModBlocks;
 import org.dave.CompactMachines.init.ModItems;
 import org.dave.CompactMachines.init.Recipes;
-import org.dave.CompactMachines.integration.ic2.EUSharedStorage;
 import org.dave.CompactMachines.integration.item.ItemSharedStorage;
 import org.dave.CompactMachines.item.ItemBlockMachine;
 import org.dave.CompactMachines.item.ItemRedstoneTunnelTool;
@@ -64,6 +63,8 @@ import com.mojang.authlib.GameProfile;
 import cofh.api.energy.IEnergyHandler;
 import cofh.api.transport.IItemDuct;
 import cpw.mods.fml.common.registry.GameData;
+import ic2.api.energy.tile.IEnergySink;
+import ic2.api.energy.tile.IEnergySource;
 
 /**
  * In-game server assertions. Everything here needs the real game: block and item registries, a live world, and the
@@ -947,24 +948,73 @@ public final class ServerGameTests {
             return;
         }
 
-        EUSharedStorage storage = (EUSharedStorage) tunnel.getStorageEU();
-        GameTestSupport.check("the tunnel has shared EU storage", storage != null);
-        if (storage == null) {
-            return;
+        int x = tunnel.xCoord;
+        int y = tunnel.yCoord;
+        int z = tunnel.zCoord;
+        WorldServer overworld = MinecraftServer.getServer()
+            .worldServerForDimension(0);
+        TileEntity machineTile = overworld.getTileEntity(MACHINE_X, MACHINE_Y, MACHINE_Z);
+
+        if (tunnel.getStorageEU() != null) {
+            tunnel.getStorageEU()
+                .extractEU(Integer.MAX_VALUE, false);
         }
+        TestEUSink outsideSink = new TestEUSink(1000.0D, 2);
+        overworld.setBlock(MACHINE_X, MACHINE_Y, MACHINE_Z - 1, ModBlocks.tunnel, 0, 3);
+        overworld.setTileEntity(MACHINE_X, MACHINE_Y, MACHINE_Z - 1, outsideSink);
+        GameTestSupport
+            .check("the tunnel accepts an EU sink connection", tunnel.acceptsEnergyFrom(tunnel, ForgeDirection.SOUTH));
+        GameTestSupport.check("the tunnel reports the sink demand", tunnel.getDemandedEnergy() == 1000.0D);
+        GameTestSupport.check("the tunnel reports the sink tier", tunnel.getSinkTier() == 2);
+        double leftover = tunnel.injectEnergy(ForgeDirection.SOUTH, 400.0D, 128.0D);
+        GameTestSupport.check(
+            "EU inserted into the tunnel reaches the outside sink",
+            leftover == 0.0D && outsideSink.stored == 400.0D);
+        overworld.setBlockToAir(MACHINE_X, MACHINE_Y, MACHINE_Z - 1);
 
-        SharedStorageHandler.instance(false)
-            .setHoppingModeForAll(tunnel.coords, tunnel.side, 2);
-        double leftover = tunnel.injectEnergy(ForgeDirection.NORTH, 100.0D, 128.0D);
-        GameTestSupport.check("the tunnel accepts EU from its inside face", leftover == 0.0D);
-        GameTestSupport.check("the tunnel stores EU", storage.getEUStored() > 0.0D);
+        TestEUSink insideSink = new TestEUSink(1000.0D, 2);
+        machineWorld.setBlock(x, y, z + 1, ModBlocks.tunnel, 0, 3);
+        machineWorld.setTileEntity(x, y, z + 1, insideSink);
+        if (machineTile instanceof TileEntityMachine) {
+            TileEntityMachine machineEntity = (TileEntityMachine) machineTile;
+            if (machineEntity.getStorageEU(ForgeDirection.NORTH.ordinal()) != null) {
+                machineEntity.getStorageEU(ForgeDirection.NORTH.ordinal())
+                    .extractEU(Integer.MAX_VALUE, false);
+            }
+            GameTestSupport.check(
+                "the machine face accepts an EU sink connection",
+                machineEntity.acceptsEnergyFrom(machineEntity, ForgeDirection.NORTH));
+            double machineLeftover = machineEntity.injectEnergy(ForgeDirection.NORTH, 300.0D, 128.0D);
+            GameTestSupport.check(
+                "EU inserted into the machine face reaches the inside sink",
+                machineLeftover == 0.0D && insideSink.stored == 300.0D);
+        }
+        machineWorld.setBlockToAir(x, y, z + 1);
 
-        SharedStorageHandler.instance(false)
-            .setHoppingModeForAll(tunnel.coords, tunnel.side, 1);
-        storage.setAutoHoppingToInside(true);
-        GameTestSupport.check("the tunnel offers stored EU to the inside", tunnel.getOfferedEnergy() > 0.0D);
-        tunnel.drawEnergy(tunnel.getOfferedEnergy());
-        GameTestSupport.check("the tunnel drains EU when drawn", storage.getEUStored() == 0.0D);
+        TestEUSource outsideSource = new TestEUSource(500.0D, 2);
+        overworld.setBlock(MACHINE_X, MACHINE_Y, MACHINE_Z - 1, ModBlocks.tunnel, 0, 3);
+        overworld.setTileEntity(MACHINE_X, MACHINE_Y, MACHINE_Z - 1, outsideSource);
+        GameTestSupport
+            .check("the tunnel emits EU to an outside receiver", tunnel.emitsEnergyTo(tunnel, ForgeDirection.SOUTH));
+        GameTestSupport.check("the tunnel reports the outside EU offer", tunnel.getOfferedEnergy() == 500.0D);
+        tunnel.drawEnergy(200.0D);
+        GameTestSupport.check("drawing EU drains the outside source", outsideSource.stored == 300.0D);
+        overworld.setBlockToAir(MACHINE_X, MACHINE_Y, MACHINE_Z - 1);
+
+        TestEUSource insideSource = new TestEUSource(500.0D, 2);
+        machineWorld.setBlock(x, y, z + 1, ModBlocks.tunnel, 0, 3);
+        machineWorld.setTileEntity(x, y, z + 1, insideSource);
+        if (machineTile instanceof TileEntityMachine) {
+            TileEntityMachine machineEntity = (TileEntityMachine) machineTile;
+            GameTestSupport.check(
+                "the machine face emits EU to an inside receiver",
+                machineEntity.emitsEnergyTo(machineEntity, ForgeDirection.NORTH));
+            GameTestSupport
+                .check("the machine reports the inside EU offer", machineEntity.getOfferedEnergy() == 500.0D);
+            machineEntity.drawEnergy(200.0D);
+            GameTestSupport.check("drawing EU drains the inside source", insideSource.stored == 300.0D);
+        }
+        machineWorld.setBlockToAir(x, y, z + 1);
     }
 
     private static void checkThermalDynamicsConnection(WorldServer world, int x, int y, int z, ForgeDirection side,
@@ -1010,6 +1060,71 @@ public final class ServerGameTests {
 
         GameTestSupport.check("the item duct bridge inserts the buffer stack", duct.inserted == 7);
         GameTestSupport.check("the item duct bridge drains the buffer", storage.getStackInSlot(0) == null);
+    }
+
+    private static final class TestEUSink extends TileEntity implements IEnergySink {
+
+        private final double capacity;
+        private final int tier;
+        private double stored;
+
+        private TestEUSink(double capacity, int tier) {
+            this.capacity = capacity;
+            this.tier = tier;
+        }
+
+        @Override
+        public boolean acceptsEnergyFrom(TileEntity emitter, ForgeDirection direction) {
+            return true;
+        }
+
+        @Override
+        public double getDemandedEnergy() {
+            return Math.max(0.0D, capacity - stored);
+        }
+
+        @Override
+        public int getSinkTier() {
+            return tier;
+        }
+
+        @Override
+        public double injectEnergy(ForgeDirection from, double amount, double voltage) {
+            double accepted = Math.min(amount, capacity - stored);
+            stored += accepted;
+            return amount - accepted;
+        }
+    }
+
+    private static final class TestEUSource extends TileEntity implements IEnergySource {
+
+        private final int tier;
+        private double stored;
+
+        private TestEUSource(double stored, int tier) {
+            this.stored = stored;
+            this.tier = tier;
+        }
+
+        @Override
+        public boolean emitsEnergyTo(TileEntity receiver, ForgeDirection direction) {
+            return true;
+        }
+
+        @Override
+        public double getOfferedEnergy() {
+            return stored;
+        }
+
+        @Override
+        public void drawEnergy(double amount) {
+            stored = Math.max(0.0D, stored - amount);
+        }
+
+        @Override
+        public int getSourceTier() {
+            return tier;
+        }
     }
 
     private static final class TestEnergyHandler extends TileEntity implements IEnergyHandler {

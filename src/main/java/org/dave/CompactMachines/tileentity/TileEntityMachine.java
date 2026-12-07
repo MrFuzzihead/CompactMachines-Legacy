@@ -108,6 +108,7 @@ public class TileEntityMachine extends TileEntityCM implements ISidedInventory, 
     private final MachineItemProxy itemProxy = new MachineItemProxy(this);
     private final MachineFluidProxy fluidProxy = new MachineFluidProxy(this);
     private final MachineEnergyProxy energyProxy = new MachineEnergyProxy(this);
+    private final MachineEUProxy euProxy = new MachineEUProxy(this);
 
     public static final int INVENTORY_SIZE = 6;
 
@@ -201,66 +202,42 @@ public class TileEntityMachine extends TileEntityCM implements ISidedInventory, 
 
     @Override
     public boolean acceptsEnergyFrom(net.minecraft.tileentity.TileEntity emitter, ForgeDirection direction) {
-        return Reference.IC2_AVAILABLE && IC2EnergyHelper.canAccept(getStorageEU(direction.ordinal()), false);
+        return euProxy.acceptsEnergyFrom(emitter, direction);
     }
 
     @Override
     public double getDemandedEnergy() {
-        double demanded = 0.0D;
-        for (ForgeDirection direction : ForgeDirection.VALID_DIRECTIONS) {
-            EUStorageAccess storage = getStorageEU(direction.ordinal());
-            if (IC2EnergyHelper.canAccept(storage, false)) {
-                demanded += storage.getEUCapacity() - storage.getEUStored();
-            }
-        }
-        return demanded;
+        return euProxy.getDemandedEnergy();
     }
 
     @Override
     public int getSinkTier() {
-        return IC2EnergyHelper.tier();
+        return euProxy.getSinkTier();
     }
 
     @Override
     public double injectEnergy(ForgeDirection from, double amount, double voltage) {
-        EUStorageAccess storage = getStorageEU(from.ordinal());
-        double accepted = IC2EnergyHelper.receive(storage, amount, false, false);
-        return amount - accepted;
+        return euProxy.injectEnergy(from, amount, voltage);
     }
 
     @Override
     public boolean emitsEnergyTo(net.minecraft.tileentity.TileEntity receiver, ForgeDirection direction) {
-        return Reference.IC2_AVAILABLE && IC2EnergyHelper.canEmit(getStorageEU(direction.ordinal()), false);
+        return euProxy.emitsEnergyTo(receiver, direction);
     }
 
     @Override
     public double getOfferedEnergy() {
-        double offered = 0.0D;
-        for (ForgeDirection direction : ForgeDirection.VALID_DIRECTIONS) {
-            EUStorageAccess storage = getStorageEU(direction.ordinal());
-            if (IC2EnergyHelper.canEmit(storage, false)) {
-                offered += storage.getEUStored();
-            }
-        }
-        return offered;
+        return euProxy.getOfferedEnergy();
     }
 
     @Override
     public void drawEnergy(double amount) {
-        for (ForgeDirection direction : ForgeDirection.VALID_DIRECTIONS) {
-            EUStorageAccess storage = getStorageEU(direction.ordinal());
-            if (IC2EnergyHelper.canEmit(storage, false)) {
-                amount -= storage.extractEU(amount, false);
-                if (amount <= 0.0D) {
-                    return;
-                }
-            }
-        }
+        euProxy.drawEnergy(amount);
     }
 
     @Override
     public int getSourceTier() {
-        return IC2EnergyHelper.tier();
+        return euProxy.getSourceTier();
     }
 
     public AESharedStorage getStorageAE(int side) {

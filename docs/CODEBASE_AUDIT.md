@@ -1602,7 +1602,9 @@ OpenComputers, Project Red, Mekanism gas, Botania, Thaumcraft and PneumaticCraft
 - **Complete:** legacy preset interfaces are removed when an existing room is next initialized or teleported into. Their item contents are dropped in the room first.
 - **Complete:** direct Forge fluid passthrough on wall tunnels and machine faces. `IFluidHandler` access resolves the same wall link, and tunnel/machine fluid hopping is bypassed on that path.
 - **Complete:** direct RF passthrough on wall tunnels and machine faces. `IEnergyHandler` access resolves the same wall link, including stored/capacity queries. Legacy machine/tunnel RF buffers are no longer used or displayed in the GUI.
-- **Next:** EU, AE2, ComputerCraft, and removal of the legacy interface block registry/classes.
+- **Complete:** direct EU passthrough on wall tunnels and machine faces. `IEnergySink` and `IEnergySource` methods resolve the same wall link, including demand, offer, tier and transfer operations.
+- **Complete:** EnderIO power conduits use `IEnergyHandler`; BuildCraft kinesis pipes explicitly consume/produce RF through the CoFH energy API. Both use the same direct RF path.
+- **Next:** AE2, ComputerCraft, and removal of the legacy interface block registry/classes.
 
 #### Open decisions
 

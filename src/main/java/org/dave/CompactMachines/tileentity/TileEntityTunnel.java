@@ -6,6 +6,7 @@ import net.minecraft.inventory.IInventory;
 import net.minecraft.inventory.ISidedInventory;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.tileentity.TileEntity;
 import net.minecraftforge.common.util.ForgeDirection;
 import net.minecraftforge.fluids.Fluid;
 import net.minecraftforge.fluids.FluidStack;
@@ -14,12 +15,15 @@ import net.minecraftforge.fluids.IFluidHandler;
 
 import org.dave.CompactMachines.integration.AbstractSharedStorage;
 import org.dave.CompactMachines.integration.fluid.FluidSharedStorage;
+import org.dave.CompactMachines.integration.ic2.EUSharedStorage;
 import org.dave.CompactMachines.integration.item.ItemSharedStorage;
 import org.dave.CompactMachines.integration.redstoneflux.FluxSharedStorage;
 import org.dave.CompactMachines.machines.tools.TunnelLinkResolver;
 import org.dave.CompactMachines.reference.Names;
 
 import cofh.api.energy.IEnergyHandler;
+import ic2.api.energy.tile.IEnergySink;
+import ic2.api.energy.tile.IEnergySource;
 
 /**
  * A wall port. Item access is proxied directly to the inventory adjacent to the matching face of the entangled
@@ -60,7 +64,7 @@ public class TileEntityTunnel extends TileEntityInterface implements ISidedInven
         if (storage instanceof ItemSharedStorage || storage instanceof FluidSharedStorage) {
             return false;
         }
-        if (storage instanceof FluxSharedStorage) {
+        if (storage instanceof FluxSharedStorage || storage instanceof EUSharedStorage) {
             return false;
         }
         return true;
@@ -93,6 +97,56 @@ public class TileEntityTunnel extends TileEntityInterface implements ISidedInven
     public int getMaxEnergyStored(ForgeDirection from) {
         IEnergyHandler handler = getOutsideEnergyHandler();
         return handler == null ? 0 : handler.getMaxEnergyStored(outsideAccessSide());
+    }
+
+    @Override
+    public boolean acceptsEnergyFrom(TileEntity emitter, ForgeDirection direction) {
+        IEnergySink sink = TunnelLinkResolver.getOutsideEnergySink(this);
+        return sink != null && sink.acceptsEnergyFrom(emitter, outsideAccessSide());
+    }
+
+    @Override
+    public double getDemandedEnergy() {
+        IEnergySink sink = TunnelLinkResolver.getOutsideEnergySink(this);
+        return sink == null ? 0.0D : sink.getDemandedEnergy();
+    }
+
+    @Override
+    public int getSinkTier() {
+        IEnergySink sink = TunnelLinkResolver.getOutsideEnergySink(this);
+        return sink == null ? 0 : sink.getSinkTier();
+    }
+
+    @Override
+    public double injectEnergy(ForgeDirection from, double amount, double voltage) {
+        IEnergySink sink = TunnelLinkResolver.getOutsideEnergySink(this);
+        return sink == null ? amount : sink.injectEnergy(outsideAccessSide(), amount, voltage);
+    }
+
+    @Override
+    public boolean emitsEnergyTo(TileEntity receiver, ForgeDirection direction) {
+        IEnergySource source = TunnelLinkResolver.getOutsideEnergySource(this);
+        return source != null && source.emitsEnergyTo(receiver, outsideAccessSide());
+    }
+
+    @Override
+    public double getOfferedEnergy() {
+        IEnergySource source = TunnelLinkResolver.getOutsideEnergySource(this);
+        return source == null ? 0.0D : source.getOfferedEnergy();
+    }
+
+    @Override
+    public void drawEnergy(double amount) {
+        IEnergySource source = TunnelLinkResolver.getOutsideEnergySource(this);
+        if (source != null) {
+            source.drawEnergy(Math.min(amount, source.getOfferedEnergy()));
+        }
+    }
+
+    @Override
+    public int getSourceTier() {
+        IEnergySource source = TunnelLinkResolver.getOutsideEnergySource(this);
+        return source == null ? 0 : source.getSourceTier();
     }
 
     @Override

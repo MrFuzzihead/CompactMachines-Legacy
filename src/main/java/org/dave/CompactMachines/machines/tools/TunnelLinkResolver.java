@@ -24,6 +24,8 @@ import org.dave.CompactMachines.utility.WorldCoords;
 
 import cofh.api.energy.IEnergyHandler;
 import cpw.mods.fml.common.Loader;
+import ic2.api.energy.tile.IEnergySink;
+import ic2.api.energy.tile.IEnergySource;
 
 /**
  * Resolves the two endpoints of a wall tunnel. The saved link is authoritative, but existing worlds may contain
@@ -98,6 +100,59 @@ public final class TunnelLinkResolver {
                 tunnel.yCoord + direction.offsetY,
                 tunnel.zCoord + direction.offsetZ);
         return inside instanceof IFluidHandler ? (IFluidHandler) inside : null;
+    }
+
+    public static IEnergySink getInsideEnergySink(TileEntityMachine machine, int side) {
+        TileEntity inside = getInsideTile(machine, side);
+        return inside instanceof IEnergySink ? (IEnergySink) inside : null;
+    }
+
+    public static IEnergySink getOutsideEnergySink(TileEntityTunnel tunnel) {
+        TileEntity outside = getOutsideTile(tunnel);
+        return outside instanceof IEnergySink ? (IEnergySink) outside : null;
+    }
+
+    public static IEnergySource getInsideEnergySource(TileEntityMachine machine, int side) {
+        TileEntity inside = getInsideTile(machine, side);
+        return inside instanceof IEnergySource ? (IEnergySource) inside : null;
+    }
+
+    public static IEnergySource getOutsideEnergySource(TileEntityTunnel tunnel) {
+        TileEntity outside = getOutsideTile(tunnel);
+        return outside instanceof IEnergySource ? (IEnergySource) outside : null;
+    }
+
+    private static TileEntity getInsideTile(TileEntityMachine machine, int side) {
+        TileEntityTunnel tunnel = findTunnel(machine, side);
+        if (tunnel == null || tunnel.getWorldObj() == null) {
+            return null;
+        }
+
+        ForgeDirection direction = ForgeDirection.getOrientation(side)
+            .getOpposite();
+        return tunnel.getWorldObj()
+            .getTileEntity(
+                tunnel.xCoord + direction.offsetX,
+                tunnel.yCoord + direction.offsetY,
+                tunnel.zCoord + direction.offsetZ);
+    }
+
+    private static TileEntity getOutsideTile(TileEntityTunnel tunnel) {
+        if (tunnel == null || tunnel.side < 0 || tunnel.side >= 6) {
+            return null;
+        }
+
+        TileEntityMachine machine = findMachine(tunnel.coords);
+        if (machine == null || machine.getWorldObj() == null) {
+            return null;
+        }
+
+        ForgeDirection direction = ForgeDirection.getOrientation(tunnel.side);
+        return machine.getWorldObj()
+            .getTileEntity(
+                machine.xCoord + direction.offsetX,
+                machine.yCoord + direction.offsetY,
+                machine.zCoord + direction.offsetZ);
     }
 
     public static IEnergyHandler getInsideEnergyHandler(TileEntityMachine machine, int side) {
