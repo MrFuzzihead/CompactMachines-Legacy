@@ -102,7 +102,7 @@
 > **P3 tunnel slice status (branch `feat/tunnels`):** added a tunnel block/tile that subclasses the existing
 > interface tile, a tunnel tool that creates wall-only tunnels, removal, shared room-side storage, textures,
 > recipes and tooltips. Tunnel placement is physical-face based; interfaces cannot be converted. A separate
-> redstone tunnel/tool now bridges input and output redstone signals through one mapped face. Rotation/repositioning
+> universal tunnel now bridges input and output redstone signals through one mapped face. Rotation/repositioning
 > across faces and the larger wall-port system remain.
 >
 > **Deferred — field projector/miniaturisation:** this is a non-functional nice-to-have. Compact Machines already
@@ -1106,7 +1106,7 @@ codebase, not a commitment.
 | Feature | 1.7.10 current | 1.12.x / CM3 | Backport priority | Effort |
 |---|---|---|---|---|
 | Machine sizes | Six metadata values; generic name; `getBoxSize` if-chain | `EnumMachineSize` with names/dimensions; per-size names/models | P2 (polish) | S |
-| Tunnels / wall ports | Six fixed interface blocks; every side is always connected | `BlockTunnel`, `BlockRedstoneTunnel`, tunnel tools, up to six configurable tunnels per machine, side rotation, tunnel mapping in saved data | **P1** | M/L |
+| Tunnels / wall ports | Six fixed interface blocks; every side is always connected | `BlockTunnel`, universal tunnel tool, up to six configurable tunnels per machine, side rotation, tunnel mapping in saved data | **P1** | M/L |
 | Wall breakable/decorative | Inner wall unbreakable except creative+shrinker; decorative block separate | `BlockWall`, `BlockWallBreakable`, wall states | P2 | S |
 | Miniaturisation / field projector | None; rooms are always empty cubes | `BlockFieldProjector`, `TileEntityFieldProjector`, `MultiblockRecipes`, JSON multiblock recipes, hologram, particles | Deferred (non-functional nice-to-have) | L |
 | Room schemas/templates | None | `schema` package: JSON `Schema`, `BlockInformation`, registry, commands | P3 (admin/tooling; not player-facing without projector) | M/L |
@@ -1607,7 +1607,7 @@ OpenComputers, Project Red, Mekanism gas, Botania, Thaumcraft and PneumaticCraft
 - **Complete:** legacy interface blocks, decorative/creative variants, interface item, recipes, GUI, hopping-mode network/UI, preset-interface migration, and item/fluid/RF/EU shared buffers removed. Tunnels are standalone tiles. Optional gas/Thaumcraft auto-transfer storages remain until their dedicated adapters are migrated.
 - **Complete:** AE2 tunnel grid nodes are back on the standalone tunnel, using the existing `AESharedStorage`/`CMGridBlock` bridge to the matching machine face. Grid nodes are world-accessible so adjacent smart cables connect, all machine faces share one grid, and pending bridge links retry as nodes appear.
 - **Automated tunnel coverage:** all six wall faces, tunnel/machine side translation, item/fluid/RF/EU direct endpoints, IC2 cable handoff, AE2 node/cable/controller-chest bridge, AE2 node cleanup, Thermal Dynamics item-duct connection, BuildCraft item/fluid/power pipe endpoints, and link persistence/removal. Remaining gaps are EnderIO in-game coverage, full BuildCraft transfer loops, chunk-unload/reload, multiple machines, and optional adapters not yet implemented.
-- **Complete:** redstone is part of the universal tunnel. Existing redstone tunnel blocks remain as a deprecated legacy block/tile alias for old worlds, but new tunnels use the universal tool and one room-face link. Input/output mode is toggled on the tunnel and the machine face reads the same link.
+- **Complete:** redstone is part of the universal tunnel. The separate redstone tunnel block, tile, tool, recipe, item, and legacy link format are removed. Input/output mode is toggled on the universal tunnel and the machine face reads the same room-face link.
 - **Next:** ComputerCraft, and the remaining optional-mod adapters.
 
 #### Open decisions

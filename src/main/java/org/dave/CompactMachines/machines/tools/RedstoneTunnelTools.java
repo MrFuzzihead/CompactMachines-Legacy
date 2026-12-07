@@ -19,7 +19,7 @@ import org.dave.CompactMachines.tileentity.TileEntityTunnel;
 import org.dave.CompactMachines.utility.WorldCoords;
 
 /**
- * Server-side redstone bridge between a room-side redstone tunnel and the overworld machine block.
+ * Server-side redstone bridge between a room-side universal tunnel and the overworld machine block.
  */
 public final class RedstoneTunnelTools {
 

@@ -15,7 +15,6 @@ public final class Names {
 
         public static final String MACHINE = "machine";
         public static final String TUNNEL = "tunnel";
-        public static final String REDSTONE_TUNNEL = "redstonetunnel";
 
         public static final String INNERWALL = "innerwall";
         public static final String INNERWALL_DECORATIVE = "innerwalldecor";

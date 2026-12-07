@@ -62,9 +62,6 @@ public class CMClientEventHandler {
         if (block == ModBlocks.tunnel) {
             return "tooltip.cm:tunnel.usage";
         }
-        if (block == ModBlocks.redstonetunnel) {
-            return "tooltip.cm:redstonetunnel.usage";
-        }
         if (block == ModBlocks.resizingcube) {
             return "tooltip.cm:resizingcube.usage";
         }

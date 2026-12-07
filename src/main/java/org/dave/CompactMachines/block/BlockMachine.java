@@ -408,7 +408,7 @@ public class BlockMachine extends BlockCM implements ITileEntityProvider {
         }
 
         // The side passed to isProvidingWeakPower is the direction from the powered neighbor toward this block.
-        // Convert it back to the machine face that owns the redstone tunnel.
+        // Convert it back to the machine face that owns the universal tunnel.
         ForgeDirection tunnelSide = ForgeDirection.getOrientation(side)
             .getOpposite();
         ChunkCoordinates tunnelPos = data.getTunnel(machine.coords, tunnelSide.ordinal());

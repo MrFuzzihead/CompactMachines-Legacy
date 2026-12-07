@@ -242,10 +242,6 @@ public final class ClientGameTests {
                 .count();
             GameTestSupport.check("Waila registers one common interface body provider", interfaceBodies == 1);
             GameTestSupport.check(
-                "Waila does not register duplicate redstone-tunnel bodies",
-                registrations.stream()
-                    .noneMatch(entry -> entry.contains("BlockRedstoneTunnel")));
-            GameTestSupport.check(
                 "Waila registers the machine NBT provider",
                 registrations.contains("registerNBTProvider:class org.dave.CompactMachines.block.BlockMachine"));
         } catch (Throwable t) {

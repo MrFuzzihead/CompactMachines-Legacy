@@ -254,18 +254,6 @@ public class MachineSaveData extends WorldSavedData {
                     tag.getInteger("z"));
             }
         }
-        if (nbt.hasKey("redstonetunnels")) {
-            NBTTagList tunnelList = nbt.getTagList("redstonetunnels", 10);
-            for (int i = 0; i < tunnelList.tagCount(); i++) {
-                NBTTagCompound tag = tunnelList.getCompoundTagAt(i);
-                setTunnel(
-                    tag.getInteger("coords"),
-                    tag.getInteger("side"),
-                    tag.getInteger("x"),
-                    tag.getInteger("y"),
-                    tag.getInteger("z"));
-            }
-        }
         if (nbt.hasKey("bedLocations")) {
             NBTTagList tagList = nbt.getTagList("bedLocations", 10);
             for (int i = 0; i < tagList.tagCount(); i++) {

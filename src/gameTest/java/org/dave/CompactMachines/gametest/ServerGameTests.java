@@ -121,7 +121,7 @@ public final class ServerGameTests {
 
     private static void checkRegistries() {
         Block[] blocks = { ModBlocks.machine, ModBlocks.innerwall, ModBlocks.innerwalldecor,
-            ModBlocks.innerwallcreative, ModBlocks.resizingcube, ModBlocks.tunnel, ModBlocks.redstonetunnel };
+            ModBlocks.innerwallcreative, ModBlocks.resizingcube, ModBlocks.tunnel };
         for (Block block : blocks) {
             String name = block == null ? null
                 : GameData.getBlockRegistry()

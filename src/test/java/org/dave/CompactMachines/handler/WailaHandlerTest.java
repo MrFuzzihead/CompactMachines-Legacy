@@ -6,7 +6,6 @@ import java.util.List;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraftforge.common.util.ForgeDirection;
 
-import org.dave.CompactMachines.block.BlockRedstoneTunnel;
 import org.dave.CompactMachines.block.BlockTunnel;
 import org.dave.CompactMachines.tileentity.TileEntityMachine;
 import org.dave.CompactMachines.tileentity.TileEntityTunnel;
@@ -30,8 +29,6 @@ public class WailaHandlerTest {
 
         Mockito.verify(registrar)
             .registerBodyProvider(Mockito.any(IWailaDataProvider.class), Mockito.eq((Class) BlockTunnel.class));
-        Mockito.verify(registrar, Mockito.never())
-            .registerBodyProvider(Mockito.any(IWailaDataProvider.class), Mockito.eq((Class) BlockRedstoneTunnel.class));
     }
 
     @Test

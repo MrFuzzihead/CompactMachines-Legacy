@@ -26,9 +26,8 @@ public final class NEIInfoPages {
         { filter("machine:4"), "nei.compactmachines.machine.4" },
         { filter("machine:5"), "nei.compactmachines.machine.5" },
         // Blocks.
-        { filter("tunnel"), "nei.compactmachines.tunnel" },
-        { filter("redstonetunnel"), "nei.compactmachines.redstonetunnel" },
-        { filter("innerwall"), "nei.compactmachines.wall" }, { filter("innerwalldecor"), "nei.compactmachines.wall" },
+        { filter("tunnel"), "nei.compactmachines.tunnel" }, { filter("innerwall"), "nei.compactmachines.wall" },
+        { filter("innerwalldecor"), "nei.compactmachines.wall" },
         { filter("innerwallcreative"), "nei.compactmachines.wall" },
         { filter("resizingcube"), "nei.compactmachines.resizingcube" },
         // Items.

@@ -67,36 +67,16 @@ Rewrite this file for the next batch after the pending checks are validated.
 - [ ] Check tunnel texture/model and tool tooltip.
 - [ ] Test with AE2/OC/PR/Botania/Thaumcraft/PneumaticCraft when available.
 
-### 4b. Redstone tunnels
+### 4b. Universal tunnel redstone
 
-**Setup:** Craft a Redstone Tunnel Tool; have a room wall with an outside redstone source and an inside redstone consumer.
+**Setup:** Place a normal universal tunnel on a room wall; have an outside redstone source and an inside redstone consumer.
 
-- [ ] Place a redstone tunnel on a room wall; it cannot be placed on an interface or an existing redstone tunnel for the same face.
-- [ ] In input mode, redstone power outside the machine is emitted inside the room.
-- [ ] Right-click the tunnel to switch to output mode; redstone power inside the room is emitted on the matching outside machine face.
-- [ ] Toggling input/output updates both sides without needing to leave the room.
-- [ ] Only one redstone tunnel can be mapped to a given face.
-- [ ] Sneak-right-click with the Redstone Tunnel Tool removes it and restores the wall.
-- [ ] The redstone tunnel survives save/load with its room, side and input/output mode.
-
-### 4c. Machine preview
-
-**Setup:** Open a Compact Machine block's GUI from the overworld, then place or change blocks inside the room.
-
-- [ ] Opening the machine GUI requests a preview automatically.
-- [ ] The preview shows a top-down map of the room's visible block surfaces.
-- [ ] The Preview button refreshes the snapshot after changing the room.
-- [ ] The preview auto-refreshes while open, with height shading on the top-down tiles.
-- [ ] Scrolling changes the displayed Y layer and updates the layer label.
-- [ ] Hovering a preview tile highlights it and shows the block name and layer.
-- [ ] Tile entities and entities appear as markers on their layer and are named in the tooltip.
-- [ ] The Iso View button shows a height-shaded isometric surface; Top View returns to the layer map.
-- [ ] Entering Iso View enables X-Ray by default; X-Ray Off returns to the opaque surface.
-- [ ] X-Ray hides plain room wall/floor blocks so actual contents are readable.
-- [ ] Isometric blocks show top and side faces with height/depth.
-- [ ] An empty room shows the floor/basic layout without crashing.
-- [ ] A locked room without access shows the no-preview message.
-- [ ] The preview does not interfere with the side-buffer slots or tooltips.
+- [ ] Right-click the tunnel to toggle redstone input/output mode.
+- [ ] Input mode: outside redstone appears on the inside tunnel face.
+- [ ] Output mode: inside redstone powers the matching outside machine face.
+- [ ] Only one universal tunnel can be mapped to a given face.
+- [ ] Sneak-right-click with the normal tunnel tool removes it and restores the wall.
+- [ ] The tunnel survives save/load with its room, side and redstone mode.
 
 ### 5. Spatial-grid migration
 
