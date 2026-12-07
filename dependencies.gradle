@@ -43,6 +43,7 @@ dependencies {
     compileOnly("com.github.GTNewHorizons:OpenComputers:1.13.2-GTNH:dev") { transitive = false }
     compileOnly("com.github.GTNewHorizons:Botania:1.14.2-GTNH:dev") { transitive = false }
     compileOnly("com.github.GTNewHorizons:ProjectRed:4.13.4-GTNH:dev") { transitive = false }
+    compileOnly("com.github.GTNewHorizons:BuildCraft:7.2.2:dev") { transitive = false }
     compileOnly("thaumcraft:Thaumcraft:1.7.10-4.2.3.5:dev") { transitive = false }
     devOnlyNonPublishable("com.github.GTNewHorizons:GTNHLib:0.12.13")
     devOnlyNonPublishable("com.github.GTNewHorizons:NotEnoughItems:2.9.28-GTNH:dev")
@@ -54,6 +55,7 @@ dependencies {
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.mockito:mockito-core:4.11.0")
     testImplementation("org.mockito:mockito-inline:4.11.0")
+    testCompileOnly("com.github.GTNewHorizons:BuildCraft:7.2.2:dev") { transitive = false }
 
     runtimeOnlyNonPublishable("curse.maven:thermal-foundation-222880:2388753")
     runtimeOnlyNonPublishable("curse.maven:thermal-expansion-69163:2388759")

@@ -1598,7 +1598,7 @@ OpenComputers, Project Red, Mekanism gas, Botania, Thaumcraft and PneumaticCraft
 - **Complete:** one-tunnel-per-face persistence in `MachineSaveData`, duplicate rejection in `ItemTunnelTool`, and link cleanup on tunnel removal or room deletion.
 - **Complete:** newly generated rooms are plain inner walls; they no longer contain the six preset interface blocks or interface tile entities.
 - **Complete:** direct item passthrough on wall tunnels and compact-machine faces. Both sides resolve the same wall link; machine faces use encoded sided slots so pipes reach the full adjacent inside inventory. Existing tunnels without persisted links are backfilled by scanning the room wall. No item buffer or item hopping is used on this path.
-- **Complete:** Thermal Dynamics item-duct compatibility. Ducts are not `IInventory`; they are exposed as a one-slot insertion endpoint through `IItemDuct`, and tunnel/machine faces keep a discoverable slot so duct caches connect before the opposite endpoint exists.
+- **Complete:** Thermal Dynamics item-duct compatibility. Ducts are not `IInventory`; they are exposed as a one-slot insertion endpoint through `IItemDuct`, and tunnel/machine faces keep a discoverable slot so duct caches connect before the opposite endpoint exists. EnderIO item conduits use the same `IItemDuct` surface. BuildCraft item pipes use `IPipeTile`/`IInjectable` and have a separate optional insertion adapter.
 - **Complete:** legacy preset interfaces are removed when an existing room is next initialized or teleported into. Their item contents are dropped in the room first.
 - **Next:** fluid/RF/EU proxies, AE2, ComputerCraft, and removal of the legacy interface block registry/classes.
 

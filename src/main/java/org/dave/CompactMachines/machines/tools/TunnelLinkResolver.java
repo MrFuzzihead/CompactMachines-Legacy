@@ -14,11 +14,14 @@ import org.dave.CompactMachines.CompactMachines;
 import org.dave.CompactMachines.handler.ConfigurationHandler;
 import org.dave.CompactMachines.init.ModBlocks;
 import org.dave.CompactMachines.integration.item.ItemDuctIntegration;
+import org.dave.CompactMachines.integration.item.ItemPipeIntegration;
 import org.dave.CompactMachines.machines.MachineSaveData;
 import org.dave.CompactMachines.reference.Reference;
 import org.dave.CompactMachines.tileentity.TileEntityMachine;
 import org.dave.CompactMachines.tileentity.TileEntityTunnel;
 import org.dave.CompactMachines.utility.WorldCoords;
+
+import cpw.mods.fml.common.Loader;
 
 /**
  * Resolves the two endpoints of a wall tunnel. The saved link is authoritative, but existing worlds may contain
@@ -68,7 +71,14 @@ public final class TunnelLinkResolver {
         if (inside instanceof IInventory) {
             return (IInventory) inside;
         }
-        return Reference.COFH_AVAILABLE ? ItemDuctIntegration.asInventory(inside, ForgeDirection.getOrientation(side))
+        IInventory endpoint = Reference.COFH_AVAILABLE
+            ? ItemDuctIntegration.asInventory(inside, ForgeDirection.getOrientation(side))
+            : null;
+        if (endpoint != null) {
+            return endpoint;
+        }
+        return Loader.isModLoaded("BuildCraft|Transport")
+            ? ItemPipeIntegration.asInventory(inside, ForgeDirection.getOrientation(side))
             : null;
     }
 
@@ -91,7 +101,15 @@ public final class TunnelLinkResolver {
         if (outside instanceof IInventory) {
             return (IInventory) outside;
         }
-        return Reference.COFH_AVAILABLE ? ItemDuctIntegration.asInventory(outside, direction.getOpposite()) : null;
+        IInventory endpoint = Reference.COFH_AVAILABLE
+            ? ItemDuctIntegration.asInventory(outside, direction.getOpposite())
+            : null;
+        if (endpoint != null) {
+            return endpoint;
+        }
+        return Loader.isModLoaded("BuildCraft|Transport")
+            ? ItemPipeIntegration.asInventory(outside, direction.getOpposite())
+            : null;
     }
 
     public static int[] accessibleLocalSlots(IInventory inventory, int side) {
