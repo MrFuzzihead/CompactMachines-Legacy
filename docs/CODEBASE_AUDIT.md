@@ -1604,13 +1604,14 @@ OpenComputers, Project Red, Mekanism gas, Botania, Thaumcraft and PneumaticCraft
 - **Complete:** direct RF passthrough on wall tunnels and machine faces. `IEnergyHandler` access resolves the same wall link, including stored/capacity queries. Legacy machine/tunnel RF buffers are no longer used or displayed in the GUI.
 - **Complete:** direct EU passthrough on wall tunnels and machine faces. `IEnergySink` and `IEnergySource` methods resolve the same wall link, including demand, offer, tier and transfer operations. Cable-to-cable links use directional EU handoffs because IC2 cables expose no endpoint injection API; energy received from the outside is offered only to the inside and vice versa, avoiding same-grid recirculation. The machine face resolves either direction reported by the IC2 energy net.
 - **Complete:** EnderIO power conduits use `IEnergyHandler`; BuildCraft kinesis pipes explicitly consume/produce RF through the CoFH energy API. Both use the same direct RF path.
-- **Next:** AE2, ComputerCraft, and removal of the legacy interface block registry/classes.
+- **Complete:** legacy interface blocks, decorative/creative variants, interface item, recipes, GUI, hopping-mode network/UI, preset-interface migration, and item/fluid/RF/EU shared buffers removed. Tunnels are standalone tiles. Optional gas/Thaumcraft auto-transfer storages remain until their dedicated adapters are migrated.
+- **Next:** AE2, ComputerCraft, and the remaining optional-mod adapters.
 
 #### Open decisions
 
 - Multi-machine rooms: restrict to one machine, or map one link per machine.
 - Whether the machine block GUI should lose side-buffer slots entirely (recommended: yes).
-- Legacy interface blocks: **remove** from the block registry and recipes; no migration-only block path is planned.
+- Legacy interface blocks: **removed** from the registry, recipes, assets, and GUI. No migration-only block path remains.
 - How to represent a face link in saved data without a schema/version bump.
 
 ### Recommended order

@@ -62,10 +62,7 @@ public class RenderPersonalShrinkingDevice implements IItemRenderer {
         // Extra data when we have a "special" block we're looking at
         GL11.glTranslatef(0F, 8F, 0F);
 
-        if (block == ModBlocks.interfaceblock) {
-            GL11.glScalef(0.5F, 0.5F, 0.5F);
-            font.drawString("Interface", 0, 0, ConfigurationHandler.psdDisplayColor);
-        } else if (block == ModBlocks.tunnel) {
+        if (block == ModBlocks.tunnel) {
             GL11.glScalef(0.5F, 0.5F, 0.5F);
             font.drawString("Tunnel", 0, 0, ConfigurationHandler.psdDisplayColor);
         } else if (block == ModBlocks.redstonetunnel) {
@@ -142,8 +139,7 @@ public class RenderPersonalShrinkingDevice implements IItemRenderer {
         Block block = Minecraft.getMinecraft().thePlayer.worldObj.getBlock(pos.blockX, pos.blockY, pos.blockZ);
 
         // We're only interested in our blocks
-        if (block != ModBlocks.innerwall && block != ModBlocks.interfaceblock
-            && block != ModBlocks.tunnel
+        if (block != ModBlocks.innerwall && block != ModBlocks.tunnel
             && block != ModBlocks.redstonetunnel
             && block != ModBlocks.machine) {
             return;

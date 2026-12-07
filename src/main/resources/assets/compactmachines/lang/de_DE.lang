@@ -4,20 +4,13 @@ itemGroup.compactmachines=Compact Machines
 item.compactmachines:psd.name=Persönliches Schrumpfgerät
 item.compactmachines:shrinker.name=Atomschrumpfgerät
 item.compactmachines:enlarger.name=Atomwachstumsgerät
-item.compactmachines:interfaceitem.name=Weltgrößenschittstelle
 item.compactmachines:quantumentangler.name=Quantenverschränker
 # Blocks
 tile.compactmachines:machine.name=Kompakte Maschine
-tile.compactmachines:interface.name=Kompakte Maschinenschnittstelle
 tile.compactmachines:innerwall.name=Kompakte Maschinenwand
 tile.compactmachines:resizingcube.name=Weltgrößenwürfel
 # Container
 container.cm:machine=Kompakte Maschine
-container.cm:interface=Kompakte Maschinenschnittstelle
-container.cm:hoppingMode.disabled=Deaktiviert
-container.cm:hoppingMode.importing=Import
-container.cm:hoppingMode.exporting=Export
-container.cm:hoppingMode.auto=Automatisch
 # ToolTips
 tooltip.cm:machine.size.zero=Winzig
 tooltip.cm:machine.size.one=Klein

@@ -83,11 +83,11 @@ public class StorageFactoryTest {
         Assert.assertNotNull(nonHopping);
         Assert.assertEquals(
             1,
-            handler.getAllHoppingStorages(7, 3)
+            handler.getAllTransferStorages(7, 3)
                 .size());
         Assert.assertSame(
             hopping,
-            handler.getAllHoppingStorages(7, 3)
+            handler.getAllTransferStorages(7, 3)
                 .get(0));
     }
 

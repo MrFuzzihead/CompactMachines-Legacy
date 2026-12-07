@@ -94,47 +94,4 @@ public class IntegrationDelegateTest {
             .recieveMana(50);
     }
 
-    @Test
-    public void enabledInterfaceIntegrationsForwardToTheirStorages() {
-        ConfigurationHandler.enableIntegrationBotania = true;
-        ConfigurationHandler.enableIntegrationThaumcraft = true;
-        ConfigurationHandler.enableIntegrationProjectRed = true;
-
-        TileEntityInterface machine = Mockito.mock(TileEntityInterface.class);
-        Mockito.when(machine.hasRoom())
-            .thenReturn(true);
-        BotaniaSharedStorage botania = Mockito.mock(BotaniaSharedStorage.class);
-        ThaumcraftSharedStorage thaumcraft = Mockito.mock(ThaumcraftSharedStorage.class);
-        Mockito.when(machine.getStorageBotania())
-            .thenReturn(botania);
-        Mockito.when(machine.getStorageThaumcraft())
-            .thenReturn(thaumcraft);
-        Mockito.when(botania.isFull())
-            .thenReturn(false);
-        Mockito.when(thaumcraft.canInputFrom(ForgeDirection.UP))
-            .thenReturn(true);
-
-        InterfaceIntegrationDelegate delegate = new InterfaceIntegrationDelegate(machine);
-
-        Assert.assertFalse(delegate.isFull());
-        Assert.assertTrue(delegate.canInputFrom(ForgeDirection.UP));
-        Assert.assertTrue(delegate.canConnectBundled(0));
-    }
-
-    @Test
-    public void disabledInterfaceIntegrationsReturnSafeDefaults() {
-        TileEntityInterface machine = Mockito.mock(TileEntityInterface.class);
-        Mockito.when(machine.hasRoom())
-            .thenReturn(true);
-        InterfaceIntegrationDelegate delegate = new InterfaceIntegrationDelegate(machine);
-
-        Assert.assertTrue(delegate.isFull());
-        Assert.assertFalse(delegate.canConnectBundled(0));
-        Assert.assertNull(delegate.getBundledSignal(0));
-        Assert.assertNull(delegate.node());
-        Assert.assertNull(delegate.getAirHandler(ForgeDirection.UP));
-        Assert.assertNull(delegate.getSuctionType(ForgeDirection.UP));
-        Assert.assertEquals(Integer.MAX_VALUE, delegate.getMinimumSuction());
-        Assert.assertNull(delegate.getGridNode(ForgeDirection.UP));
-    }
 }

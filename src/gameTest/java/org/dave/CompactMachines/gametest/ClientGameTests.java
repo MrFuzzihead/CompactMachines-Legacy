@@ -108,9 +108,6 @@ public final class ClientGameTests {
             "machine GUI texture path",
             "textures/gui/machine.png".equals(Textures.Gui.MACHINE.getResourcePath()));
         GameTestSupport.check(
-            "interface GUI texture path",
-            "textures/gui/interface.png".equals(Textures.Gui.INTERFACE.getResourcePath()));
-        GameTestSupport.check(
             "villager texture path",
             "textures/entities/villager.png".equals(Textures.Entities.VILLAGER.getResourcePath()));
         // Cloud height is a client-only WorldProvider method, so the server harness cannot assert it.
@@ -164,15 +161,11 @@ public final class ClientGameTests {
 
     private static void checkTooltips() {
         checkTooltip(new ItemStack(ModBlocks.machine), "Use a Personal Shrinking Device to enter");
-        checkTooltip(new ItemStack(ModBlocks.interfaceblock), "Side buffer and hopping control");
-        checkTooltip(new ItemStack(ModBlocks.interfaceblockdecor), "Side buffer and hopping control");
         checkTooltip(new ItemStack(ModBlocks.innerwall), "Protected room wall");
         checkTooltip(new ItemStack(ModBlocks.innerwalldecor), "Protected room wall");
-        checkTooltip(new ItemStack(ModBlocks.interfaceblockcreative), "Creative-only fake block");
         checkTooltip(new ItemStack(ModBlocks.resizingcube), "Crafts Compact Machines");
         checkTooltip(new ItemStack(ModItems.psd), "Enters machines; opens the guide outside");
         checkTooltip(new ItemStack(ModItems.quantumentangler), "Links upgraded machines to one room");
-        checkTooltip(new ItemStack(ModItems.interfaceitem), "Crafting component for Compact Machines");
         checkTooltip(new ItemStack(ModItems.shrinker), "Crafts the World Resizing Interface");
         checkTooltip(new ItemStack(ModItems.enlarger), "Crafts the World Resizing Interface");
     }
@@ -245,14 +238,9 @@ public final class ClientGameTests {
                 .invoke(null, registrar);
 
             long interfaceBodies = registrations.stream()
-                .filter(
-                    entry -> entry.equals("registerBodyProvider:class org.dave.CompactMachines.block.BlockInterface"))
+                .filter(entry -> entry.equals("registerBodyProvider:class org.dave.CompactMachines.block.BlockTunnel"))
                 .count();
             GameTestSupport.check("Waila registers one common interface body provider", interfaceBodies == 1);
-            GameTestSupport.check(
-                "Waila does not register duplicate normal-tunnel bodies",
-                registrations.stream()
-                    .noneMatch(entry -> entry.contains("BlockTunnel")));
             GameTestSupport.check(
                 "Waila does not register duplicate redstone-tunnel bodies",
                 registrations.stream()

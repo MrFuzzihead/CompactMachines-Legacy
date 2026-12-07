@@ -34,7 +34,7 @@ public class CMClientEventHandler {
 
         if (stack.getItem() instanceof ItemBlock) {
             Block holding = ((ItemBlock) stack.getItem()).field_150939_a;
-            if (holding == ModBlocks.interfaceblockcreative || holding == ModBlocks.innerwallcreative) {
+            if (holding == ModBlocks.innerwallcreative) {
                 event.toolTip.add(EnumChatFormatting.RED + StatCollector.translateToLocal("tooltip.cm:creative.usage"));
                 return;
             }
@@ -55,9 +55,6 @@ public class CMClientEventHandler {
     private static String blockTooltipKey(Block block) {
         if (block == ModBlocks.machine) {
             return "tooltip.cm:machine.usage";
-        }
-        if (block == ModBlocks.interfaceblock || block == ModBlocks.interfaceblockdecor) {
-            return "tooltip.cm:interface.usage";
         }
         if (block == ModBlocks.innerwall || block == ModBlocks.innerwalldecor) {
             return "tooltip.cm:innerwall.usage";
@@ -80,9 +77,6 @@ public class CMClientEventHandler {
         }
         if (item == ModItems.quantumentangler) {
             return "tooltip.cm:entangler.usage";
-        }
-        if (item == ModItems.interfaceitem) {
-            return "tooltip.cm:interfaceitem.usage";
         }
         if (item == ModItems.tunneltool) {
             return "tooltip.cm:tunneltool.usage";

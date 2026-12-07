@@ -12,7 +12,6 @@ public class PacketHandler {
         .newSimpleChannel(Reference.MOD_ID.toLowerCase());
 
     public static void init() {
-        INSTANCE.registerMessage(MessageHoppingModeChange.class, MessageHoppingModeChange.class, 1, Side.SERVER);
         INSTANCE.registerMessage(MessagePlayerRotation.class, MessagePlayerRotation.class, 2, Side.CLIENT);
         INSTANCE.registerMessage(MessageConfiguration.class, MessageConfiguration.class, 3, Side.CLIENT);
         INSTANCE.registerMessage(MessageMachineAccessRequest.class, MessageMachineAccessRequest.class, 4, Side.SERVER);

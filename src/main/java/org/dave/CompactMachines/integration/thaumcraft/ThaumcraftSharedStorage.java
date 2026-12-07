@@ -11,14 +11,14 @@ import net.minecraftforge.common.util.ForgeDirection;
 
 import org.dave.CompactMachines.handler.ConfigurationHandler;
 import org.dave.CompactMachines.handler.SharedStorageHandler;
-import org.dave.CompactMachines.integration.AbstractHoppingStorage;
+import org.dave.CompactMachines.integration.AbstractTransferStorage;
 
 import cpw.mods.fml.common.Optional;
 import thaumcraft.api.aspects.Aspect;
 import thaumcraft.api.aspects.IEssentiaTransport;
 
 @Optional.Interface(iface = "thaumcraft.api.aspects.IEssentiaTransport", modid = "Thaumcraft")
-public class ThaumcraftSharedStorage extends AbstractHoppingStorage implements IEssentiaTransport {
+public class ThaumcraftSharedStorage extends AbstractTransferStorage implements IEssentiaTransport {
 
     private static Map<String, Integer> aspectToID = new HashMap<String, Integer>();
     private static Map<Integer, String> idToAspect = new HashMap<Integer, String>();
@@ -32,7 +32,6 @@ public class ThaumcraftSharedStorage extends AbstractHoppingStorage implements I
 
         this.side = side;
         this.coord = coord;
-        super.setHoppingMode(4);
         ensureAspectMaps();
     }
 
@@ -75,12 +74,6 @@ public class ThaumcraftSharedStorage extends AbstractHoppingStorage implements I
     @Override
     public String type() {
         return "thaumcraft";
-    }
-
-    @Override
-    public void setHoppingMode(int mode) {
-        super.setHoppingMode(mode);
-        setDirty();
     }
 
     @Override

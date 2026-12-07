@@ -64,28 +64,6 @@ public abstract class AbstractGuiCM extends GuiContainer {
         }
     }
 
-    protected void drawEnergyTank(int xOffset, int yOffset, ResourceLocation texture, int u, int v, int level,
-        int width) {
-        int verticalOffset = 0;
-
-        GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
-        bindTexture(texture);
-
-        while (level > 0) {
-            int textureHeight;
-            if (level > 4) {
-                textureHeight = 4;
-                level -= 4;
-            } else {
-                textureHeight = level;
-                level = 0;
-            }
-
-            drawTexturedModalRect(xOffset, yOffset - textureHeight - verticalOffset, u, v, width, textureHeight);
-            verticalOffset += 4;
-        }
-    }
-
     protected void drawGasTank(int xOffset, int yOffset, GasStack stack, int level, boolean halfWidth) {
         if (stack == null) {
             return;

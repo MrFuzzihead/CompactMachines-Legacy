@@ -6,10 +6,8 @@ import java.util.List;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraftforge.common.util.ForgeDirection;
 
-import org.dave.CompactMachines.block.BlockInterface;
 import org.dave.CompactMachines.block.BlockRedstoneTunnel;
 import org.dave.CompactMachines.block.BlockTunnel;
-import org.dave.CompactMachines.tileentity.TileEntityInterface;
 import org.dave.CompactMachines.tileentity.TileEntityMachine;
 import org.dave.CompactMachines.tileentity.TileEntityRedstoneTunnel;
 import org.junit.Assert;
@@ -31,8 +29,6 @@ public class WailaHandlerTest {
         WailaHandler.callbackRegister(registrar);
 
         Mockito.verify(registrar)
-            .registerBodyProvider(Mockito.any(IWailaDataProvider.class), Mockito.eq((Class) BlockInterface.class));
-        Mockito.verify(registrar, Mockito.never())
             .registerBodyProvider(Mockito.any(IWailaDataProvider.class), Mockito.eq((Class) BlockTunnel.class));
         Mockito.verify(registrar, Mockito.never())
             .registerBodyProvider(Mockito.any(IWailaDataProvider.class), Mockito.eq((Class) BlockRedstoneTunnel.class));
@@ -50,21 +46,6 @@ public class WailaHandlerTest {
         Assert.assertEquals(4, tag.getInteger("room"));
         Assert.assertEquals(2, tag.getInteger("size"));
         Assert.assertTrue(tag.getBoolean("upgraded"));
-    }
-
-    @Test
-    public void interfaceNbtIncludesRoomSideAndMode() {
-        TileEntityInterface iface = Mockito.mock(TileEntityInterface.class);
-        iface.coords = 7;
-        iface.side = ForgeDirection.SOUTH.ordinal();
-        Mockito.when(iface.getHoppingMode(ForgeDirection.UNKNOWN))
-            .thenReturn(2);
-
-        NBTTagCompound tag = new WailaHandler().getNBTData(null, iface, new NBTTagCompound(), null, 0, 0, 0);
-
-        Assert.assertEquals(7, tag.getInteger("room"));
-        Assert.assertEquals(ForgeDirection.SOUTH.ordinal(), tag.getInteger("side"));
-        Assert.assertEquals(2, tag.getInteger("mode"));
     }
 
     @Test

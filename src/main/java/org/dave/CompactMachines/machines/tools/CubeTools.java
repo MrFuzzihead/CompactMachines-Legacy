@@ -8,7 +8,6 @@ import net.minecraft.entity.item.EntityItem;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.AxisAlignedBB;
 import net.minecraft.util.ChunkCoordinates;
 import net.minecraft.util.Vec3;
@@ -23,64 +22,11 @@ import net.minecraftforge.common.util.ForgeDirection;
 import org.dave.CompactMachines.CompactMachines;
 import org.dave.CompactMachines.handler.ConfigurationHandler;
 import org.dave.CompactMachines.init.ModBlocks;
-import org.dave.CompactMachines.integration.item.ItemSharedStorage;
 import org.dave.CompactMachines.reference.Reference;
-import org.dave.CompactMachines.tileentity.TileEntityInterface;
 import org.dave.CompactMachines.tileentity.TileEntityMachine;
 import org.dave.CompactMachines.utility.WorldUtils;
 
 public class CubeTools {
-
-    /**
-     * Removes the six legacy preset interfaces from an existing room. New rooms are generated without them; this
-     * keeps old worlds from continuing to expose the obsolete buffered interface path. Item contents are dropped in
-     * the room rather than silently deleted.
-     */
-    public static int removeLegacyInterfaces(int coord, int meta) {
-        if (MinecraftServer.getServer() == null || meta < 0) {
-            return 0;
-        }
-
-        WorldServer world = MinecraftServer.getServer()
-            .worldServerForDimension(ConfigurationHandler.dimensionId);
-        if (world == null) {
-            return 0;
-        }
-
-        int removed = 0;
-        for (ForgeDirection direction : ForgeDirection.VALID_DIRECTIONS) {
-            Vec3 position = getInterfacePosition(coord, meta, direction);
-            int x = (int) Math.floor(position.xCoord);
-            int y = (int) Math.floor(position.yCoord);
-            int z = (int) Math.floor(position.zCoord);
-            if (world.getBlock(x, y, z) != ModBlocks.interfaceblock) {
-                continue;
-            }
-
-            TileEntity tile = world.getTileEntity(x, y, z);
-            if (tile instanceof TileEntityInterface) {
-                dropLegacyInterfaceItems(world, x, y, z, (TileEntityInterface) tile);
-            }
-            world.setBlock(x, y, z, ModBlocks.innerwall, 0, 3);
-            world.removeTileEntity(x, y, z);
-            removed++;
-        }
-        return removed;
-    }
-
-    private static void dropLegacyInterfaceItems(World world, int x, int y, int z, TileEntityInterface iface) {
-        for (int slot = 0; slot < iface.getSizeInventory(); slot++) {
-            ItemStack stack = iface.getStackInSlot(slot);
-            if (stack == null) {
-                continue;
-            }
-
-            EntityItem item = new EntityItem(world, x + 0.5D, y + 0.5D, z + 0.5D, stack.copy());
-            item.delayBeforeCanPickup = 10;
-            world.spawnEntityInWorld(item);
-            iface.setInventorySlotContents(slot, null);
-        }
-    }
 
     public static ChunkCoordinates getRoomOrigin(int coord) {
         if (CompactMachines.instance != null && CompactMachines.instance.machineHandler != null) {
@@ -265,20 +211,6 @@ public class CubeTools {
             40 + height - 1,
             size - 1,
             player);
-
-        for (ForgeDirection dir : ForgeDirection.VALID_DIRECTIONS) {
-            ItemSharedStorage storage = machine.getStorage(dir.ordinal());
-            if (storage == null) {
-                continue;
-            }
-
-            ItemStack storedStack = storage.getStackInSlot(0);
-            if (storedStack != null && storedStack.stackSize > 0) {
-                stacks.add(storedStack);
-            }
-            storage.setInventorySlotContents(0, null);
-            storage.setDirty();
-        }
 
         World worldObj = CompactMachines.instance.machineHandler.getWorld();
         int droppedStacks = 0;

@@ -32,7 +32,6 @@ public class ResourceLocationHelperTest {
     @Test
     public void guiTexturesPointAtTheExpectedFiles() {
         Assert.assertEquals("compactmachines:textures/gui/machine.png", Textures.Gui.MACHINE.toString());
-        Assert.assertEquals("compactmachines:textures/gui/interface.png", Textures.Gui.INTERFACE.toString());
     }
 
     @Test

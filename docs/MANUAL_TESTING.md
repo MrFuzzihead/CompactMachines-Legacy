@@ -61,7 +61,7 @@ Rewrite this file for the next batch after the pending checks are validated.
 - [ ] Sneak-right-click a tunnel with the Tunnel Tool to remove it.
 - [ ] Removing an interface tunnel restores the interface; removing a wall tunnel restores the inner wall.
 - [ ] A normal right-click on a tunnel with the Tunnel Tool does not remove it.
-- [ ] The tunnel opens the interface GUI and shares the room-side item/fluid/energy/gas buffers.
+- [ ] The tunnel has no GUI and directly proxies items, fluids, RF, and EU to the matching machine face.
 - [ ] The tunnel survives save/load with the same room and side.
 - [ ] A tunnel cannot be placed on a non-room block.
 - [ ] Check tunnel texture/model and tool tooltip.
@@ -119,7 +119,7 @@ Rewrite this file for the next batch after the pending checks are validated.
 ### 7. CoFH Core absent/present
 
 - [ ] Remove CoFH Core from the runtime `mods` folder; the game boots and a machine can be placed/entered.
-- [ ] The machine/interface GUI opens without an RF crash and reports zero RF.
+- [ ] The machine GUI opens without an RF crash and reports no legacy RF buffer.
 - [ ] Item, fluid, gas, AE2/OC/PR/Botania/Thaumcraft/PneumaticCraft paths still work without CoFH.
 - [ ] Add CoFH Core back; RF buffers and energy hopping work again.
 

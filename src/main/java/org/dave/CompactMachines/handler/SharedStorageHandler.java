@@ -25,18 +25,13 @@ import net.minecraftforge.event.world.WorldEvent.Load;
 import net.minecraftforge.event.world.WorldEvent.Save;
 
 import org.dave.CompactMachines.integration.AbstractBufferedStorage;
-import org.dave.CompactMachines.integration.AbstractHoppingStorage;
 import org.dave.CompactMachines.integration.AbstractSharedStorage;
 import org.dave.CompactMachines.integration.appeng.AESharedStorage;
 import org.dave.CompactMachines.integration.botania.BotaniaSharedStorage;
 import org.dave.CompactMachines.integration.bundledredstone.BRSharedStorage;
-import org.dave.CompactMachines.integration.fluid.FluidSharedStorage;
 import org.dave.CompactMachines.integration.gas.GasSharedStorage;
-import org.dave.CompactMachines.integration.ic2.EUSharedStorage;
-import org.dave.CompactMachines.integration.item.ItemSharedStorage;
 import org.dave.CompactMachines.integration.opencomputers.OpenComputersSharedStorage;
 import org.dave.CompactMachines.integration.pneumaticcraft.PneumaticCraftSharedStorage;
-import org.dave.CompactMachines.integration.redstoneflux.FluxSharedStorage;
 import org.dave.CompactMachines.integration.thaumcraft.ThaumcraftSharedStorage;
 import org.dave.CompactMachines.reference.Reference;
 import org.dave.CompactMachines.utility.LogHelper;
@@ -55,7 +50,7 @@ public class SharedStorageHandler {
     private Map<StorageKey, AbstractSharedStorage> storageMap;
     private Map<String, List<AbstractSharedStorage>> storageList;
     private Map<String, StorageFactory> factoryMap;
-    private Set<String> hoppingTypes;
+    private Set<String> transferTypes;
 
     public final boolean client;
 
@@ -87,7 +82,7 @@ public class SharedStorageHandler {
         storageList = Collections.synchronizedMap(new HashMap<String, List<AbstractSharedStorage>>());
         dirtyStorage = Collections.synchronizedList(new LinkedList<AbstractSharedStorage>());
         factoryMap = Collections.synchronizedMap(new HashMap<String, StorageFactory>());
-        hoppingTypes = new HashSet<String>();
+        transferTypes = new HashSet<String>();
 
         if (registerDefaults) {
             registerDefaultInteractions();
@@ -99,16 +94,6 @@ public class SharedStorageHandler {
     }
 
     private void registerDefaultInteractions() {
-        registerHoppingInteraction("item", ItemSharedStorage::new);
-        registerHoppingInteraction("liquid", FluidSharedStorage::new);
-        if (Reference.COFH_AVAILABLE) {
-            registerHoppingInteraction("flux", FluxSharedStorage::new);
-        }
-
-        if (Reference.IC2_AVAILABLE) {
-            registerHoppingInteraction("eu", EUSharedStorage::new);
-        }
-
         if (Reference.MEK_AVAILABLE) {
             registerHoppingInteraction("gas", GasSharedStorage::new);
         }
@@ -155,7 +140,7 @@ public class SharedStorageHandler {
         storageList.put(key, new ArrayList<AbstractSharedStorage>());
         factoryMap.put(key, factory);
         if (hopping) {
-            hoppingTypes.add(key);
+            transferTypes.add(key);
         }
     }
 
@@ -169,20 +154,6 @@ public class SharedStorageHandler {
             clientStorageHandler = newHandler;
         } else {
             serverStorageHandler = newHandler;
-        }
-    }
-
-    public void setHoppingMode(int coord, int side, String type, int hoppingMode) {
-        AbstractSharedStorage storage = getStorage(coord, side, type);
-        if (storage instanceof AbstractHoppingStorage) {
-            ((AbstractHoppingStorage) storage).setHoppingMode(hoppingMode);
-            ((AbstractHoppingStorage) storage).setDirty();
-        }
-    }
-
-    public void setHoppingModeForAll(int coord, int side, int hoppingMode) {
-        for (String key : storageList.keySet()) {
-            setHoppingMode(coord, side, key, hoppingMode);
         }
     }
 
@@ -214,13 +185,13 @@ public class SharedStorageHandler {
      * Returns only the storage types that can hop items/fluids/gas/RF/essentia. The tile update loops must not create
      * AE/OC/Botania/PneumaticCraft/BR storages every tick just to discover that they are not hoppers.
      */
-    public List<AbstractSharedStorage> getAllHoppingStorages(int coord, int side) {
-        if (!isValidLocation(coord, side) || hoppingTypes.isEmpty()) {
+    public List<AbstractSharedStorage> getAllTransferStorages(int coord, int side) {
+        if (!isValidLocation(coord, side) || transferTypes.isEmpty()) {
             return Collections.emptyList();
         }
 
         List<AbstractSharedStorage> result = Lists.newArrayList();
-        for (String type : hoppingTypes) {
+        for (String type : transferTypes) {
             AbstractSharedStorage storage = getStorage(coord, side, type);
             if (storage != null) {
                 result.add(storage);

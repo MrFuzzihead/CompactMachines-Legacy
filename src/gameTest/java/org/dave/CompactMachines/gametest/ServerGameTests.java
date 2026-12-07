@@ -38,12 +38,10 @@ import org.dave.CompactMachines.api.IRemoteBlockProvider;
 import org.dave.CompactMachines.block.BlockMachine;
 import org.dave.CompactMachines.block.BlockProtected;
 import org.dave.CompactMachines.handler.ConfigurationHandler;
-import org.dave.CompactMachines.handler.SharedStorageHandler;
 import org.dave.CompactMachines.init.ModBlocks;
 import org.dave.CompactMachines.init.ModItems;
 import org.dave.CompactMachines.init.Recipes;
 import org.dave.CompactMachines.integration.ic2.IC2EnergyHelper;
-import org.dave.CompactMachines.integration.item.ItemSharedStorage;
 import org.dave.CompactMachines.item.ItemBlockMachine;
 import org.dave.CompactMachines.item.ItemRedstoneTunnelTool;
 import org.dave.CompactMachines.item.ItemTunnelTool;
@@ -53,7 +51,6 @@ import org.dave.CompactMachines.machines.tools.ChunkLoadingTools;
 import org.dave.CompactMachines.machines.tools.CubeTools;
 import org.dave.CompactMachines.machines.world.WorldProviderMachines;
 import org.dave.CompactMachines.reference.Reference;
-import org.dave.CompactMachines.tileentity.TileEntityInterface;
 import org.dave.CompactMachines.tileentity.TileEntityMachine;
 import org.dave.CompactMachines.tileentity.TileEntityRedstoneTunnel;
 import org.dave.CompactMachines.tileentity.TileEntityTunnel;
@@ -105,7 +102,6 @@ public final class ServerGameTests {
         checkRecipes();
         checkCommand();
         checkBiome();
-        checkItemDuctBridge();
 
         return GameTestSupport.failures();
     }
@@ -115,8 +111,7 @@ public final class ServerGameTests {
     // ---------------------------------------------------------------------------------------------------------
 
     private static void checkRegistries() {
-        Block[] blocks = { ModBlocks.machine, ModBlocks.interfaceblock, ModBlocks.interfaceblockdecor,
-            ModBlocks.interfaceblockcreative, ModBlocks.innerwall, ModBlocks.innerwalldecor,
+        Block[] blocks = { ModBlocks.machine, ModBlocks.innerwall, ModBlocks.innerwalldecor,
             ModBlocks.innerwallcreative, ModBlocks.resizingcube, ModBlocks.tunnel, ModBlocks.redstonetunnel };
         for (Block block : blocks) {
             String name = block == null ? null
@@ -128,8 +123,8 @@ public final class ServerGameTests {
                     .startsWith(Reference.MOD_ID.toLowerCase() + ":"));
         }
 
-        Item[] items = { ModItems.psd, ModItems.shrinker, ModItems.enlarger, ModItems.interfaceitem,
-            ModItems.quantumentangler, ModItems.tunneltool, ModItems.redstonetunneltool };
+        Item[] items = { ModItems.psd, ModItems.shrinker, ModItems.enlarger, ModItems.quantumentangler,
+            ModItems.tunneltool, ModItems.redstonetunneltool };
         for (Item item : items) {
             String name = item == null ? null
                 : GameData.getItemRegistry()
@@ -285,34 +280,9 @@ public final class ServerGameTests {
                 "the " + direction + " face is a plain wall",
                 machineWorld.getBlock(x, y, z) == ModBlocks.innerwall);
             GameTestSupport.check(
-                "the " + direction + " face has no preset interface tile entity",
-                !(machineWorld.getTileEntity(x, y, z) instanceof TileEntityInterface));
+                "the " + direction + " face has no preset tile entity",
+                machineWorld.getTileEntity(x, y, z) == null);
         }
-
-        Vec3 legacyPos = CubeTools.getInterfacePosition(machineCoords, MACHINE_META, ForgeDirection.UP);
-        int legacyX = (int) legacyPos.xCoord;
-        int legacyY = (int) legacyPos.yCoord;
-        int legacyZ = (int) legacyPos.zCoord;
-        machineWorld.setBlock(legacyX, legacyY, legacyZ, ModBlocks.interfaceblock, 0, 3);
-        TileEntity legacy = machineWorld.getTileEntity(legacyX, legacyY, legacyZ);
-        if (legacy instanceof TileEntityInterface) {
-            TileEntityInterface legacyInterface = (TileEntityInterface) legacy;
-            legacyInterface.setCoordSide(machineCoords, ForgeDirection.UP.ordinal());
-            legacyInterface.setInventorySlotContents(0, new ItemStack(Items.apple, 1));
-        }
-
-        TileEntity machineTile = MinecraftServer.getServer()
-            .worldServerForDimension(0)
-            .getTileEntity(MACHINE_X, MACHINE_Y, MACHINE_Z);
-        if (machineTile instanceof TileEntityMachine) {
-            CompactMachines.instance.machineHandler.createOrGetChunk((TileEntityMachine) machineTile);
-        }
-        GameTestSupport.check(
-            "legacy preset interfaces are removed from existing rooms",
-            machineWorld.getBlock(legacyX, legacyY, legacyZ) == ModBlocks.innerwall);
-        GameTestSupport.check(
-            "the removed preset interface tile entity is gone",
-            !(machineWorld.getTileEntity(legacyX, legacyY, legacyZ) instanceof TileEntityInterface));
 
         checkManualWallTunnel();
         checkRedstoneTunnel();
@@ -391,11 +361,6 @@ public final class ServerGameTests {
         GameTestSupport.check(
             "items inserted into the tunnel appear in the outside inventory",
             outside.getStackInSlot(0) == inserted);
-        GameTestSupport.check(
-            "the tunnel does not retain a duplicate item buffer",
-            tunnel.getStorageItem()
-                .getStackInSlot(0) == null);
-
         outside.setInventorySlotContents(1, new ItemStack(Items.apple, 2));
         ItemStack extracted = tunnel.decrStackSize(1, 1);
         GameTestSupport.check(
@@ -429,10 +394,6 @@ public final class ServerGameTests {
             outsideDuct.inserted == 5 && outsideDuct.lastFrom == ForgeDirection.SOUTH);
         overworld.setBlockToAir(MACHINE_X, MACHINE_Y, MACHINE_Z - 1);
 
-        if (tunnel.getStorageFluid() != null) {
-            tunnel.getStorageFluid()
-                .drain(ForgeDirection.UNKNOWN, Integer.MAX_VALUE, true);
-        }
         TestFluidHandler outsideFluid = new TestFluidHandler(4000);
         overworld.setBlock(MACHINE_X, MACHINE_Y, MACHINE_Z - 1, ModBlocks.tunnel, 0, 3);
         overworld.setTileEntity(MACHINE_X, MACHINE_Y, MACHINE_Z - 1, outsideFluid);
@@ -441,12 +402,6 @@ public final class ServerGameTests {
         GameTestSupport.check(
             "fluid inserted into the tunnel reaches the outside tank",
             fluidFilled == 1000 && outsideFluid.tank.getFluidAmount() == 1000);
-        GameTestSupport.check(
-            "the tunnel does not retain a duplicate fluid buffer",
-            tunnel.getStorageFluid()
-                .getFluid() == null
-                || tunnel.getStorageFluid()
-                    .getFluid().amount == 0);
         FluidStack fluidDrained = tunnel.drain(ForgeDirection.SOUTH, 400, true);
         GameTestSupport.check(
             "fluid drained through the tunnel comes from the outside tank",
@@ -477,11 +432,6 @@ public final class ServerGameTests {
                 GameTestSupport.check(
                     "items inserted into the machine face reach the inside inventory",
                     inside.getStackInSlot(0) != null && inside.getStackInSlot(0).stackSize == 4);
-                GameTestSupport.check(
-                    "the machine does not retain a duplicate item buffer",
-                    machineEntity.getStorage(ForgeDirection.NORTH.ordinal())
-                        .getStackInSlot(0) == null);
-
                 inside.setInventorySlotContents(1, new ItemStack(Items.apple, 2));
                 ItemStack machineExtracted = machineEntity.decrStackSize(machineSlots[1], 1);
                 GameTestSupport.check(
@@ -498,20 +448,10 @@ public final class ServerGameTests {
         machineWorld.setTileEntity(x, y, z + 1, insideFluid);
         if (machineTile instanceof TileEntityMachine) {
             TileEntityMachine machineEntity = (TileEntityMachine) machineTile;
-            if (machineEntity.getStorageFluid(ForgeDirection.NORTH.ordinal()) != null) {
-                machineEntity.getStorageFluid(ForgeDirection.NORTH.ordinal())
-                    .drain(ForgeDirection.UNKNOWN, Integer.MAX_VALUE, true);
-            }
             int machineFilled = machineEntity.fill(ForgeDirection.NORTH, water, true);
             GameTestSupport.check(
                 "fluid inserted into the machine face reaches the inside tank",
                 machineFilled == 1000 && insideFluid.tank.getFluidAmount() == 1000);
-            GameTestSupport.check(
-                "the machine does not retain a duplicate fluid buffer",
-                machineEntity.getStorageFluid(ForgeDirection.NORTH.ordinal())
-                    .getFluid() == null
-                    || machineEntity.getStorageFluid(ForgeDirection.NORTH.ordinal())
-                        .getFluid().amount == 0);
             FluidStack machineDrained = machineEntity.drain(ForgeDirection.NORTH, 250, true);
             GameTestSupport.check(
                 "fluid drained through the machine face comes from the inside tank",
@@ -519,10 +459,6 @@ public final class ServerGameTests {
         }
         machineWorld.setBlockToAir(x, y, z + 1);
 
-        if (tunnel.getStorageFlux() != null) {
-            tunnel.getStorageFlux()
-                .extractEnergy(Integer.MAX_VALUE, false);
-        }
         TestEnergyHandler outsideEnergy = new TestEnergyHandler(2000);
         overworld.setBlock(MACHINE_X, MACHINE_Y, MACHINE_Z - 1, ModBlocks.tunnel, 0, 3);
         overworld.setTileEntity(MACHINE_X, MACHINE_Y, MACHINE_Z - 1, outsideEnergy);
@@ -536,10 +472,6 @@ public final class ServerGameTests {
         GameTestSupport.check(
             "RF extracted through the tunnel comes from the outside handler",
             rfExtracted == 150 && outsideEnergy.stored == 250);
-        GameTestSupport.check(
-            "the tunnel does not retain a duplicate RF buffer",
-            tunnel.getStorageFlux()
-                .getEnergyStored() == 0);
         overworld.setBlockToAir(MACHINE_X, MACHINE_Y, MACHINE_Z - 1);
         GameTestSupport.check(
             "a tunnel with no RF endpoint reports no stored energy",
@@ -560,10 +492,6 @@ public final class ServerGameTests {
         machineWorld.setTileEntity(x, y, z + 1, insideEnergy);
         if (machineTile instanceof TileEntityMachine) {
             TileEntityMachine machineEntity = (TileEntityMachine) machineTile;
-            if (machineEntity.getStorageFlux(ForgeDirection.NORTH.ordinal()) != null) {
-                machineEntity.getStorageFlux(ForgeDirection.NORTH.ordinal())
-                    .extractEnergy(Integer.MAX_VALUE, false);
-            }
             int machineRfFilled = machineEntity.receiveEnergy(ForgeDirection.NORTH, 300, false);
             GameTestSupport.check(
                 "RF inserted into the machine face reaches the inside energy handler",
@@ -572,10 +500,6 @@ public final class ServerGameTests {
             GameTestSupport.check(
                 "RF extracted through the machine face comes from the inside handler",
                 machineRfExtracted == 100 && insideEnergy.stored == 200);
-            GameTestSupport.check(
-                "the machine does not retain a duplicate RF buffer",
-                machineEntity.getStorageFlux(ForgeDirection.NORTH.ordinal())
-                    .getEnergyStored() == 0);
         }
         machineWorld.setBlockToAir(x, y, z + 1);
 
@@ -956,10 +880,6 @@ public final class ServerGameTests {
             .worldServerForDimension(0);
         TileEntity machineTile = overworld.getTileEntity(MACHINE_X, MACHINE_Y, MACHINE_Z);
 
-        if (tunnel.getStorageEU() != null) {
-            tunnel.getStorageEU()
-                .extractEU(Integer.MAX_VALUE, false);
-        }
         TestEUSink outsideSink = new TestEUSink(1000.0D, 2);
         overworld.setBlock(MACHINE_X, MACHINE_Y, MACHINE_Z - 1, ModBlocks.tunnel, 0, 3);
         overworld.setTileEntity(MACHINE_X, MACHINE_Y, MACHINE_Z - 1, outsideSink);
@@ -978,10 +898,6 @@ public final class ServerGameTests {
         machineWorld.setTileEntity(x, y, z + 1, insideSink);
         if (machineTile instanceof TileEntityMachine) {
             TileEntityMachine machineEntity = (TileEntityMachine) machineTile;
-            if (machineEntity.getStorageEU(ForgeDirection.NORTH.ordinal()) != null) {
-                machineEntity.getStorageEU(ForgeDirection.NORTH.ordinal())
-                    .extractEU(Integer.MAX_VALUE, false);
-            }
             GameTestSupport.check(
                 "the machine face accepts an EU sink connection",
                 machineEntity.acceptsEnergyFrom(machineEntity, ForgeDirection.NORTH));
@@ -1089,17 +1005,6 @@ public final class ServerGameTests {
         } finally {
             world.setBlockToAir(x, y, z);
         }
-    }
-
-    private static void checkItemDuctBridge() {
-        ItemSharedStorage storage = new ItemSharedStorage(new SharedStorageHandler(true), 0, 0);
-        storage.setInventorySlotContents(0, new ItemStack(new Item(), 7));
-        TestItemDuct duct = new TestItemDuct();
-
-        storage.hopToTileEntity(duct, false);
-
-        GameTestSupport.check("the item duct bridge inserts the buffer stack", duct.inserted == 7);
-        GameTestSupport.check("the item duct bridge drains the buffer", storage.getStackInSlot(0) == null);
     }
 
     private static final class TestEUCable extends TileEntity {

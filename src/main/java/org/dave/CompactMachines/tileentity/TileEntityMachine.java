@@ -23,20 +23,16 @@ import org.dave.CompactMachines.api.IRemoteBlockProvider;
 import org.dave.CompactMachines.handler.ConfigurationHandler;
 import org.dave.CompactMachines.handler.SharedStorageHandler;
 import org.dave.CompactMachines.init.ModBlocks;
-import org.dave.CompactMachines.integration.AbstractHoppingStorage;
 import org.dave.CompactMachines.integration.AbstractSharedStorage;
+import org.dave.CompactMachines.integration.AbstractTransferStorage;
 import org.dave.CompactMachines.integration.appeng.AESharedStorage;
 import org.dave.CompactMachines.integration.appeng.CMGridBlock;
 import org.dave.CompactMachines.integration.botania.BotaniaSharedStorage;
 import org.dave.CompactMachines.integration.bundledredstone.BRSharedStorage;
-import org.dave.CompactMachines.integration.fluid.FluidSharedStorage;
 import org.dave.CompactMachines.integration.gas.GasSharedStorage;
-import org.dave.CompactMachines.integration.ic2.EUStorageAccess;
 import org.dave.CompactMachines.integration.ic2.IC2EnergyHelper;
-import org.dave.CompactMachines.integration.item.ItemSharedStorage;
 import org.dave.CompactMachines.integration.opencomputers.OpenComputersSharedStorage;
 import org.dave.CompactMachines.integration.pneumaticcraft.PneumaticCraftSharedStorage;
-import org.dave.CompactMachines.integration.redstoneflux.FluxStorageAccess;
 import org.dave.CompactMachines.integration.thaumcraft.ThaumcraftSharedStorage;
 import org.dave.CompactMachines.machines.tools.ChunkLoadingTools;
 import org.dave.CompactMachines.reference.Names;
@@ -114,7 +110,6 @@ public class TileEntityMachine extends TileEntityCM implements ISidedInventory, 
 
     public TileEntityMachine() {
         super();
-        // XXX: Should these be initialised to -1, as in TileEntityInterface
         _fluidid = new int[6];
         _fluidamount = new int[6];
         // These need to be initialised to -1 to avoid a crash when no
@@ -178,28 +173,6 @@ public class TileEntityMachine extends TileEntityCM implements ISidedInventory, 
         return handler.getStorage(coords, side, type);
     }
 
-    public ItemSharedStorage getStorage(int side) {
-        return (ItemSharedStorage) getStorageForSide(side, "item");
-    }
-
-    public FluidSharedStorage getStorageFluid(int side) {
-        return (FluidSharedStorage) getStorageForSide(side, "liquid");
-    }
-
-    public GasSharedStorage getStorageGas(int side) {
-        return (GasSharedStorage) getStorageForSide(side, "gas");
-    }
-
-    public FluxStorageAccess getStorageFlux(int side) {
-        AbstractSharedStorage storage = getStorageForSide(side, "flux");
-        return storage instanceof FluxStorageAccess ? (FluxStorageAccess) storage : null;
-    }
-
-    public EUStorageAccess getStorageEU(int side) {
-        AbstractSharedStorage storage = getStorageForSide(side, "eu");
-        return storage instanceof EUStorageAccess ? (EUStorageAccess) storage : null;
-    }
-
     @Override
     public boolean acceptsEnergyFrom(net.minecraft.tileentity.TileEntity emitter, ForgeDirection direction) {
         return euProxy.acceptsEnergyFrom(emitter, direction);
@@ -238,6 +211,10 @@ public class TileEntityMachine extends TileEntityCM implements ISidedInventory, 
     @Override
     public int getSourceTier() {
         return euProxy.getSourceTier();
+    }
+
+    public GasSharedStorage getStorageGas(int side) {
+        return (GasSharedStorage) getStorageForSide(side, "gas");
     }
 
     public AESharedStorage getStorageAE(int side) {
@@ -414,7 +391,7 @@ public class TileEntityMachine extends TileEntityCM implements ISidedInventory, 
                     continue;
                 }
 
-                for (AbstractSharedStorage storage : handler.getAllHoppingStorages(coords, dir.ordinal())) {
+                for (AbstractSharedStorage storage : handler.getAllTransferStorages(coords, dir.ordinal())) {
                     hopStorage(storage, outside);
                 }
             }
@@ -430,16 +407,13 @@ public class TileEntityMachine extends TileEntityCM implements ISidedInventory, 
     }
 
     private void hopStorage(AbstractSharedStorage storage, TileEntity outside) {
-        if (storage == null || !(storage instanceof AbstractHoppingStorage)) {
+        if (storage == null || !(storage instanceof AbstractTransferStorage)) {
             return;
         }
 
-        AbstractHoppingStorage hoppingStorage = (AbstractHoppingStorage) storage;
+        AbstractTransferStorage hoppingStorage = (AbstractTransferStorage) storage;
 
-        if (hoppingStorage.getHoppingMode() == 4 || (hoppingStorage.getHoppingMode() == 2
-            || (hoppingStorage.getHoppingMode() == 3 && hoppingStorage.isAutoHoppingToInside() == false))) {
-            hoppingStorage.hoppingTick(outside, true);
-        }
+        hoppingStorage.hoppingTick(outside, true);
     }
 
     @Override

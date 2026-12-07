@@ -31,13 +31,6 @@ public class VillagerHandler implements IVillageTradeHandler {
 
     @Override
     public void manipulateTradesForVillager(EntityVillager villager, MerchantRecipeList recipeList, Random random) {
-        // Interface Item for 3-6 Emeralds
-        recipeList.addToListWithCheck(
-            new MerchantRecipe(
-                new ItemStack(Items.emerald, random.nextInt(3) + 3),
-                null,
-                new ItemStack(ModItems.interfaceitem)));
-
         // Personal Shrinking Device for 5-20 Emeralds
         recipeList.addToListWithCheck(
             new MerchantRecipe(

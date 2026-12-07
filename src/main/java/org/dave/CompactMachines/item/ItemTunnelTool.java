@@ -5,7 +5,6 @@ import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.ChunkCoordinates;
-import net.minecraft.util.Vec3;
 import net.minecraft.world.World;
 import net.minecraftforge.common.util.ForgeDirection;
 
@@ -13,10 +12,8 @@ import org.dave.CompactMachines.CompactMachines;
 import org.dave.CompactMachines.block.BlockTunnel;
 import org.dave.CompactMachines.init.ModBlocks;
 import org.dave.CompactMachines.machines.MachineSaveData;
-import org.dave.CompactMachines.machines.tools.CubeTools;
 import org.dave.CompactMachines.reference.Names;
 import org.dave.CompactMachines.reference.Reference;
-import org.dave.CompactMachines.tileentity.TileEntityInterface;
 import org.dave.CompactMachines.tileentity.TileEntityTunnel;
 
 public class ItemTunnelTool extends ItemCM {
@@ -46,12 +43,6 @@ public class ItemTunnelTool extends ItemCM {
                 return false;
             }
             return removeTunnel(world, x, y, z, data);
-        }
-
-        // Keep the split implementation honest: tunnels are extra wall ports, not a replacement for the six
-        // generated interfaces. Existing interface tunnels can still be removed with sneak-right-click.
-        if (world.getTileEntity(x, y, z) instanceof TileEntityInterface) {
-            return false;
         }
 
         int roomId = -1;
@@ -119,7 +110,7 @@ public class ItemTunnelTool extends ItemCM {
                 side = sideForWall(data, roomId, x, y, z);
             }
 
-            restore = isPresetInterface(data, roomId, side, x, y, z) ? ModBlocks.interfaceblock : ModBlocks.innerwall;
+            restore = ModBlocks.innerwall;
         }
 
         if (roomId >= 0 && side >= 0) {
@@ -130,26 +121,10 @@ public class ItemTunnelTool extends ItemCM {
         }
 
         world.setBlock(x, y, z, restore, restoreMeta, 3);
-        TileEntity placed = world.getTileEntity(x, y, z);
-        if (placed instanceof TileEntityInterface && roomId >= 0 && side >= 0 && side < 6) {
-            ((TileEntityInterface) placed).setCoordSide(roomId, side);
-            placed.markDirty();
-        }
 
         world.markBlockForUpdate(x, y, z);
         world.notifyBlocksOfNeighborChange(x, y, z, restore);
         return true;
-    }
-
-    private static boolean isPresetInterface(MachineSaveData data, int roomId, int side, int x, int y, int z) {
-        if (roomId < 0 || side < 0 || side > 5 || !data.hasRoomSize(roomId)) {
-            return false;
-        }
-
-        Vec3 position = CubeTools
-            .getInterfacePosition(roomId, data.getRoomSize(roomId), ForgeDirection.getOrientation(side));
-        return (int) Math.floor(position.xCoord) == x && (int) Math.floor(position.yCoord) == y
-            && (int) Math.floor(position.zCoord) == z;
     }
 
     private static int sideForWall(MachineSaveData data, int roomId, int x, int y, int z) {

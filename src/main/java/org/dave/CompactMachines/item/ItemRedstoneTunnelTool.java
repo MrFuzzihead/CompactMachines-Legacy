@@ -15,7 +15,6 @@ import org.dave.CompactMachines.machines.MachineSaveData;
 import org.dave.CompactMachines.machines.tools.RedstoneTunnelTools;
 import org.dave.CompactMachines.reference.Names;
 import org.dave.CompactMachines.reference.Reference;
-import org.dave.CompactMachines.tileentity.TileEntityInterface;
 import org.dave.CompactMachines.tileentity.TileEntityRedstoneTunnel;
 
 public class ItemRedstoneTunnelTool extends ItemCM {
@@ -45,10 +44,6 @@ public class ItemRedstoneTunnelTool extends ItemCM {
                 return false;
             }
             return removeRedstoneTunnel(world, x, y, z, data);
-        }
-
-        if (world.getTileEntity(x, y, z) instanceof TileEntityInterface) {
-            return false;
         }
 
         if (currentBlock != ModBlocks.innerwall && currentBlock != ModBlocks.innerwalldecor) {

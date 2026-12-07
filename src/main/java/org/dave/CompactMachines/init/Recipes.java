@@ -27,7 +27,7 @@ public class Recipes {
                 'd',
                 "gemDiamond",
                 'x',
-                new ItemStack(ModItems.interfaceitem),
+                new ItemStack(Items.ender_pearl),
                 'r',
                 "dustRedstone",
                 'q',
@@ -42,18 +42,7 @@ public class Recipes {
                 'd',
                 "gemDiamond",
                 'x',
-                new ItemStack(ModItems.interfaceitem)));
-
-        GameRegistry.addRecipe(
-            new ShapedOreRecipe(
-                new ItemStack(ModBlocks.interfaceblockdecor, 6),
-                "xxx",
-                "xdx",
-                "xxx",
-                'd',
-                new ItemStack(ModItems.enlarger),
-                'x',
-                "plankWood"));
+                new ItemStack(Items.ender_pearl)));
 
         GameRegistry.addRecipe(
             new ShapedOreRecipe(
@@ -65,23 +54,6 @@ public class Recipes {
                 new ItemStack(ModItems.shrinker),
                 'x',
                 "plankWood"));
-
-        GameRegistry.addRecipe(
-            new ShapedOreRecipe(
-                new ItemStack(ModItems.interfaceitem),
-                "isi",
-                "rgr",
-                "iei",
-                'i',
-                "ingotIron",
-                'g',
-                "ingotGold",
-                'r',
-                "dustRedstone",
-                's',
-                new ItemStack(ModItems.shrinker),
-                'e',
-                new ItemStack(ModItems.enlarger)));
 
         GameRegistry.addRecipe(
             new ShapedOreRecipe(
@@ -118,7 +90,7 @@ public class Recipes {
                 'i',
                 "ingotIron",
                 'x',
-                new ItemStack(ModItems.interfaceitem)));
+                new ItemStack(Items.ender_pearl)));
 
         GameRegistry.addRecipe(
             new ShapedOreRecipe(
@@ -140,7 +112,7 @@ public class Recipes {
                 'q',
                 "gemQuartz",
                 'x',
-                new ItemStack(ModItems.interfaceitem),
+                new ItemStack(Items.ender_pearl),
                 's',
                 new ItemStack(Items.nether_star)));
     }

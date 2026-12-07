@@ -6,7 +6,7 @@ import net.minecraftforge.common.util.ForgeDirection;
 
 import org.dave.CompactMachines.handler.ConfigurationHandler;
 import org.dave.CompactMachines.handler.SharedStorageHandler;
-import org.dave.CompactMachines.integration.AbstractHoppingStorage;
+import org.dave.CompactMachines.integration.AbstractTransferStorage;
 import org.dave.CompactMachines.reference.Reference;
 
 import cpw.mods.fml.common.Optional;
@@ -15,7 +15,7 @@ import mekanism.api.gas.GasStack;
 import mekanism.api.gas.IGasHandler;
 
 @Optional.Interface(iface = "mekanism.api.gas.IGasHandler", modid = "Mekanism")
-public class GasSharedStorage extends AbstractHoppingStorage implements IGasHandler {
+public class GasSharedStorage extends AbstractTransferStorage implements IGasHandler {
 
     private ExtendedGasTank tank;
 

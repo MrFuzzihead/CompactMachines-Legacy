@@ -115,7 +115,6 @@ public class MachineSaveData extends WorldSavedData {
                     return -1;
                 }
             }
-            CubeTools.removeLegacyInterfaces(machine.coords, getRoomSize(machine.coords));
             setRoomOwnerIfAbsent(machine.coords, player);
             return machine.coords;
         }

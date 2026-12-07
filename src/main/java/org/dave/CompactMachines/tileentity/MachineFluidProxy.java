@@ -6,7 +6,6 @@ import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.FluidTankInfo;
 import net.minecraftforge.fluids.IFluidHandler;
 
-import org.dave.CompactMachines.integration.fluid.FluidSharedStorage;
 import org.dave.CompactMachines.machines.tools.TunnelLinkResolver;
 
 /**
@@ -27,8 +26,7 @@ final class MachineFluidProxy {
             return handler.fill(from, resource, doFill);
         }
 
-        FluidSharedStorage storage = machine.getStorageFluid(from.ordinal());
-        return storage == null ? 0 : storage.fill(from, resource, doFill);
+        return 0;
     }
 
     FluidStack drain(ForgeDirection from, int maxDrain, boolean doDrain) {
@@ -37,8 +35,7 @@ final class MachineFluidProxy {
             return handler.drain(from, maxDrain, doDrain);
         }
 
-        FluidSharedStorage storage = machine.getStorageFluid(from.ordinal());
-        return storage == null ? null : storage.drain(from, maxDrain, doDrain);
+        return null;
     }
 
     FluidStack drain(ForgeDirection from, FluidStack resource, boolean doDrain) {
@@ -47,8 +44,7 @@ final class MachineFluidProxy {
             return handler.drain(from, resource, doDrain);
         }
 
-        FluidSharedStorage storage = machine.getStorageFluid(from.ordinal());
-        return storage == null ? null : storage.drain(from, resource, doDrain);
+        return null;
     }
 
     boolean canDrain(ForgeDirection from, Fluid fluid) {
@@ -57,8 +53,7 @@ final class MachineFluidProxy {
             return handler.canDrain(from, fluid);
         }
 
-        FluidSharedStorage storage = machine.getStorageFluid(from.ordinal());
-        return storage != null && storage.canDrain(from, fluid);
+        return false;
     }
 
     boolean canFill(ForgeDirection from, Fluid fluid) {
@@ -67,8 +62,7 @@ final class MachineFluidProxy {
             return handler.canFill(from, fluid);
         }
 
-        FluidSharedStorage storage = machine.getStorageFluid(from.ordinal());
-        return storage != null && storage.canFill(from, fluid);
+        return false;
     }
 
     FluidTankInfo[] getTankInfo(ForgeDirection from) {
@@ -77,8 +71,7 @@ final class MachineFluidProxy {
             return handler.getTankInfo(from);
         }
 
-        FluidSharedStorage storage = machine.getStorageFluid(from.ordinal());
-        return storage == null ? new FluidTankInfo[0] : storage.getTankInfo(from);
+        return new FluidTankInfo[0];
     }
 
     FluidStack getFluid(ForgeDirection from) {
@@ -88,7 +81,6 @@ final class MachineFluidProxy {
             return info == null || info.length == 0 ? null : info[0].fluid;
         }
 
-        FluidSharedStorage storage = machine.getStorageFluid(from.ordinal());
-        return storage == null ? null : storage.getFluid();
+        return null;
     }
 }

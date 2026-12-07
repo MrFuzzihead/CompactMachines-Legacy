@@ -19,9 +19,9 @@ import net.minecraftforge.common.util.ForgeDirection;
 import org.dave.CompactMachines.CompactMachines;
 import org.dave.CompactMachines.init.ModBlocks;
 import org.dave.CompactMachines.machines.MachineSaveData;
-import org.dave.CompactMachines.tileentity.TileEntityInterface;
 import org.dave.CompactMachines.tileentity.TileEntityMachine;
 import org.dave.CompactMachines.tileentity.TileEntityRedstoneTunnel;
+import org.dave.CompactMachines.tileentity.TileEntityTunnel;
 
 import mcp.mobius.waila.api.ITaggedList;
 import mcp.mobius.waila.api.IWailaConfigHandler;
@@ -36,11 +36,8 @@ public class WailaHandler implements IWailaDataProvider {
         registrar.registerHeadProvider(instance, ModBlocks.machine.getClass());
         registrar.registerBodyProvider(instance, ModBlocks.machine.getClass());
         registrar.registerNBTProvider(instance, ModBlocks.machine.getClass());
-        // BlockInterface is the common base for interfaces, normal tunnels and redstone tunnels. Waila matches
-        // providers through the block hierarchy, so registering the concrete tunnel classes as well produces
-        // duplicate body/NBT sections.
-        registrar.registerBodyProvider(instance, ModBlocks.interfaceblock.getClass());
-        registrar.registerNBTProvider(instance, ModBlocks.interfaceblock.getClass());
+        registrar.registerBodyProvider(instance, ModBlocks.tunnel.getClass());
+        registrar.registerNBTProvider(instance, ModBlocks.tunnel.getClass());
     }
 
     @Override
@@ -115,18 +112,16 @@ public class WailaHandler implements IWailaDataProvider {
                 currenttip.add(label("waila.cm.side", sideName(side)));
             }
             currenttip.add(label("waila.cm.mode", output ? "Output" : "Input"));
-        } else if (te instanceof TileEntityInterface) {
-            TileEntityInterface iface = (TileEntityInterface) te;
-            int room = data != null && data.hasKey("room") ? data.getInteger("room") : iface.coords;
-            int side = data != null && data.hasKey("side") ? data.getInteger("side") : iface.side;
-            int mode = data != null && data.hasKey("mode") ? data.getInteger("mode") : iface._hoppingmode;
+        } else if (te instanceof TileEntityTunnel) {
+            TileEntityTunnel tunnel = (TileEntityTunnel) te;
+            int room = data != null && data.hasKey("room") ? data.getInteger("room") : tunnel.coords;
+            int side = data != null && data.hasKey("side") ? data.getInteger("side") : tunnel.side;
             if (room >= 0) {
                 currenttip.add(label("waila.cm.room", "#" + room));
             }
             if (side >= 0 && side < 6) {
                 currenttip.add(label("waila.cm.side", sideName(side)));
             }
-            currenttip.add(label("waila.cm.mode", modeName(mode)));
         }
 
         return currenttip;
@@ -136,7 +131,7 @@ public class WailaHandler implements IWailaDataProvider {
     public List<String> getWailaTail(ItemStack itemStack, List<String> currenttip, IWailaDataAccessor accessor,
         IWailaConfigHandler config) {
         TileEntity te = accessor.getTileEntity();
-        if (te instanceof TileEntityMachine || te instanceof TileEntityInterface) {
+        if (te instanceof TileEntityMachine || te instanceof TileEntityTunnel) {
             removeLegacyRFDisplay(currenttip);
         }
         return currenttip;
@@ -172,11 +167,10 @@ public class WailaHandler implements IWailaDataProvider {
             data.setInteger("room", tunnel.coords);
             data.setInteger("side", tunnel.side);
             data.setBoolean("output", tunnel.isOutput());
-        } else if (te instanceof TileEntityInterface) {
-            TileEntityInterface iface = (TileEntityInterface) te;
-            data.setInteger("room", iface.coords);
-            data.setInteger("side", iface.side);
-            data.setInteger("mode", iface.getHoppingMode(ForgeDirection.UNKNOWN));
+        } else if (te instanceof TileEntityTunnel) {
+            TileEntityTunnel tunnel = (TileEntityTunnel) te;
+            data.setInteger("room", tunnel.coords);
+            data.setInteger("side", tunnel.side);
         }
         return data;
     }
@@ -220,25 +214,4 @@ public class WailaHandler implements IWailaDataProvider {
         return StatCollector.translateToLocal(key);
     }
 
-    private static String modeName(int mode) {
-        String name;
-        switch (mode) {
-            case 1:
-                name = "importing";
-                break;
-            case 2:
-                name = "exporting";
-                break;
-            case 3:
-                name = "auto";
-                break;
-            case 4:
-                name = "both";
-                break;
-            default:
-                name = "disabled";
-                break;
-        }
-        return StatCollector.translateToLocal("container.cm:hoppingMode." + name);
-    }
 }

@@ -13,27 +13,48 @@ import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.FluidTankInfo;
 import net.minecraftforge.fluids.IFluidHandler;
 
-import org.dave.CompactMachines.integration.AbstractSharedStorage;
-import org.dave.CompactMachines.integration.fluid.FluidSharedStorage;
-import org.dave.CompactMachines.integration.ic2.EUSharedStorage;
 import org.dave.CompactMachines.integration.ic2.IC2EnergyHelper;
-import org.dave.CompactMachines.integration.item.ItemSharedStorage;
-import org.dave.CompactMachines.integration.redstoneflux.FluxSharedStorage;
 import org.dave.CompactMachines.machines.tools.TunnelLinkResolver;
 import org.dave.CompactMachines.reference.Names;
+import org.dave.CompactMachines.reference.Reference;
 
 import cofh.api.energy.IEnergyHandler;
 import ic2.api.energy.tile.IEnergySink;
 import ic2.api.energy.tile.IEnergySource;
 
 /**
- * A wall port. Item access is proxied directly to the inventory adjacent to the matching face of the entangled
- * machine; the legacy shared item buffer is no longer part of this path.
+ * A wall port. Every supported resource is proxied directly to the matching face of the entangled machine or to an
+ * optional transport endpoint; wall tunnels no longer contain shared buffers.
  */
-public class TileEntityTunnel extends TileEntityInterface implements ISidedInventory {
+public class TileEntityTunnel extends TileEntityCM
+    implements ISidedInventory, IFluidHandler, IEnergyHandler, IEnergySink, IEnergySource {
+
+    public int coords = -1;
+    public int side = -1;
 
     private String originalBlockName;
     private int originalBlockMeta;
+    private boolean ic2Loaded;
+
+    public boolean hasRoom() {
+        return coords >= 0 && side >= 0 && side < 6 && worldObj != null;
+    }
+
+    public void setSide(int side) {
+        this.side = side;
+        markDirty();
+    }
+
+    public void setCoords(int coords) {
+        this.coords = coords;
+        markDirty();
+    }
+
+    public void setCoordSide(int coords, int side) {
+        this.coords = coords;
+        this.side = side;
+        markDirty();
+    }
 
     public void setOriginalBlock(Block block, int meta) {
         originalBlockName = block == null ? null : Block.blockRegistry.getNameForObject(block);
@@ -60,15 +81,37 @@ public class TileEntityTunnel extends TileEntityInterface implements ISidedInven
         return TunnelLinkResolver.getOutsideEnergyHandler(this);
     }
 
+    private ForgeDirection outsideAccessSide() {
+        return ForgeDirection.getOrientation(side)
+            .getOpposite();
+    }
+
     @Override
-    protected boolean isHoppingEnabled(AbstractSharedStorage storage) {
-        if (storage instanceof ItemSharedStorage || storage instanceof FluidSharedStorage) {
-            return false;
+    public void validate() {
+        super.validate();
+        if (Reference.IC2_AVAILABLE && !worldObj.isRemote && !ic2Loaded) {
+            IC2EnergyHelper.load(this);
+            ic2Loaded = true;
         }
-        if (storage instanceof FluxSharedStorage || storage instanceof EUSharedStorage) {
-            return false;
+    }
+
+    private void unloadIC2() {
+        if (ic2Loaded && Reference.IC2_AVAILABLE) {
+            IC2EnergyHelper.unload(this);
+            ic2Loaded = false;
         }
-        return true;
+    }
+
+    @Override
+    public void onChunkUnload() {
+        super.onChunkUnload();
+        unloadIC2();
+    }
+
+    @Override
+    public void invalidate() {
+        super.invalidate();
+        unloadIC2();
     }
 
     @Override
@@ -197,7 +240,6 @@ public class TileEntityTunnel extends TileEntityInterface implements ISidedInven
         return handler == null ? new FluidTankInfo[0] : handler.getTankInfo(outsideAccessSide());
     }
 
-    @Override
     public FluidStack getFluid() {
         IFluidHandler handler = getOutsideFluidHandler();
         if (handler == null) {
@@ -205,11 +247,6 @@ public class TileEntityTunnel extends TileEntityInterface implements ISidedInven
         }
         FluidTankInfo[] info = handler.getTankInfo(outsideAccessSide());
         return info == null || info.length == 0 ? null : info[0].fluid;
-    }
-
-    private ForgeDirection outsideAccessSide() {
-        return ForgeDirection.getOrientation(side)
-            .getOpposite();
     }
 
     private int[] accessibleSlots(IInventory inventory) {
@@ -326,6 +363,8 @@ public class TileEntityTunnel extends TileEntityInterface implements ISidedInven
     @Override
     public void readFromNBT(NBTTagCompound tag) {
         super.readFromNBT(tag);
+        coords = tag.hasKey("coords") ? tag.getInteger("coords") : -1;
+        side = tag.hasKey("side") ? tag.getInteger("side") : -1;
         originalBlockName = tag.hasKey("originalBlock") ? tag.getString("originalBlock") : null;
         originalBlockMeta = tag.getInteger("originalBlockMeta");
     }
@@ -333,6 +372,8 @@ public class TileEntityTunnel extends TileEntityInterface implements ISidedInven
     @Override
     public void writeToNBT(NBTTagCompound tag) {
         super.writeToNBT(tag);
+        tag.setInteger("coords", coords);
+        tag.setInteger("side", side);
         if (originalBlockName != null) {
             tag.setString("originalBlock", originalBlockName);
             tag.setInteger("originalBlockMeta", originalBlockMeta);

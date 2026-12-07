@@ -169,8 +169,7 @@ public final class MachineIntegrationDelegate {
                 .worldServerForDimension(ConfigurationHandler.dimensionId);
             for (ForgeDirection dir : ForgeDirection.VALID_DIRECTIONS) {
                 Vec3 pos = CubeTools.getInterfacePosition(machine.coords, machine.meta, dir);
-                machineWorld
-                    .notifyBlockChange((int) pos.xCoord, (int) pos.yCoord, (int) pos.zCoord, ModBlocks.interfaceblock);
+                machineWorld.notifyBlockChange((int) pos.xCoord, (int) pos.yCoord, (int) pos.zCoord, ModBlocks.tunnel);
             }
         }
 

@@ -13,15 +13,12 @@ public class NamesTest {
         Assert.assertEquals("psd", Names.Items.PSD);
         Assert.assertEquals("shrinker", Names.Items.SHRINKER);
         Assert.assertEquals("enlarger", Names.Items.ENLARGER);
-        Assert.assertEquals("interfaceitem", Names.Items.INTERFACEITEM);
         Assert.assertEquals("quantumentangler", Names.Items.QUANTUMENTANGLER);
     }
 
     @Test
     public void blockNamesAreStable() {
         Assert.assertEquals("machine", Names.Blocks.MACHINE);
-        Assert.assertEquals("interface", Names.Blocks.INTERFACE);
-        Assert.assertEquals("interfacecreative", Names.Blocks.INTERFACE_CREATIVE);
         Assert.assertEquals("innerwall", Names.Blocks.INNERWALL);
         Assert.assertEquals("resizingcube", Names.Blocks.RESIZINGCUBE);
     }
@@ -40,7 +37,6 @@ public class NamesTest {
     @Test
     public void containerNamesIncludeTheBlockName() {
         Assert.assertEquals("container.cm:machine", Names.Containers.MACHINE);
-        Assert.assertEquals("container.cm:interface", Names.Containers.INTERFACE);
         Assert.assertEquals("container.inventory", Names.Containers.VANILLA_INVENTORY);
     }
 }
