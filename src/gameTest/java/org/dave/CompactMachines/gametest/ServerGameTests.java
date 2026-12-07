@@ -47,7 +47,6 @@ import org.dave.CompactMachines.integration.ic2.IC2EnergyHelper;
 import org.dave.CompactMachines.integration.item.BuildCraftPowerIntegration;
 import org.dave.CompactMachines.integration.item.ItemPipeIntegration;
 import org.dave.CompactMachines.item.ItemBlockMachine;
-import org.dave.CompactMachines.item.ItemRedstoneTunnelTool;
 import org.dave.CompactMachines.item.ItemTunnelTool;
 import org.dave.CompactMachines.machines.EntangleRegistry;
 import org.dave.CompactMachines.machines.MachineSaveData;
@@ -56,7 +55,6 @@ import org.dave.CompactMachines.machines.tools.CubeTools;
 import org.dave.CompactMachines.machines.world.WorldProviderMachines;
 import org.dave.CompactMachines.reference.Reference;
 import org.dave.CompactMachines.tileentity.TileEntityMachine;
-import org.dave.CompactMachines.tileentity.TileEntityRedstoneTunnel;
 import org.dave.CompactMachines.tileentity.TileEntityTunnel;
 import org.dave.CompactMachines.utility.WorldUtils;
 
@@ -135,7 +133,7 @@ public final class ServerGameTests {
         }
 
         Item[] items = { ModItems.psd, ModItems.shrinker, ModItems.enlarger, ModItems.quantumentangler,
-            ModItems.tunneltool, ModItems.redstonetunneltool };
+            ModItems.tunneltool };
         for (Item item : items) {
             String name = item == null ? null
                 : GameData.getItemRegistry()
@@ -980,40 +978,36 @@ public final class ServerGameTests {
         int y = 41;
         int z = 0;
 
-        boolean placed = new ItemRedstoneTunnelTool()
-            .onItemUse(new ItemStack(ModItems.redstonetunneltool), null, machineWorld, x, y, z, 0, 0.5F, 0.5F, 0.5F);
-        GameTestSupport.check("the redstone tunnel tool places a redstone tunnel", placed);
+        boolean placed = new ItemTunnelTool()
+            .onItemUse(new ItemStack(ModItems.tunneltool), null, machineWorld, x, y, z, 0, 0.5F, 0.5F, 0.5F);
+        GameTestSupport.check("the universal tunnel tool places a redstone-capable tunnel", placed);
         GameTestSupport
-            .check("the redstone tunnel block is present", machineWorld.getBlock(x, y, z) == ModBlocks.redstonetunnel);
+            .check("the universal tunnel block is present", machineWorld.getBlock(x, y, z) == ModBlocks.tunnel);
         TileEntity tile = machineWorld.getTileEntity(x, y, z);
-        GameTestSupport.check("the redstone tunnel tile entity is present", tile instanceof TileEntityRedstoneTunnel);
-        if (!(tile instanceof TileEntityRedstoneTunnel)) {
+        GameTestSupport.check("the universal tunnel tile has redstone support", tile instanceof TileEntityTunnel);
+        if (!(tile instanceof TileEntityTunnel)) {
             return;
         }
 
-        TileEntityRedstoneTunnel tunnel = (TileEntityRedstoneTunnel) tile;
+        TileEntityTunnel tunnel = (TileEntityTunnel) tile;
         GameTestSupport.check(
-            "the redstone tunnel is mapped to its room and side",
-            CompactMachines.instance.machineHandler.getRedstoneTunnel(machineCoords, ForgeDirection.NORTH.ordinal())
-                != null);
+            "the universal tunnel is mapped to its room and side",
+            CompactMachines.instance.machineHandler.getTunnel(machineCoords, ForgeDirection.NORTH.ordinal()) != null);
 
-        // Input mode: outside redstone should be visible on the inside face.
         WorldServer overworld = MinecraftServer.getServer()
             .worldServerForDimension(0);
         overworld.setBlock(MACHINE_X, MACHINE_Y, MACHINE_Z - 1, Blocks.redstone_block, 0, 3);
-        int outsidePower = ModBlocks.redstonetunnel
-            .isProvidingWeakPower(machineWorld, x, y, z, ForgeDirection.NORTH.ordinal());
-        GameTestSupport.check("the redstone tunnel reads outside input", outsidePower > 0);
+        int outsidePower = ModBlocks.tunnel.isProvidingWeakPower(machineWorld, x, y, z, ForgeDirection.NORTH.ordinal());
+        GameTestSupport.check("the universal tunnel reads outside redstone input", outsidePower > 0);
         overworld.setBlockToAir(MACHINE_X, MACHINE_Y, MACHINE_Z - 1);
 
-        // Output mode: inside redstone should be visible on the machine face.
         overworld.setBlock(MACHINE_X, MACHINE_Y, MACHINE_Z - 1, Blocks.redstone_lamp, 0, 3);
         machineWorld.setBlock(x, y, z + 1, Blocks.powered_repeater, 0, 3);
-        tunnel.toggleOutput();
+        tunnel.toggleRedstoneOutput();
         tunnel.updateEntity();
         int machinePower = ModBlocks.machine
             .isProvidingWeakPower(overworld, MACHINE_X, MACHINE_Y, MACHINE_Z, ForgeDirection.SOUTH.ordinal());
-        GameTestSupport.check("the machine exposes redstone tunnel output", machinePower > 0);
+        GameTestSupport.check("the universal tunnel exposes redstone output", machinePower > 0);
         GameTestSupport.check(
             "a lamp on the matching outside face is powered",
             overworld.isBlockIndirectlyGettingPowered(MACHINE_X, MACHINE_Y, MACHINE_Z - 1));
@@ -1026,26 +1020,25 @@ public final class ServerGameTests {
         EntityPlayerMP player = new EntityPlayerMP(
             MinecraftServer.getServer(),
             machineWorld,
-            new GameProfile(UUID.randomUUID(), "cm-gametest-redstone-tunnel"),
+            new GameProfile(UUID.randomUUID(), "cm-gametest-universal-redstone"),
             new ItemInWorldManager(machineWorld));
         player.setSneaking(true);
-        boolean removed = new ItemRedstoneTunnelTool()
-            .onItemUse(new ItemStack(ModItems.redstonetunneltool), player, machineWorld, x, y, z, 0, 0.5F, 0.5F, 0.5F);
-        GameTestSupport.check("sneak-right-click removes a redstone tunnel", removed);
+        boolean removed = new ItemTunnelTool()
+            .onItemUse(new ItemStack(ModItems.tunneltool), player, machineWorld, x, y, z, 0, 0.5F, 0.5F, 0.5F);
+        GameTestSupport.check("sneak-right-click removes the universal tunnel", removed);
         GameTestSupport.check(
-            "removing a redstone tunnel restores the wall",
+            "removing the universal tunnel restores the wall",
             machineWorld.getBlock(x, y, z) == ModBlocks.innerwall);
         GameTestSupport.check(
-            "removing a redstone tunnel clears its mapping",
-            CompactMachines.instance.machineHandler.getRedstoneTunnel(machineCoords, ForgeDirection.NORTH.ordinal())
-                == null);
+            "removing the universal tunnel clears its mapping",
+            CompactMachines.instance.machineHandler.getTunnel(machineCoords, ForgeDirection.NORTH.ordinal()) == null);
 
-        // East face with a repeater directly against the tunnel: this is the direction-sensitive case.
+        // East face with a repeater directly against the tunnel: direction-sensitive case.
         int eastX = baseX + Reference.getBoxSize(MACHINE_META);
         int eastY = 41;
         int eastZ = 1;
-        boolean eastPlaced = new ItemRedstoneTunnelTool().onItemUse(
-            new ItemStack(ModItems.redstonetunneltool),
+        boolean eastPlaced = new ItemTunnelTool().onItemUse(
+            new ItemStack(ModItems.tunneltool),
             null,
             machineWorld,
             eastX,
@@ -1055,11 +1048,11 @@ public final class ServerGameTests {
             0.5F,
             0.5F,
             0.5F);
-        GameTestSupport.check("the east redstone tunnel can be placed", eastPlaced);
+        GameTestSupport.check("the east universal tunnel can be placed", eastPlaced);
         TileEntity eastTile = machineWorld.getTileEntity(eastX, eastY, eastZ);
-        if (eastTile instanceof TileEntityRedstoneTunnel) {
-            TileEntityRedstoneTunnel eastTunnel = (TileEntityRedstoneTunnel) eastTile;
-            eastTunnel.toggleOutput();
+        if (eastTile instanceof TileEntityTunnel) {
+            TileEntityTunnel eastTunnel = (TileEntityTunnel) eastTile;
+            eastTunnel.toggleRedstoneOutput();
             machineWorld.setBlock(eastX - 1, eastY, eastZ, Blocks.powered_repeater, 1, 3);
             overworld.setBlock(MACHINE_X + 1, MACHINE_Y, MACHINE_Z, Blocks.redstone_lamp, 0, 3);
             eastTunnel.updateEntity();
@@ -1069,7 +1062,7 @@ public final class ServerGameTests {
             overworld.setBlockToAir(MACHINE_X + 1, MACHINE_Y, MACHINE_Z);
             machineWorld.setBlockToAir(eastX - 1, eastY, eastZ);
         } else {
-            GameTestSupport.check("the east redstone tunnel tile entity is present", false);
+            GameTestSupport.check("the east universal tunnel tile is present", false);
         }
     }
 

@@ -20,7 +20,6 @@ import org.dave.CompactMachines.CompactMachines;
 import org.dave.CompactMachines.init.ModBlocks;
 import org.dave.CompactMachines.machines.MachineSaveData;
 import org.dave.CompactMachines.tileentity.TileEntityMachine;
-import org.dave.CompactMachines.tileentity.TileEntityRedstoneTunnel;
 import org.dave.CompactMachines.tileentity.TileEntityTunnel;
 
 import mcp.mobius.waila.api.ITaggedList;
@@ -100,18 +99,6 @@ public class WailaHandler implements IWailaDataProvider {
                 accessor.getSide()
                     .ordinal());
             currenttip.add(label("waila.cm.side", direction));
-        } else if (te instanceof TileEntityRedstoneTunnel) {
-            TileEntityRedstoneTunnel tunnel = (TileEntityRedstoneTunnel) te;
-            int room = data != null && data.hasKey("room") ? data.getInteger("room") : tunnel.coords;
-            int side = data != null && data.hasKey("side") ? data.getInteger("side") : tunnel.side;
-            boolean output = data != null && data.hasKey("output") ? data.getBoolean("output") : tunnel.isOutput();
-            if (room >= 0) {
-                currenttip.add(label("waila.cm.room", "#" + room));
-            }
-            if (side >= 0 && side < 6) {
-                currenttip.add(label("waila.cm.side", sideName(side)));
-            }
-            currenttip.add(label("waila.cm.mode", output ? "Output" : "Input"));
         } else if (te instanceof TileEntityTunnel) {
             TileEntityTunnel tunnel = (TileEntityTunnel) te;
             int room = data != null && data.hasKey("room") ? data.getInteger("room") : tunnel.coords;
@@ -162,11 +149,6 @@ public class WailaHandler implements IWailaDataProvider {
                 }
                 data.setBoolean("locked", saveData.isLocked(machine.coords));
             }
-        } else if (te instanceof TileEntityRedstoneTunnel) {
-            TileEntityRedstoneTunnel tunnel = (TileEntityRedstoneTunnel) te;
-            data.setInteger("room", tunnel.coords);
-            data.setInteger("side", tunnel.side);
-            data.setBoolean("output", tunnel.isOutput());
         } else if (te instanceof TileEntityTunnel) {
             TileEntityTunnel tunnel = (TileEntityTunnel) te;
             data.setInteger("room", tunnel.coords);

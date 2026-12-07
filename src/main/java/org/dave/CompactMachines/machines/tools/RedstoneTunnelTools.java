@@ -15,7 +15,7 @@ import org.dave.CompactMachines.handler.ConfigurationHandler;
 import org.dave.CompactMachines.init.ModBlocks;
 import org.dave.CompactMachines.machines.MachineSaveData;
 import org.dave.CompactMachines.tileentity.TileEntityMachine;
-import org.dave.CompactMachines.tileentity.TileEntityRedstoneTunnel;
+import org.dave.CompactMachines.tileentity.TileEntityTunnel;
 import org.dave.CompactMachines.utility.WorldCoords;
 
 /**
@@ -93,23 +93,27 @@ public final class RedstoneTunnelTools {
         }
 
         for (int side = 0; side < 6; side++) {
-            ChunkCoordinates pos = data.getRedstoneTunnel(coord, side);
+            ChunkCoordinates pos = data.getTunnel(coord, side);
             if (pos != null) {
-                world.notifyBlocksOfNeighborChange(pos.posX, pos.posY, pos.posZ, ModBlocks.redstonetunnel);
+                world.notifyBlocksOfNeighborChange(
+                    pos.posX,
+                    pos.posY,
+                    pos.posZ,
+                    world.getBlock(pos.posX, pos.posY, pos.posZ));
             }
         }
     }
 
-    public static TileEntityRedstoneTunnel getTunnel(int coord, int side) {
+    public static TileEntityTunnel getTunnel(int coord, int side) {
         MachineSaveData data = CompactMachines.instance == null ? null : CompactMachines.instance.machineHandler;
         WorldServer world = machineWorld();
         if (data == null || world == null) {
             return null;
         }
 
-        ChunkCoordinates pos = data.getRedstoneTunnel(coord, side);
+        ChunkCoordinates pos = data.getTunnel(coord, side);
         TileEntity tile = pos == null ? null : world.getTileEntity(pos.posX, pos.posY, pos.posZ);
-        return tile instanceof TileEntityRedstoneTunnel ? (TileEntityRedstoneTunnel) tile : null;
+        return tile instanceof TileEntityTunnel ? (TileEntityTunnel) tile : null;
     }
 
     private static WorldCoords getMachine(int coord) {

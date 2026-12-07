@@ -7,7 +7,6 @@ item.compactmachines:shrinker.name=Atom Shrinking Module
 item.compactmachines:enlarger.name=Atom Enlarging Module
 item.compactmachines:quantumentangler.name=Quantum Entangler
 item.compactmachines:tunneltool.name=Tunnel Tool
-item.compactmachines:redstonetunneltool.name=Redstone Tunnel Tool
 
 # Blocks
 tile.compactmachines:machine.name=Compact Machine
@@ -41,11 +40,9 @@ tooltip.cm:machine.upgraded=Upgraded
 tooltip.cm:machine.usage=Use a Personal Shrinking Device to enter
 tooltip.cm:creative.usage=Creative-only fake block; remove with an Atom Shrinking Module
 tooltip.cm:tunnel.usage=Right-click a room wall to place a tunnel
-tooltip.cm:redstonetunnel.usage=Transmits redstone through this face; right-click to toggle input/output
 msg.cm:redstone_tunnel.input=Redstone Tunnel: Input
 msg.cm:redstone_tunnel.output=Redstone Tunnel: Output
 tooltip.cm:tunneltool.usage=Converts a room wall into a tunnel
-tooltip.cm:redstonetunneltool.usage=Places or removes redstone tunnels on room walls
 tooltip.cm:innerwall.usage=Protected room wall
 tooltip.cm:resizingcube.usage=Crafts Compact Machines
 tooltip.cm:psd.usage=Enters machines; opens the guide outside

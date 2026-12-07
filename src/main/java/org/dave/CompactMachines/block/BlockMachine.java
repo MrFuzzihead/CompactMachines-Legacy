@@ -39,7 +39,7 @@ import org.dave.CompactMachines.reference.GuiId;
 import org.dave.CompactMachines.reference.Names;
 import org.dave.CompactMachines.reference.Reference;
 import org.dave.CompactMachines.tileentity.TileEntityMachine;
-import org.dave.CompactMachines.tileentity.TileEntityRedstoneTunnel;
+import org.dave.CompactMachines.tileentity.TileEntityTunnel;
 import org.dave.CompactMachines.utility.FluidUtils;
 import org.dave.CompactMachines.utility.WorldUtils;
 
@@ -411,7 +411,7 @@ public class BlockMachine extends BlockCM implements ITileEntityProvider {
         // Convert it back to the machine face that owns the redstone tunnel.
         ForgeDirection tunnelSide = ForgeDirection.getOrientation(side)
             .getOpposite();
-        ChunkCoordinates tunnelPos = data.getRedstoneTunnel(machine.coords, tunnelSide.ordinal());
+        ChunkCoordinates tunnelPos = data.getTunnel(machine.coords, tunnelSide.ordinal());
         if (tunnelPos == null) {
             return 0;
         }
@@ -420,7 +420,7 @@ public class BlockMachine extends BlockCM implements ITileEntityProvider {
             .worldServerForDimension(ConfigurationHandler.dimensionId);
         TileEntity tunnelTile = machineWorld == null ? null
             : machineWorld.getTileEntity(tunnelPos.posX, tunnelPos.posY, tunnelPos.posZ);
-        if (!(tunnelTile instanceof TileEntityRedstoneTunnel) || !((TileEntityRedstoneTunnel) tunnelTile).isOutput()) {
+        if (!(tunnelTile instanceof TileEntityTunnel) || !((TileEntityTunnel) tunnelTile).isRedstoneOutput()) {
             return 0;
         }
 

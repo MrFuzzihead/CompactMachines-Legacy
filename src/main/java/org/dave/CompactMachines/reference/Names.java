@@ -9,7 +9,6 @@ public final class Names {
         public static final String ENLARGER = "enlarger";
         public static final String QUANTUMENTANGLER = "quantumentangler";
         public static final String TUNNELTOOL = "tunneltool";
-        public static final String REDSTONETUNNELTOOL = "redstonetunneltool";
     }
 
     public static final class Blocks {

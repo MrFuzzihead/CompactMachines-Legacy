@@ -124,6 +124,27 @@ public class MachineSaveDataTest {
     }
 
     @Test
+    public void legacyRedstoneTunnelLinksMigrateIntoTheUniversalTunnelMap() {
+        NBTTagCompound tag = new NBTTagCompound();
+        NBTTagList tunnels = new NBTTagList();
+        NBTTagCompound tunnel = new NBTTagCompound();
+        tunnel.setInteger("coords", 3);
+        tunnel.setInteger("side", 4);
+        tunnel.setInteger("x", 10);
+        tunnel.setInteger("y", 41);
+        tunnel.setInteger("z", 20);
+        tunnels.appendTag(tunnel);
+        tag.setTag("redstonetunnels", tunnels);
+
+        MachineSaveData data = new MachineSaveData("test");
+        data.readFromNBT(tag);
+
+        Assert.assertNotNull(data.getTunnel(3, 4));
+        Assert.assertEquals(10, data.getTunnel(3, 4).posX);
+        Assert.assertEquals(20, data.getTunnel(3, 4).posZ);
+    }
+
+    @Test
     public void removingARoomAlsoDropsItsSpawnPoint() {
         MachineSaveData data = new MachineSaveData("test");
         data.roomSizes.put(3, 2);

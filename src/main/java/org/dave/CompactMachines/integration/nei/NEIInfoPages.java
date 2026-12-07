@@ -33,9 +33,8 @@ public final class NEIInfoPages {
         { filter("resizingcube"), "nei.compactmachines.resizingcube" },
         // Items.
         { filter("psd"), "nei.compactmachines.psd" }, { filter("quantumentangler"), "nei.compactmachines.entangler" },
-        { filter("tunneltool"), "nei.compactmachines.tunnel" },
-        { filter("redstonetunneltool"), "nei.compactmachines.redstonetunnel" },
-        { filter("shrinker"), "nei.compactmachines.atom" }, { filter("enlarger"), "nei.compactmachines.atom" } };
+        { filter("tunneltool"), "nei.compactmachines.tunnel" }, { filter("shrinker"), "nei.compactmachines.atom" },
+        { filter("enlarger"), "nei.compactmachines.atom" } };
 
     private NEIInfoPages() {}
 

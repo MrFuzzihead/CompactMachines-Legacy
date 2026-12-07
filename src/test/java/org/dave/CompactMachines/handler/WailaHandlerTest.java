@@ -9,7 +9,7 @@ import net.minecraftforge.common.util.ForgeDirection;
 import org.dave.CompactMachines.block.BlockRedstoneTunnel;
 import org.dave.CompactMachines.block.BlockTunnel;
 import org.dave.CompactMachines.tileentity.TileEntityMachine;
-import org.dave.CompactMachines.tileentity.TileEntityRedstoneTunnel;
+import org.dave.CompactMachines.tileentity.TileEntityTunnel;
 import org.junit.Assert;
 import org.junit.Test;
 import org.mockito.Mockito;
@@ -23,7 +23,7 @@ import mcp.mobius.waila.api.IWailaRegistrar;
 public class WailaHandlerTest {
 
     @Test
-    public void commonInterfaceRegistrationAvoidsDuplicateTunnelBodies() {
+    public void commonTunnelRegistrationAvoidsDuplicateBodies() {
         IWailaRegistrar registrar = Mockito.mock(IWailaRegistrar.class);
 
         WailaHandler.callbackRegister(registrar);
@@ -49,18 +49,15 @@ public class WailaHandlerTest {
     }
 
     @Test
-    public void redstoneTunnelNbtIncludesOutputState() {
-        TileEntityRedstoneTunnel tunnel = Mockito.mock(TileEntityRedstoneTunnel.class);
+    public void universalTunnelNbtIncludesRoomAndSide() {
+        TileEntityTunnel tunnel = Mockito.mock(TileEntityTunnel.class);
         tunnel.coords = 9;
         tunnel.side = ForgeDirection.EAST.ordinal();
-        Mockito.when(tunnel.isOutput())
-            .thenReturn(true);
 
         NBTTagCompound tag = new WailaHandler().getNBTData(null, tunnel, null, null, 0, 0, 0);
 
         Assert.assertEquals(9, tag.getInteger("room"));
         Assert.assertEquals(ForgeDirection.EAST.ordinal(), tag.getInteger("side"));
-        Assert.assertTrue(tag.getBoolean("output"));
     }
 
     @Test
@@ -80,11 +77,9 @@ public class WailaHandlerTest {
 
     @Test
     public void wailaBodyHasOneRoomSectionPerTunnel() {
-        TileEntityRedstoneTunnel tunnel = Mockito.mock(TileEntityRedstoneTunnel.class);
+        TileEntityTunnel tunnel = Mockito.mock(TileEntityTunnel.class);
         tunnel.coords = 2;
         tunnel.side = ForgeDirection.EAST.ordinal();
-        Mockito.when(tunnel.isOutput())
-            .thenReturn(true);
 
         IWailaDataAccessor accessor = Mockito.mock(IWailaDataAccessor.class);
         Mockito.when(accessor.getTileEntity())

@@ -15,9 +15,11 @@ import net.minecraftforge.fluids.IFluidHandler;
 
 import org.dave.CompactMachines.handler.ConfigurationHandler;
 import org.dave.CompactMachines.handler.SharedStorageHandler;
+import org.dave.CompactMachines.init.ModBlocks;
 import org.dave.CompactMachines.integration.appeng.AESharedStorage;
 import org.dave.CompactMachines.integration.appeng.CMGridBlock;
 import org.dave.CompactMachines.integration.ic2.IC2EnergyHelper;
+import org.dave.CompactMachines.machines.tools.RedstoneTunnelTools;
 import org.dave.CompactMachines.machines.tools.TunnelLinkResolver;
 import org.dave.CompactMachines.reference.Names;
 import org.dave.CompactMachines.reference.Reference;
@@ -46,6 +48,9 @@ public class TileEntityTunnel extends TileEntityCM
     private boolean ic2Loaded;
     private CMGridBlock gridBlock;
     private IGridNode gridNode;
+    private boolean redstoneOutput;
+    private int lastOutputSignal = -1;
+    private int lastInputSignal = -1;
 
     public boolean hasRoom() {
         return coords >= 0 && side >= 0 && side < 6 && worldObj != null;
@@ -112,6 +117,56 @@ public class TileEntityTunnel extends TileEntityCM
         if (!worldObj.isRemote && Reference.AE_AVAILABLE && ConfigurationHandler.enableIntegrationAE2) {
             getGridNode(ForgeDirection.UNKNOWN);
         }
+
+        if (worldObj == null || worldObj.isRemote || coords < 0 || side < 0 || side > 5) {
+            return;
+        }
+
+        if (redstoneOutput) {
+            if (updateOutputSignal(getInsideSignal(xCoord, yCoord, zCoord))) {
+                RedstoneTunnelTools.notifyMachineNeighbors(coords);
+            }
+            return;
+        }
+
+        int signal = getSignal();
+        if (signal != lastInputSignal) {
+            lastInputSignal = signal;
+            markDirty();
+            worldObj.notifyBlocksOfNeighborChange(xCoord, yCoord, zCoord, ModBlocks.tunnel);
+        }
+    }
+
+    public boolean isRedstoneOutput() {
+        return redstoneOutput;
+    }
+
+    public void setRedstoneOutput(boolean output) {
+        this.redstoneOutput = output;
+        lastOutputSignal = -1;
+        lastInputSignal = -1;
+        markDirty();
+    }
+
+    public void toggleRedstoneOutput() {
+        setRedstoneOutput(!redstoneOutput);
+    }
+
+    public int getSignal() {
+        return redstoneOutput ? 0 : RedstoneTunnelTools.getOutsideSignal(coords, side);
+    }
+
+    public boolean updateOutputSignal(int signal) {
+        if (lastOutputSignal == signal) {
+            return false;
+        }
+        lastOutputSignal = signal;
+        markDirty();
+        return true;
+    }
+
+    public int getInsideSignal(int x, int y, int z) {
+        return RedstoneTunnelTools.getInsideSignal(coords, side, new net.minecraft.util.ChunkCoordinates(x, y, z));
     }
 
     private AESharedStorage getStorageAE() {
@@ -441,6 +496,9 @@ public class TileEntityTunnel extends TileEntityCM
         side = tag.hasKey("side") ? tag.getInteger("side") : -1;
         originalBlockName = tag.hasKey("originalBlock") ? tag.getString("originalBlock") : null;
         originalBlockMeta = tag.getInteger("originalBlockMeta");
+        redstoneOutput = tag.hasKey("redstoneOutput") ? tag.getBoolean("redstoneOutput") : tag.getBoolean("output");
+        lastOutputSignal = tag.hasKey("lastOutputSignal") ? tag.getInteger("lastOutputSignal") : -1;
+        lastInputSignal = tag.hasKey("lastInputSignal") ? tag.getInteger("lastInputSignal") : -1;
     }
 
     @Override
@@ -452,5 +510,8 @@ public class TileEntityTunnel extends TileEntityCM
             tag.setString("originalBlock", originalBlockName);
             tag.setInteger("originalBlockMeta", originalBlockMeta);
         }
+        tag.setBoolean("redstoneOutput", redstoneOutput);
+        tag.setInteger("lastOutputSignal", lastOutputSignal);
+        tag.setInteger("lastInputSignal", lastInputSignal);
     }
 }
