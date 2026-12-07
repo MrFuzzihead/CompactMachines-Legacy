@@ -48,7 +48,6 @@ dependencies {
     devOnlyNonPublishable("com.github.GTNewHorizons:GTNHLib:0.12.13")
     devOnlyNonPublishable("com.github.GTNewHorizons:NotEnoughItems:2.9.28-GTNH:dev")
     devOnlyNonPublishable("com.github.GTNewHorizons:waila:1.20.4:dev")
-    compileOnly("com.github.MrFuzzihead:Computercraft-Legacy:3.5.0:dev")
 
     // Headless unit tests. JUnit 4.13.2 is the newest 4.x and still runs on the Java 8 toolchain the mod targets.
     // Mockito 4.11.0 is the newest Mockito that supports Java 8 (5.x needs Java 11); mockito-inline lets the
@@ -57,7 +56,6 @@ dependencies {
     testImplementation("org.mockito:mockito-core:4.11.0")
     testImplementation("org.mockito:mockito-inline:4.11.0")
     testCompileOnly("com.github.GTNewHorizons:BuildCraft:7.2.2:dev") { transitive = false }
-    testCompileOnly("com.github.MrFuzzihead:Computercraft-Legacy:3.5.0:dev")
 
     runtimeOnlyNonPublishable("curse.maven:thermal-foundation-222880:2388753")
     runtimeOnlyNonPublishable("curse.maven:thermal-expansion-69163:2388759")

@@ -15,7 +15,6 @@ public class Reference {
     public static final String WAILA_CALLBACK = "org.dave.CompactMachines.handler.WailaHandler.callbackRegister";
 
     public static boolean AE_AVAILABLE = false;
-    public static boolean CC_AVAILABLE = false;
     public static boolean COFH_AVAILABLE = false;
     public static boolean IC2_AVAILABLE = false;
     public static boolean PR_AVAILABLE = false;
