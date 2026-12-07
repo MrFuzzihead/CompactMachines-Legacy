@@ -1017,10 +1017,9 @@ public final class ServerGameTests {
         }
         machineWorld.setBlockToAir(x, y, z + 1);
 
-        if (tunnel.getStorageEU() != null) {
-            tunnel.getStorageEU()
-                .extractEU(Integer.MAX_VALUE, false);
-        }
+        MachineSaveData cableData = CompactMachines.instance.machineHandler;
+        cableData.extractEUToInside(machineCoords, ForgeDirection.NORTH.ordinal(), Double.MAX_VALUE);
+        cableData.extractEUToOutside(machineCoords, ForgeDirection.NORTH.ordinal(), Double.MAX_VALUE);
         overworld.setBlock(MACHINE_X, MACHINE_Y, MACHINE_Z - 1, ModBlocks.tunnel, 0, 3);
         overworld.setTileEntity(MACHINE_X, MACHINE_Y, MACHINE_Z - 1, new TestEUCable());
         GameTestSupport.check(
@@ -1033,8 +1032,7 @@ public final class ServerGameTests {
         double cableLeftover = tunnel.injectEnergy(ForgeDirection.SOUTH, 120.0D, 512.0D);
         GameTestSupport.check(
             "EU from an inside cable is handed to the shared link",
-            cableLeftover == 0.0D && tunnel.getStorageEU()
-                .getEUStored() == 120.0D);
+            cableLeftover == 0.0D && cableData.getEUToOutside(machineCoords, ForgeDirection.NORTH.ordinal()) == 120.0D);
         if (machineTile instanceof TileEntityMachine) {
             TileEntityMachine machineEntity = (TileEntityMachine) machineTile;
             GameTestSupport
@@ -1042,18 +1040,15 @@ public final class ServerGameTests {
             machineEntity.drawEnergy(20.0D);
             GameTestSupport.check(
                 "drawing cable EU drains the shared link",
-                tunnel.getStorageEU()
-                    .getEUStored() == 100.0D);
+                cableData.getEUToOutside(machineCoords, ForgeDirection.NORTH.ordinal()) == 100.0D);
 
-            if (tunnel.getStorageEU() != null) {
-                tunnel.getStorageEU()
-                    .extractEU(Integer.MAX_VALUE, false);
-            }
+            cableData.extractEUToInside(machineCoords, ForgeDirection.NORTH.ordinal(), Double.MAX_VALUE);
+            cableData.extractEUToOutside(machineCoords, ForgeDirection.NORTH.ordinal(), Double.MAX_VALUE);
             double machineCableLeftover = machineEntity.injectEnergy(ForgeDirection.SOUTH, 80.0D, 512.0D);
             GameTestSupport.check(
                 "EU from an outside cable reaches the shared link",
-                machineCableLeftover == 0.0D && tunnel.getStorageEU()
-                    .getEUStored() == 80.0D);
+                machineCableLeftover == 0.0D
+                    && cableData.getEUToInside(machineCoords, ForgeDirection.NORTH.ordinal()) == 80.0D);
             GameTestSupport.check("the tunnel offers cable EU to the inside", tunnel.getOfferedEnergy() == 80.0D);
             GameTestSupport.check(
                 "the opposite-side cable direction still resolves the tunnel",

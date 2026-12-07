@@ -3,7 +3,6 @@ package org.dave.CompactMachines.tileentity;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraftforge.common.util.ForgeDirection;
 
-import org.dave.CompactMachines.integration.ic2.EUStorageAccess;
 import org.dave.CompactMachines.integration.ic2.IC2EnergyHelper;
 import org.dave.CompactMachines.machines.tools.TunnelLinkResolver;
 
@@ -38,10 +37,9 @@ final class MachineEUProxy {
             if (sink != null) {
                 demanded += sink.getDemandedEnergy();
             } else if (TunnelLinkResolver.findTunnel(machine, direction.ordinal()) != null) {
-                EUStorageAccess storage = machine.getStorageEU(direction.ordinal());
-                if (storage != null) {
-                    demanded += Math.max(0.0D, storage.getEUCapacity() - storage.getEUStored());
-                }
+                demanded += Math.max(
+                    0.0D,
+                    EUCableHandoff.capacity() - EUCableHandoff.getToInside(machine.coords, direction.ordinal()));
             }
         }
         return demanded;
@@ -69,8 +67,7 @@ final class MachineEUProxy {
         if (TunnelLinkResolver.findTunnel(machine, side) == null) {
             return amount;
         }
-        EUStorageAccess storage = machine.getStorageEU(side);
-        return storage == null ? amount : amount - storage.receiveEU(amount, false);
+        return amount - EUCableHandoff.receiveToInside(machine.coords, side, amount);
     }
 
     boolean emitsEnergyTo(TileEntity receiver, ForgeDirection from) {
@@ -89,10 +86,7 @@ final class MachineEUProxy {
             if (source != null) {
                 offered += source.getOfferedEnergy();
             } else if (TunnelLinkResolver.findTunnel(machine, direction.ordinal()) != null) {
-                EUStorageAccess storage = machine.getStorageEU(direction.ordinal());
-                if (storage != null) {
-                    offered += storage.getEUStored();
-                }
+                offered += EUCableHandoff.getToOutside(machine.coords, direction.ordinal());
             }
         }
         return offered;
@@ -109,10 +103,7 @@ final class MachineEUProxy {
                 source.drawEnergy(Math.min(amount, before));
                 amount -= Math.min(amount, before);
             } else if (TunnelLinkResolver.findTunnel(machine, direction.ordinal()) != null) {
-                EUStorageAccess storage = machine.getStorageEU(direction.ordinal());
-                if (storage != null) {
-                    amount -= storage.extractEU(Math.min(amount, storage.getEUStored()), false);
-                }
+                amount -= EUCableHandoff.extractToOutside(machine.coords, direction.ordinal(), amount);
             }
         }
     }

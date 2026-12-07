@@ -16,7 +16,6 @@ import net.minecraftforge.fluids.IFluidHandler;
 import org.dave.CompactMachines.integration.AbstractSharedStorage;
 import org.dave.CompactMachines.integration.fluid.FluidSharedStorage;
 import org.dave.CompactMachines.integration.ic2.EUSharedStorage;
-import org.dave.CompactMachines.integration.ic2.EUStorageAccess;
 import org.dave.CompactMachines.integration.ic2.IC2EnergyHelper;
 import org.dave.CompactMachines.integration.item.ItemSharedStorage;
 import org.dave.CompactMachines.integration.redstoneflux.FluxSharedStorage;
@@ -113,8 +112,7 @@ public class TileEntityTunnel extends TileEntityInterface implements ISidedInven
         if (sink != null) {
             return sink.getDemandedEnergy();
         }
-        EUStorageAccess storage = getStorageEU();
-        return storage == null ? 0.0D : Math.max(0.0D, storage.getEUCapacity() - storage.getEUStored());
+        return Math.max(0.0D, EUCableHandoff.capacity() - EUCableHandoff.getToOutside(coords, side));
     }
 
     @Override
@@ -129,8 +127,7 @@ public class TileEntityTunnel extends TileEntityInterface implements ISidedInven
         if (sink != null) {
             return sink.injectEnergy(outsideAccessSide(), amount, voltage);
         }
-        EUStorageAccess storage = getStorageEU();
-        return storage == null ? amount : amount - storage.receiveEU(amount, false);
+        return amount - EUCableHandoff.receiveToOutside(coords, side, amount);
     }
 
     @Override
@@ -145,8 +142,7 @@ public class TileEntityTunnel extends TileEntityInterface implements ISidedInven
         if (source != null) {
             return source.getOfferedEnergy();
         }
-        EUStorageAccess storage = getStorageEU();
-        return storage == null ? 0.0D : storage.getEUStored();
+        return EUCableHandoff.getToInside(coords, side);
     }
 
     @Override
@@ -156,10 +152,7 @@ public class TileEntityTunnel extends TileEntityInterface implements ISidedInven
             source.drawEnergy(Math.min(amount, source.getOfferedEnergy()));
             return;
         }
-        EUStorageAccess storage = getStorageEU();
-        if (storage != null) {
-            storage.extractEU(Math.min(amount, storage.getEUStored()), false);
-        }
+        EUCableHandoff.extractToInside(coords, side, amount);
     }
 
     @Override

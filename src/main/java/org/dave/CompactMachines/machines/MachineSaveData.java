@@ -46,6 +46,7 @@ public class MachineSaveData extends WorldSavedData {
     HashMap<Integer, ChunkCoordinates> roomPositions = new HashMap<Integer, ChunkCoordinates>();
     HashMap<Integer, HashMap<Integer, ChunkCoordinates>> redstoneTunnels = new HashMap<Integer, HashMap<Integer, ChunkCoordinates>>();
     HashMap<Integer, HashMap<Integer, ChunkCoordinates>> tunnels = new HashMap<Integer, HashMap<Integer, ChunkCoordinates>>();
+    HashMap<Integer, HashMap<Integer, double[]>> euCableHandoffs = new HashMap<Integer, HashMap<Integer, double[]>>();
 
     private static HashMap<Integer, ChunkCoordinates> clientRoomPositions = new HashMap<Integer, ChunkCoordinates>();
     private static HashMap<Integer, Integer> clientRoomSizes = new HashMap<Integer, Integer>();
@@ -164,6 +165,7 @@ public class MachineSaveData extends WorldSavedData {
         roomPositions.remove(coord);
         redstoneTunnels.remove(coord);
         tunnels.remove(coord);
+        euCableHandoffs.remove(coord);
         Iterator<Map.Entry<UUID, Integer>> beds = bedLocations.entrySet()
             .iterator();
         while (beds.hasNext()) {
@@ -232,6 +234,18 @@ public class MachineSaveData extends WorldSavedData {
         bedLocations.clear();
         redstoneTunnels.clear();
         tunnels.clear();
+        euCableHandoffs.clear();
+        if (nbt.hasKey("eucablehandoffs")) {
+            NBTTagList handoffList = nbt.getTagList("eucablehandoffs", 10);
+            for (int i = 0; i < handoffList.tagCount(); i++) {
+                NBTTagCompound tag = handoffList.getCompoundTagAt(i);
+                setEUHandoff(
+                    tag.getInteger("coords"),
+                    tag.getInteger("side"),
+                    tag.getDouble("inside"),
+                    tag.getDouble("outside"));
+            }
+        }
         if (nbt.hasKey("tunnels")) {
             NBTTagList tunnelList = nbt.getTagList("tunnels", 10);
             for (int i = 0; i < tunnelList.tagCount(); i++) {
@@ -441,6 +455,102 @@ public class MachineSaveData extends WorldSavedData {
             }
         }
         nbt.setTag("tunnels", tunnelList);
+
+        NBTTagList handoffList = new NBTTagList();
+        for (Map.Entry<Integer, HashMap<Integer, double[]>> roomEntry : euCableHandoffs.entrySet()) {
+            for (Map.Entry<Integer, double[]> sideEntry : roomEntry.getValue()
+                .entrySet()) {
+                NBTTagCompound tag = new NBTTagCompound();
+                double[] handoff = sideEntry.getValue();
+                tag.setInteger("coords", roomEntry.getKey());
+                tag.setInteger("side", sideEntry.getKey());
+                tag.setDouble("inside", handoff[0]);
+                tag.setDouble("outside", handoff[1]);
+                handoffList.appendTag(tag);
+            }
+        }
+        nbt.setTag("eucablehandoffs", handoffList);
+    }
+
+    private double[] getEUHandoff(int coord, int side) {
+        HashMap<Integer, double[]> sides = euCableHandoffs.get(coord);
+        if (sides == null) {
+            sides = new HashMap<Integer, double[]>();
+            euCableHandoffs.put(coord, sides);
+        }
+        double[] handoff = sides.get(side);
+        if (handoff == null) {
+            handoff = new double[2];
+            sides.put(side, handoff);
+        }
+        return handoff;
+    }
+
+    public double receiveEUToInside(int coord, int side, double amount) {
+        return receiveEUHandoff(coord, side, 0, amount);
+    }
+
+    public double receiveEUToOutside(int coord, int side, double amount) {
+        return receiveEUHandoff(coord, side, 1, amount);
+    }
+
+    public double getEUToInside(int coord, int side) {
+        HashMap<Integer, double[]> sides = euCableHandoffs.get(coord);
+        double[] handoff = sides == null ? null : sides.get(side);
+        return handoff == null ? 0.0D : handoff[0];
+    }
+
+    public double getEUToOutside(int coord, int side) {
+        HashMap<Integer, double[]> sides = euCableHandoffs.get(coord);
+        double[] handoff = sides == null ? null : sides.get(side);
+        return handoff == null ? 0.0D : handoff[1];
+    }
+
+    public double extractEUToInside(int coord, int side, double amount) {
+        return extractEUHandoff(coord, side, 0, amount);
+    }
+
+    public double extractEUToOutside(int coord, int side, double amount) {
+        return extractEUHandoff(coord, side, 1, amount);
+    }
+
+    private double receiveEUHandoff(int coord, int side, int index, double amount) {
+        if (coord < 0 || side < 0 || side >= 6 || amount <= 0.0D) {
+            return 0.0D;
+        }
+        double[] handoff = getEUHandoff(coord, side);
+        double received = Math.min(amount, Math.max(0.0D, ConfigurationHandler.capacityEU - handoff[index]));
+        if (received > 0.0D) {
+            handoff[index] += received;
+            markDirty();
+        }
+        return received;
+    }
+
+    private double extractEUHandoff(int coord, int side, int index, double amount) {
+        if (coord < 0 || side < 0 || side >= 6 || amount <= 0.0D) {
+            return 0.0D;
+        }
+        HashMap<Integer, double[]> sides = euCableHandoffs.get(coord);
+        double[] handoff = sides == null ? null : sides.get(side);
+        if (handoff == null) {
+            return 0.0D;
+        }
+        double extracted = Math.min(amount, handoff[index]);
+        if (extracted > 0.0D) {
+            handoff[index] -= extracted;
+            markDirty();
+        }
+        return extracted;
+    }
+
+    private void setEUHandoff(int coord, int side, double inside, double outside) {
+        if (coord < 0 || side < 0 || side >= 6) {
+            return;
+        }
+        double[] handoff = getEUHandoff(coord, side);
+        handoff[0] = Math.max(0.0D, inside);
+        handoff[1] = Math.max(0.0D, outside);
     }
 
     public void setTunnel(int coord, int side, int x, int y, int z) {
