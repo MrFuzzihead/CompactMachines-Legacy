@@ -156,6 +156,9 @@ public class ContainerMachine extends ContainerCM {
 
         for (ForgeDirection dir : ForgeDirection.VALID_DIRECTIONS) {
             FluidTankInfo[] tanks = tileEntityMachine.getTankInfo(dir);
+            if (tanks == null) {
+                continue;
+            }
             int n = tanks.length;
             if (n != 0) {
                 FluidTankInfo tank = tanks[0];

@@ -68,7 +68,8 @@ final class MachineFluidProxy {
     FluidTankInfo[] getTankInfo(ForgeDirection from) {
         IFluidHandler handler = TunnelLinkResolver.getInsideFluidHandler(machine, from.ordinal());
         if (handler != null) {
-            return handler.getTankInfo(from);
+            FluidTankInfo[] info = handler.getTankInfo(from);
+            return info == null ? new FluidTankInfo[0] : info;
         }
 
         return new FluidTankInfo[0];
