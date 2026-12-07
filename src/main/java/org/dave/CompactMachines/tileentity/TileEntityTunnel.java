@@ -65,7 +65,7 @@ public class TileEntityTunnel extends TileEntityInterface implements ISidedInven
     @Override
     public int getSizeInventory() {
         IInventory inventory = getOutsideInventory();
-        return inventory == null ? 0 : inventory.getSizeInventory();
+        return inventory == null ? 1 : inventory.getSizeInventory();
     }
 
     @Override
@@ -100,7 +100,7 @@ public class TileEntityTunnel extends TileEntityInterface implements ISidedInven
     @Override
     public int getInventoryStackLimit() {
         IInventory inventory = getOutsideInventory();
-        return inventory == null ? 0 : inventory.getInventoryStackLimit();
+        return inventory == null ? 64 : inventory.getInventoryStackLimit();
     }
 
     @Override
@@ -141,7 +141,7 @@ public class TileEntityTunnel extends TileEntityInterface implements ISidedInven
     @Override
     public int[] getAccessibleSlotsFromSide(int side) {
         IInventory inventory = getOutsideInventory();
-        return inventory == null ? new int[0] : accessibleSlots(inventory);
+        return inventory == null ? new int[] { 0 } : accessibleSlots(inventory);
     }
 
     @Override

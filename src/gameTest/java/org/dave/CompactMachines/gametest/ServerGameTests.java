@@ -354,6 +354,16 @@ public final class ServerGameTests {
 
         WorldServer overworld = MinecraftServer.getServer()
             .worldServerForDimension(0);
+        Block tdItemDuctBlock = (Block) GameData.getBlockRegistry()
+            .getObject("ThermalDynamics:ThermalDynamics_32");
+        checkThermalDynamicsConnection(
+            overworld,
+            MACHINE_X,
+            MACHINE_Y,
+            MACHINE_Z - 1,
+            ForgeDirection.SOUTH,
+            "outside machine",
+            tdItemDuctBlock);
         TestInventory outside = new TestInventory(2);
         overworld.setBlock(MACHINE_X, MACHINE_Y, MACHINE_Z - 1, ModBlocks.tunnel, 0, 3);
         overworld.setTileEntity(MACHINE_X, MACHINE_Y, MACHINE_Z - 1, outside);
@@ -393,8 +403,27 @@ public final class ServerGameTests {
 
         overworld.setBlockToAir(MACHINE_X, MACHINE_Y, MACHINE_Z - 1);
         GameTestSupport.check(
-            "a tunnel with no outside inventory has no item slots",
-            tunnel.getSizeInventory() == 0 && tunnel.getStackInSlot(0) == null);
+            "a tunnel with no outside inventory keeps one discoverable empty slot",
+            tunnel.getSizeInventory() == 1 && tunnel.getStackInSlot(0) == null
+                && tunnel.getAccessibleSlotsFromSide(ForgeDirection.SOUTH.ordinal()).length == 1);
+
+        checkThermalDynamicsConnection(
+            machineWorld,
+            x,
+            y,
+            z + 1,
+            ForgeDirection.NORTH,
+            "inside tunnel",
+            tdItemDuctBlock);
+
+        TestItemDuct outsideDuct = new TestItemDuct();
+        overworld.setBlock(MACHINE_X, MACHINE_Y, MACHINE_Z - 1, ModBlocks.tunnel, 0, 3);
+        overworld.setTileEntity(MACHINE_X, MACHINE_Y, MACHINE_Z - 1, outsideDuct);
+        tunnel.setInventorySlotContents(0, new ItemStack(Items.apple, 5));
+        GameTestSupport.check(
+            "items inserted into the tunnel are accepted by an outside item duct",
+            outsideDuct.inserted == 5 && outsideDuct.lastFrom == ForgeDirection.SOUTH);
+        overworld.setBlockToAir(MACHINE_X, MACHINE_Y, MACHINE_Z - 1);
 
         TestInventory inside = new TestInventory(2);
         machineWorld.setBlock(x, y, z + 1, ModBlocks.tunnel, 0, 3);
@@ -433,6 +462,21 @@ public final class ServerGameTests {
                         && inside.getStackInSlot(1) != null
                         && inside.getStackInSlot(1).stackSize == 1);
             }
+        }
+        machineWorld.setBlockToAir(x, y, z + 1);
+
+        TestItemDuct insideDuct = new TestItemDuct();
+        machineWorld.setBlock(x, y, z + 1, ModBlocks.tunnel, 0, 3);
+        machineWorld.setTileEntity(x, y, z + 1, insideDuct);
+        if (machineTile instanceof TileEntityMachine) {
+            TileEntityMachine machineEntity = (TileEntityMachine) machineTile;
+            int[] machineSlots = machineEntity.getAccessibleSlotsFromSide(ForgeDirection.NORTH.ordinal());
+            if (machineSlots.length > 0) {
+                machineEntity.setInventorySlotContents(machineSlots[0], new ItemStack(Items.apple, 6));
+            }
+            GameTestSupport.check(
+                "items inserted into the machine face are accepted by an inside item duct",
+                insideDuct.inserted == 6 && insideDuct.lastFrom == ForgeDirection.NORTH);
         }
         machineWorld.setBlockToAir(x, y, z + 1);
 
@@ -875,6 +919,40 @@ public final class ServerGameTests {
         GameTestSupport.check("the tunnel drains EU when drawn", storage.getEUStored() == 0.0D);
     }
 
+    private static void checkThermalDynamicsConnection(WorldServer world, int x, int y, int z, ForgeDirection side,
+        String label, Block itemDuctBlock) {
+        if (world == null || itemDuctBlock == null) {
+            return;
+        }
+
+        world.setBlock(x, y, z, itemDuctBlock, 0, 3);
+        TileEntity tile = world.getTileEntity(x, y, z);
+        boolean isItemDuct = tile != null && tile.getClass()
+            .getName()
+            .equals("cofh.thermaldynamics.duct.item.TileItemDuct");
+        if (!isItemDuct) {
+            world.setBlockToAir(x, y, z);
+            return;
+        }
+
+        try {
+            tile.getClass()
+                .getMethod("onNeighborBlockChange")
+                .invoke(tile);
+            Object types = tile.getClass()
+                .getField("neighborTypes")
+                .get(tile);
+            Object neighbor = java.lang.reflect.Array.get(types, side.ordinal());
+            GameTestSupport.check(
+                "Thermal Dynamics connects an item duct to the " + label,
+                neighbor != null && !"NONE".equals(neighbor.toString()));
+        } catch (Exception e) {
+            GameTestSupport.check("Thermal Dynamics item duct connection check failed: " + e, false);
+        } finally {
+            world.setBlockToAir(x, y, z);
+        }
+    }
+
     private static void checkItemDuctBridge() {
         ItemSharedStorage storage = new ItemSharedStorage(new SharedStorageHandler(true), 0, 0);
         storage.setInventorySlotContents(0, new ItemStack(new Item(), 7));
@@ -965,10 +1043,12 @@ public final class ServerGameTests {
     private static final class TestItemDuct extends TileEntity implements IItemDuct {
 
         private int inserted;
+        private ForgeDirection lastFrom;
 
         @Override
         public ItemStack insertItem(ForgeDirection from, ItemStack stack) {
             inserted += stack.stackSize;
+            lastFrom = from;
             return null;
         }
     }

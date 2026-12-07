@@ -28,7 +28,9 @@ final class MachineItemProxy {
     int[] getAccessibleSlotsFromSide(int side) {
         IInventory inventory = inventoryForFace(side);
         if (inventory == null) {
-            return new int[0];
+            // Keep the face discoverable while the tunnel's inside endpoint is empty; otherwise Thermal Dynamics
+            // caches the machine face as a non-inventory and will not re-check when the endpoint appears.
+            return TunnelLinkResolver.findTunnel(machine, side) == null ? new int[0] : new int[] { encode(side, 0) };
         }
 
         int[] localSlots = TunnelLinkResolver.accessibleLocalSlots(inventory, side);

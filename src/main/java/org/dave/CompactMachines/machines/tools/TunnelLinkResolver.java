@@ -13,6 +13,7 @@ import net.minecraftforge.common.util.ForgeDirection;
 import org.dave.CompactMachines.CompactMachines;
 import org.dave.CompactMachines.handler.ConfigurationHandler;
 import org.dave.CompactMachines.init.ModBlocks;
+import org.dave.CompactMachines.integration.item.ItemDuctIntegration;
 import org.dave.CompactMachines.machines.MachineSaveData;
 import org.dave.CompactMachines.reference.Reference;
 import org.dave.CompactMachines.tileentity.TileEntityMachine;
@@ -64,7 +65,11 @@ public final class TunnelLinkResolver {
                 tunnel.xCoord + direction.offsetX,
                 tunnel.yCoord + direction.offsetY,
                 tunnel.zCoord + direction.offsetZ);
-        return inside instanceof IInventory ? (IInventory) inside : null;
+        if (inside instanceof IInventory) {
+            return (IInventory) inside;
+        }
+        return Reference.COFH_AVAILABLE ? ItemDuctIntegration.asInventory(inside, ForgeDirection.getOrientation(side))
+            : null;
     }
 
     public static IInventory getOutsideInventory(TileEntityTunnel tunnel) {
@@ -83,7 +88,10 @@ public final class TunnelLinkResolver {
                 machine.xCoord + direction.offsetX,
                 machine.yCoord + direction.offsetY,
                 machine.zCoord + direction.offsetZ);
-        return outside instanceof IInventory ? (IInventory) outside : null;
+        if (outside instanceof IInventory) {
+            return (IInventory) outside;
+        }
+        return Reference.COFH_AVAILABLE ? ItemDuctIntegration.asInventory(outside, direction.getOpposite()) : null;
     }
 
     public static int[] accessibleLocalSlots(IInventory inventory, int side) {
