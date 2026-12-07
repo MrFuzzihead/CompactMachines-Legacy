@@ -16,6 +16,7 @@ import org.junit.Assert;
 import org.junit.Test;
 import org.mockito.Mockito;
 
+import mcp.mobius.waila.api.ITaggedList;
 import mcp.mobius.waila.api.IWailaConfigHandler;
 import mcp.mobius.waila.api.IWailaDataAccessor;
 import mcp.mobius.waila.api.IWailaDataProvider;
@@ -79,6 +80,21 @@ public class WailaHandlerTest {
         Assert.assertEquals(9, tag.getInteger("room"));
         Assert.assertEquals(ForgeDirection.EAST.ordinal(), tag.getInteger("side"));
         Assert.assertTrue(tag.getBoolean("output"));
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    public void wailaTailRemovesLegacyRFBarForMachinesAndTunnels() {
+        TileEntityMachine machine = Mockito.mock(TileEntityMachine.class);
+        IWailaDataAccessor accessor = Mockito.mock(IWailaDataAccessor.class);
+        Mockito.when(accessor.getTileEntity())
+            .thenReturn(machine);
+        ITaggedList<String, String> tooltip = Mockito.mock(ITaggedList.class);
+
+        new WailaHandler().getWailaTail(null, tooltip, accessor, Mockito.mock(IWailaConfigHandler.class));
+
+        Mockito.verify(tooltip)
+            .removeEntries("RFEnergyStorage");
     }
 
     @Test

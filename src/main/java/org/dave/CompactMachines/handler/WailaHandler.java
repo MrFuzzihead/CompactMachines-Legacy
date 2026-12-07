@@ -23,6 +23,7 @@ import org.dave.CompactMachines.tileentity.TileEntityInterface;
 import org.dave.CompactMachines.tileentity.TileEntityMachine;
 import org.dave.CompactMachines.tileentity.TileEntityRedstoneTunnel;
 
+import mcp.mobius.waila.api.ITaggedList;
 import mcp.mobius.waila.api.IWailaConfigHandler;
 import mcp.mobius.waila.api.IWailaDataAccessor;
 import mcp.mobius.waila.api.IWailaDataProvider;
@@ -134,7 +135,18 @@ public class WailaHandler implements IWailaDataProvider {
     @Override
     public List<String> getWailaTail(ItemStack itemStack, List<String> currenttip, IWailaDataAccessor accessor,
         IWailaConfigHandler config) {
+        TileEntity te = accessor.getTileEntity();
+        if (te instanceof TileEntityMachine || te instanceof TileEntityInterface) {
+            removeLegacyRFDisplay(currenttip);
+        }
         return currenttip;
+    }
+
+    @SuppressWarnings("rawtypes")
+    private static void removeLegacyRFDisplay(List<String> tooltip) {
+        if (tooltip instanceof ITaggedList) {
+            ((ITaggedList) tooltip).removeEntries("RFEnergyStorage");
+        }
     }
 
     @Override
