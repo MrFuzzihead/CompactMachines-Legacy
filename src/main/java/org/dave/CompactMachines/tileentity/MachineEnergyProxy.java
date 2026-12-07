@@ -2,7 +2,6 @@ package org.dave.CompactMachines.tileentity;
 
 import net.minecraftforge.common.util.ForgeDirection;
 
-import org.dave.CompactMachines.integration.redstoneflux.FluxStorageAccess;
 import org.dave.CompactMachines.machines.tools.TunnelLinkResolver;
 
 import cofh.api.energy.IEnergyHandler;
@@ -21,53 +20,26 @@ final class MachineEnergyProxy {
 
     boolean canConnectEnergy(ForgeDirection from) {
         IEnergyHandler handler = TunnelLinkResolver.getInsideEnergyHandler(machine, from.ordinal());
-        return handler != null ? handler.canConnectEnergy(from) : machine.coords >= 0;
+        return handler != null && handler.canConnectEnergy(from);
     }
 
     int receiveEnergy(ForgeDirection from, int maxReceive, boolean simulate) {
         IEnergyHandler handler = TunnelLinkResolver.getInsideEnergyHandler(machine, from.ordinal());
-        if (handler != null) {
-            return handler.receiveEnergy(from, maxReceive, simulate);
-        }
-
-        FluxStorageAccess storage = machine.getStorageFlux(from.ordinal());
-        if (storage == null) {
-            return 0;
-        }
-        if (!simulate && maxReceive > 0) {
-            storage.setAutoHoppingToInside(true);
-            storage.setDirty();
-        }
-        return storage.receiveEnergy(maxReceive, simulate);
+        return handler == null ? 0 : handler.receiveEnergy(from, maxReceive, simulate);
     }
 
     int extractEnergy(ForgeDirection from, int maxExtract, boolean simulate) {
         IEnergyHandler handler = TunnelLinkResolver.getInsideEnergyHandler(machine, from.ordinal());
-        if (handler != null) {
-            return handler.extractEnergy(from, maxExtract, simulate);
-        }
-
-        FluxStorageAccess storage = machine.getStorageFlux(from.ordinal());
-        return storage == null ? 0 : storage.extractEnergy(maxExtract, simulate);
+        return handler == null ? 0 : handler.extractEnergy(from, maxExtract, simulate);
     }
 
     int getEnergyStored(ForgeDirection from) {
         IEnergyHandler handler = TunnelLinkResolver.getInsideEnergyHandler(machine, from.ordinal());
-        if (handler != null) {
-            return handler.getEnergyStored(from);
-        }
-
-        FluxStorageAccess storage = machine.getStorageFlux(from.ordinal());
-        return storage == null ? 0 : storage.getEnergyStored();
+        return handler == null ? 0 : handler.getEnergyStored(from);
     }
 
     int getMaxEnergyStored(ForgeDirection from) {
         IEnergyHandler handler = TunnelLinkResolver.getInsideEnergyHandler(machine, from.ordinal());
-        if (handler != null) {
-            return handler.getMaxEnergyStored(from);
-        }
-
-        FluxStorageAccess storage = machine.getStorageFlux(from.ordinal());
-        return storage == null ? 0 : storage.getMaxEnergyStored();
+        return handler == null ? 0 : handler.getMaxEnergyStored(from);
     }
 }

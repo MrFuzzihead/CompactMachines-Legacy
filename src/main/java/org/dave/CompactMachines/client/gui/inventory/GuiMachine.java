@@ -120,7 +120,6 @@ public class GuiMachine extends AbstractGuiCM {
             int fluidAmount = tileEntityMachine._fluidamount[i];
             int gasId = tileEntityMachine._gasid[i];
             int gasAmount = tileEntityMachine._gasamount[i];
-            int energyAmount = tileEntityMachine._energy[i];
             int manaAmount = tileEntityMachine._mana;
             int aspectId = tileEntityMachine._aspectid[i];
             int aspectAmount = tileEntityMachine._aspectamount[i];
@@ -131,10 +130,6 @@ public class GuiMachine extends AbstractGuiCM {
                 side = side.substring(0, 1) + side.substring(1)
                     .toLowerCase();
                 lines.add(side);
-
-                if (energyAmount > 0) {
-                    lines.add("RF: " + energyAmount);
-                }
 
                 if (fluidAmount > 0 && fluid != null) {
                     FluidStack fluidStack = new FluidStack(fluid, fluidAmount);
@@ -213,23 +208,11 @@ public class GuiMachine extends AbstractGuiCM {
                 drawGasTank(xPositions[i] - xOffsetDelta, yPositions[i] + 16, gas, tankSize, fluidAmount > 0);
             }
 
-            int energyAmount = tileEntityMachine._energy[i];
             int aspectAmount = tileEntityMachine._aspectamount[i];
-            if (energyAmount > 0) {
-                int energySize = energyAmount * tankHeight / ConfigurationHandler.capacityRF;
-                drawEnergyTank(xPositions[i], yPositions[i] + 16, Textures.Gui.POWERBAR, 0, 0, energySize, 16);
-            }
-
             if (aspectAmount > 0) {
                 int tankSize = aspectAmount * tankHeight / ConfigurationHandler.capacityEssentia;
                 Aspect aspect = ThaumcraftSharedStorage.getAspectForID(tileEntityMachine._aspectid[i]);
-                int xOffsetDelta = energyAmount > 0 ? 2 : 0;
-                drawEssentiaTank(
-                    xPositions[i] + 16 + xOffsetDelta,
-                    yPositions[i] + 16,
-                    aspect,
-                    tankSize,
-                    energyAmount > 0);
+                drawEssentiaTank(xPositions[i] + 16, yPositions[i] + 16, aspect, tankSize, false);
             }
         }
     }

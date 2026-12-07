@@ -61,7 +61,7 @@ public class TileEntityTunnel extends TileEntityInterface implements ISidedInven
             return false;
         }
         if (storage instanceof FluxSharedStorage) {
-            return getOutsideEnergyHandler() == null;
+            return false;
         }
         return true;
     }
@@ -69,33 +69,31 @@ public class TileEntityTunnel extends TileEntityInterface implements ISidedInven
     @Override
     public boolean canConnectEnergy(ForgeDirection from) {
         IEnergyHandler handler = getOutsideEnergyHandler();
-        return handler != null ? handler.canConnectEnergy(outsideAccessSide()) : super.canConnectEnergy(from);
+        return handler != null && handler.canConnectEnergy(outsideAccessSide());
     }
 
     @Override
     public int receiveEnergy(ForgeDirection from, int maxReceive, boolean simulate) {
         IEnergyHandler handler = getOutsideEnergyHandler();
-        return handler != null ? handler.receiveEnergy(outsideAccessSide(), maxReceive, simulate)
-            : super.receiveEnergy(from, maxReceive, simulate);
+        return handler == null ? 0 : handler.receiveEnergy(outsideAccessSide(), maxReceive, simulate);
     }
 
     @Override
     public int extractEnergy(ForgeDirection from, int maxExtract, boolean simulate) {
         IEnergyHandler handler = getOutsideEnergyHandler();
-        return handler != null ? handler.extractEnergy(outsideAccessSide(), maxExtract, simulate)
-            : super.extractEnergy(from, maxExtract, simulate);
+        return handler == null ? 0 : handler.extractEnergy(outsideAccessSide(), maxExtract, simulate);
     }
 
     @Override
     public int getEnergyStored(ForgeDirection from) {
         IEnergyHandler handler = getOutsideEnergyHandler();
-        return handler != null ? handler.getEnergyStored(outsideAccessSide()) : super.getEnergyStored(from);
+        return handler == null ? 0 : handler.getEnergyStored(outsideAccessSide());
     }
 
     @Override
     public int getMaxEnergyStored(ForgeDirection from) {
         IEnergyHandler handler = getOutsideEnergyHandler();
-        return handler != null ? handler.getMaxEnergyStored(outsideAccessSide()) : super.getMaxEnergyStored(from);
+        return handler == null ? 0 : handler.getMaxEnergyStored(outsideAccessSide());
     }
 
     @Override

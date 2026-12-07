@@ -44,7 +44,6 @@ import org.dave.CompactMachines.init.ModItems;
 import org.dave.CompactMachines.init.Recipes;
 import org.dave.CompactMachines.integration.ic2.EUSharedStorage;
 import org.dave.CompactMachines.integration.item.ItemSharedStorage;
-import org.dave.CompactMachines.integration.redstoneflux.FluxSharedStorage;
 import org.dave.CompactMachines.item.ItemBlockMachine;
 import org.dave.CompactMachines.item.ItemRedstoneTunnelTool;
 import org.dave.CompactMachines.item.ItemTunnelTool;
@@ -53,7 +52,6 @@ import org.dave.CompactMachines.machines.MachineSaveData;
 import org.dave.CompactMachines.machines.tools.ChunkLoadingTools;
 import org.dave.CompactMachines.machines.tools.CubeTools;
 import org.dave.CompactMachines.machines.world.WorldProviderMachines;
-import org.dave.CompactMachines.network.MessageHoppingModeChange;
 import org.dave.CompactMachines.reference.Reference;
 import org.dave.CompactMachines.tileentity.TileEntityInterface;
 import org.dave.CompactMachines.tileentity.TileEntityMachine;
@@ -348,8 +346,6 @@ public final class ServerGameTests {
         TileEntityTunnel tunnel = (TileEntityTunnel) tile;
         GameTestSupport.check("the wall tunnel keeps the room", tunnel.coords == machineCoords);
         GameTestSupport.check("the wall tunnel keeps the north side", tunnel.side == ForgeDirection.NORTH.ordinal());
-        GameTestSupport
-            .check("the wall tunnel accepts energy connections", tunnel.canConnectEnergy(ForgeDirection.NORTH));
         GameTestSupport.check(
             "the wall tunnel is mapped to its room face",
             CompactMachines.instance.machineHandler.getTunnel(machineCoords, ForgeDirection.NORTH.ordinal()) != null);
@@ -528,6 +524,8 @@ public final class ServerGameTests {
         TestEnergyHandler outsideEnergy = new TestEnergyHandler(2000);
         overworld.setBlock(MACHINE_X, MACHINE_Y, MACHINE_Z - 1, ModBlocks.tunnel, 0, 3);
         overworld.setTileEntity(MACHINE_X, MACHINE_Y, MACHINE_Z - 1, outsideEnergy);
+        GameTestSupport
+            .check("the tunnel reports a direct RF connection", tunnel.canConnectEnergy(ForgeDirection.SOUTH));
         int rfFilled = tunnel.receiveEnergy(ForgeDirection.SOUTH, 400, false);
         GameTestSupport.check(
             "RF inserted into the tunnel reaches the outside energy handler",
@@ -541,6 +539,10 @@ public final class ServerGameTests {
             tunnel.getStorageFlux()
                 .getEnergyStored() == 0);
         overworld.setBlockToAir(MACHINE_X, MACHINE_Y, MACHINE_Z - 1);
+        GameTestSupport.check(
+            "a tunnel with no RF endpoint reports no stored energy",
+            tunnel.receiveEnergy(ForgeDirection.SOUTH, 100, false) == 0
+                && tunnel.getEnergyStored(ForgeDirection.SOUTH) == 0);
 
         TestEnergyHandler insideEnergy = new TestEnergyHandler(2000);
         machineWorld.setBlock(x, y, z + 1, ModBlocks.tunnel, 0, 3);
@@ -581,32 +583,7 @@ public final class ServerGameTests {
         }
         machineWorld.setBlockToAir(x, y, z + 1);
 
-        FluxSharedStorage flux = (FluxSharedStorage) tunnel.getStorageFlux();
-        GameTestSupport.check("the wall tunnel has shared flux storage", flux != null);
-        if (flux == null) {
-            return;
-        }
-
-        int insideZ = z + 1;
-        EnergyTarget target = new EnergyTarget();
-        machineWorld.setBlock(x, y, insideZ, ModBlocks.tunnel, 0, 3);
-        machineWorld.setTileEntity(x, y, insideZ, target);
-
-        GameTestSupport.check(
-            "the energy target is adjacent to the wall tunnel",
-            machineWorld.getTileEntity(x, y, insideZ) == target);
-        flux.setHoppingMode(1);
-        int accepted = tunnel.receiveEnergy(ForgeDirection.NORTH, 100, false);
-        GameTestSupport.check("the wall tunnel accepts RF", accepted > 0);
-        GameTestSupport.check("the wall tunnel stores RF", tunnel.getEnergyStored(ForgeDirection.NORTH) > 0);
-        tunnel.updateEntity();
-
-        GameTestSupport.check(
-            "the wall tunnel pushes RF to the inside (received=" + target.received
-                + ", stored="
-                + tunnel.getEnergyStored(ForgeDirection.NORTH)
-                + ")",
-            target.received > 0);
+        checkIC2Energy(tunnel);
 
         EntityPlayerMP player = new EntityPlayerMP(
             MinecraftServer.getServer(),
@@ -615,9 +592,6 @@ public final class ServerGameTests {
             new ItemInWorldManager(machineWorld));
         player.dimension = ConfigurationHandler.dimensionId;
         player.setPosition(x + 0.5D, y, z + 1.5D);
-        MessageHoppingModeChange.applyChange(player, x, y, z, tunnel.coords, tunnel.side, 2);
-        GameTestSupport.check("the tunnel hopping mode can be changed", flux.getHoppingMode() == 2);
-        checkIC2Energy(tunnel);
 
         // Simulate a legacy tunnel whose tile entity was lost. Removal must still work from the tunnel block alone.
         machineWorld.removeTileEntity(x, y, z);
@@ -631,42 +605,6 @@ public final class ServerGameTests {
         GameTestSupport.check(
             "removing a wall tunnel clears its room-face link",
             CompactMachines.instance.machineHandler.getTunnel(machineCoords, ForgeDirection.NORTH.ordinal()) == null);
-    }
-
-    private static final class EnergyTarget extends TileEntity implements IEnergyHandler {
-
-        private int stored;
-        private int received;
-
-        @Override
-        public boolean canConnectEnergy(ForgeDirection from) {
-            return true;
-        }
-
-        @Override
-        public int receiveEnergy(ForgeDirection from, int maxReceive, boolean simulate) {
-            int accepted = Math.min(maxReceive, 1000 - stored);
-            if (!simulate) {
-                stored += accepted;
-                received += accepted;
-            }
-            return accepted;
-        }
-
-        @Override
-        public int extractEnergy(ForgeDirection from, int maxExtract, boolean simulate) {
-            return 0;
-        }
-
-        @Override
-        public int getEnergyStored(ForgeDirection from) {
-            return stored;
-        }
-
-        @Override
-        public int getMaxEnergyStored(ForgeDirection from) {
-            return 1000;
-        }
     }
 
     private static void checkPublicApi() {

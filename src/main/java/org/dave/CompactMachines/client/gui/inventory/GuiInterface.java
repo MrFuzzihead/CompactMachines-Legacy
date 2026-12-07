@@ -108,16 +108,10 @@ public class GuiInterface extends AbstractGuiCM {
             drawGasTank(haveFluid ? 78 : 76, 61, gas, tankSize, haveFluid);
         }
 
-        if (tileEntityInterface._energy > 0) {
-            int energySize = tileEntityInterface._energy * tankHeight / ConfigurationHandler.capacityRF;
-            drawEnergyTank(80, 61, Textures.Gui.INTERFACE, 176, 0, energySize, 16);
-        }
-
         if (tileEntityInterface._aspectamount > 0) {
             int tankSize = tileEntityInterface._aspectamount * tankHeight / ConfigurationHandler.capacityEssentia;
             Aspect aspect = ThaumcraftSharedStorage.getAspectForID(tileEntityInterface._aspectid);
-            boolean haveEnergy = tileEntityInterface._energy > 0;
-            drawEssentiaTank(haveEnergy ? 98 : 96, 61, aspect, tankSize, haveEnergy);
+            drawEssentiaTank(96, 61, aspect, tankSize, false);
         }
 
         String hoppingText = StatCollector.translateToLocal("container.cm:hoppingMode.disabled");
@@ -159,10 +153,6 @@ public class GuiInterface extends AbstractGuiCM {
             side = side.substring(0, 1) + side.substring(1)
                 .toLowerCase();
             lines.add(side);
-
-            if (tileEntityInterface._energy > 0) {
-                lines.add("RF: " + tileEntityInterface._energy);
-            }
 
             Fluid fluid = FluidRegistry.getFluid(tileEntityInterface._fluidid);
             if (tileEntityInterface._fluidamount > 0 && fluid != null) {
