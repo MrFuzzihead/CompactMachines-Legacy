@@ -9,6 +9,7 @@ import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.ChunkCoordinates;
 import net.minecraft.world.World;
 import net.minecraftforge.common.util.ForgeDirection;
+import net.minecraftforge.fluids.IFluidHandler;
 
 import org.dave.CompactMachines.CompactMachines;
 import org.dave.CompactMachines.handler.ConfigurationHandler;
@@ -80,6 +81,41 @@ public final class TunnelLinkResolver {
         return Loader.isModLoaded("BuildCraft|Transport")
             ? ItemPipeIntegration.asInventory(inside, ForgeDirection.getOrientation(side))
             : null;
+    }
+
+    public static IFluidHandler getInsideFluidHandler(TileEntityMachine machine, int side) {
+        TileEntityTunnel tunnel = findTunnel(machine, side);
+        if (tunnel == null || tunnel.getWorldObj() == null) {
+            return null;
+        }
+
+        ForgeDirection direction = ForgeDirection.getOrientation(side)
+            .getOpposite();
+        TileEntity inside = tunnel.getWorldObj()
+            .getTileEntity(
+                tunnel.xCoord + direction.offsetX,
+                tunnel.yCoord + direction.offsetY,
+                tunnel.zCoord + direction.offsetZ);
+        return inside instanceof IFluidHandler ? (IFluidHandler) inside : null;
+    }
+
+    public static IFluidHandler getOutsideFluidHandler(TileEntityTunnel tunnel) {
+        if (tunnel == null || tunnel.side < 0 || tunnel.side >= 6) {
+            return null;
+        }
+
+        TileEntityMachine machine = findMachine(tunnel.coords);
+        if (machine == null || machine.getWorldObj() == null) {
+            return null;
+        }
+
+        ForgeDirection direction = ForgeDirection.getOrientation(tunnel.side);
+        TileEntity outside = machine.getWorldObj()
+            .getTileEntity(
+                machine.xCoord + direction.offsetX,
+                machine.yCoord + direction.offsetY,
+                machine.zCoord + direction.offsetZ);
+        return outside instanceof IFluidHandler ? (IFluidHandler) outside : null;
     }
 
     public static IInventory getOutsideInventory(TileEntityTunnel tunnel) {

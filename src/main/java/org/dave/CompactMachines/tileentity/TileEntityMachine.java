@@ -106,6 +106,7 @@ public class TileEntityMachine extends TileEntityCM implements ISidedInventory, 
     private final MachineIntegrationDelegate integrations = new MachineIntegrationDelegate(this);
     private final MachineStorageFacade storageFacade = new MachineStorageFacade(this);
     private final MachineItemProxy itemProxy = new MachineItemProxy(this);
+    private final MachineFluidProxy fluidProxy = new MachineFluidProxy(this);
 
     public static final int INVENTORY_SIZE = 6;
 
@@ -531,40 +532,40 @@ public class TileEntityMachine extends TileEntityCM implements ISidedInventory, 
 
     @Override
     public int fill(ForgeDirection from, FluidStack resource, boolean doFill) {
-        return storageFacade.fill(from, resource, doFill);
+        return fluidProxy.fill(from, resource, doFill);
     }
 
     @Override
     public FluidStack drain(ForgeDirection from, int maxDrain, boolean doDrain) {
-        return storageFacade.drain(from, maxDrain, doDrain);
+        return fluidProxy.drain(from, maxDrain, doDrain);
     }
 
     @Override
     public FluidStack drain(ForgeDirection from, FluidStack resource, boolean doDrain) {
-        return storageFacade.drain(from, resource, doDrain);
+        return fluidProxy.drain(from, resource, doDrain);
     }
 
     @Override
     public boolean canDrain(ForgeDirection from, Fluid fluid) {
-        return storageFacade.canDrain(from, fluid);
+        return fluidProxy.canDrain(from, fluid);
     }
 
     @Override
     public boolean canFill(ForgeDirection from, Fluid fluid) {
-        return storageFacade.canFill(from, fluid);
+        return fluidProxy.canFill(from, fluid);
     }
 
     @Override
     public FluidTankInfo[] getTankInfo(ForgeDirection from) {
-        return storageFacade.getTankInfo(from);
+        return fluidProxy.getTankInfo(from);
     }
 
     public FluidStack getFluid(int side) {
-        return storageFacade.getFluid(side);
+        return fluidProxy.getFluid(ForgeDirection.getOrientation(side));
     }
 
     public FluidStack getFluid(ForgeDirection from) {
-        return storageFacade.getFluid(from);
+        return fluidProxy.getFluid(from);
     }
 
     @Optional.Method(modid = "Mekanism")

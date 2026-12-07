@@ -25,6 +25,12 @@ import net.minecraft.util.Vec3;
 import net.minecraft.world.WorldServer;
 import net.minecraftforge.common.DimensionManager;
 import net.minecraftforge.common.util.ForgeDirection;
+import net.minecraftforge.fluids.Fluid;
+import net.minecraftforge.fluids.FluidRegistry;
+import net.minecraftforge.fluids.FluidStack;
+import net.minecraftforge.fluids.FluidTank;
+import net.minecraftforge.fluids.FluidTankInfo;
+import net.minecraftforge.fluids.IFluidHandler;
 
 import org.dave.CompactMachines.CompactMachines;
 import org.dave.CompactMachines.api.CompactMachinesAPI;
@@ -425,6 +431,30 @@ public final class ServerGameTests {
             outsideDuct.inserted == 5 && outsideDuct.lastFrom == ForgeDirection.SOUTH);
         overworld.setBlockToAir(MACHINE_X, MACHINE_Y, MACHINE_Z - 1);
 
+        if (tunnel.getStorageFluid() != null) {
+            tunnel.getStorageFluid()
+                .drain(ForgeDirection.UNKNOWN, Integer.MAX_VALUE, true);
+        }
+        TestFluidHandler outsideFluid = new TestFluidHandler(4000);
+        overworld.setBlock(MACHINE_X, MACHINE_Y, MACHINE_Z - 1, ModBlocks.tunnel, 0, 3);
+        overworld.setTileEntity(MACHINE_X, MACHINE_Y, MACHINE_Z - 1, outsideFluid);
+        FluidStack water = new FluidStack(FluidRegistry.WATER, 1000);
+        int fluidFilled = tunnel.fill(ForgeDirection.SOUTH, water, true);
+        GameTestSupport.check(
+            "fluid inserted into the tunnel reaches the outside tank",
+            fluidFilled == 1000 && outsideFluid.tank.getFluidAmount() == 1000);
+        GameTestSupport.check(
+            "the tunnel does not retain a duplicate fluid buffer",
+            tunnel.getStorageFluid()
+                .getFluid() == null
+                || tunnel.getStorageFluid()
+                    .getFluid().amount == 0);
+        FluidStack fluidDrained = tunnel.drain(ForgeDirection.SOUTH, 400, true);
+        GameTestSupport.check(
+            "fluid drained through the tunnel comes from the outside tank",
+            fluidDrained != null && fluidDrained.amount == 400 && outsideFluid.tank.getFluidAmount() == 600);
+        overworld.setBlockToAir(MACHINE_X, MACHINE_Y, MACHINE_Z - 1);
+
         TestInventory inside = new TestInventory(2);
         machineWorld.setBlock(x, y, z + 1, ModBlocks.tunnel, 0, 3);
         machineWorld.setTileEntity(x, y, z + 1, inside);
@@ -462,6 +492,32 @@ public final class ServerGameTests {
                         && inside.getStackInSlot(1) != null
                         && inside.getStackInSlot(1).stackSize == 1);
             }
+        }
+        machineWorld.setBlockToAir(x, y, z + 1);
+
+        TestFluidHandler insideFluid = new TestFluidHandler(4000);
+        machineWorld.setBlock(x, y, z + 1, ModBlocks.tunnel, 0, 3);
+        machineWorld.setTileEntity(x, y, z + 1, insideFluid);
+        if (machineTile instanceof TileEntityMachine) {
+            TileEntityMachine machineEntity = (TileEntityMachine) machineTile;
+            if (machineEntity.getStorageFluid(ForgeDirection.NORTH.ordinal()) != null) {
+                machineEntity.getStorageFluid(ForgeDirection.NORTH.ordinal())
+                    .drain(ForgeDirection.UNKNOWN, Integer.MAX_VALUE, true);
+            }
+            int machineFilled = machineEntity.fill(ForgeDirection.NORTH, water, true);
+            GameTestSupport.check(
+                "fluid inserted into the machine face reaches the inside tank",
+                machineFilled == 1000 && insideFluid.tank.getFluidAmount() == 1000);
+            GameTestSupport.check(
+                "the machine does not retain a duplicate fluid buffer",
+                machineEntity.getStorageFluid(ForgeDirection.NORTH.ordinal())
+                    .getFluid() == null
+                    || machineEntity.getStorageFluid(ForgeDirection.NORTH.ordinal())
+                        .getFluid().amount == 0);
+            FluidStack machineDrained = machineEntity.drain(ForgeDirection.NORTH, 250, true);
+            GameTestSupport.check(
+                "fluid drained through the machine face comes from the inside tank",
+                machineDrained != null && machineDrained.amount == 250 && insideFluid.tank.getFluidAmount() == 750);
         }
         machineWorld.setBlockToAir(x, y, z + 1);
 
@@ -962,6 +1018,45 @@ public final class ServerGameTests {
 
         GameTestSupport.check("the item duct bridge inserts the buffer stack", duct.inserted == 7);
         GameTestSupport.check("the item duct bridge drains the buffer", storage.getStackInSlot(0) == null);
+    }
+
+    private static final class TestFluidHandler extends TileEntity implements IFluidHandler {
+
+        private final FluidTank tank;
+
+        private TestFluidHandler(int capacity) {
+            tank = new FluidTank(capacity);
+        }
+
+        @Override
+        public int fill(ForgeDirection from, FluidStack resource, boolean doFill) {
+            return tank.fill(resource, doFill);
+        }
+
+        @Override
+        public FluidStack drain(ForgeDirection from, FluidStack resource, boolean doDrain) {
+            return tank.drain(resource.amount, doDrain);
+        }
+
+        @Override
+        public FluidStack drain(ForgeDirection from, int maxDrain, boolean doDrain) {
+            return tank.drain(maxDrain, doDrain);
+        }
+
+        @Override
+        public boolean canFill(ForgeDirection from, Fluid fluid) {
+            return true;
+        }
+
+        @Override
+        public boolean canDrain(ForgeDirection from, Fluid fluid) {
+            return true;
+        }
+
+        @Override
+        public FluidTankInfo[] getTankInfo(ForgeDirection from) {
+            return new FluidTankInfo[] { tank.getInfo() };
+        }
     }
 
     private static final class TestInventory extends TileEntity implements IInventory {

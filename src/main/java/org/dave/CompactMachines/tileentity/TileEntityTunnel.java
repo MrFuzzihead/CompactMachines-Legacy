@@ -7,8 +7,13 @@ import net.minecraft.inventory.ISidedInventory;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraftforge.common.util.ForgeDirection;
+import net.minecraftforge.fluids.Fluid;
+import net.minecraftforge.fluids.FluidStack;
+import net.minecraftforge.fluids.FluidTankInfo;
+import net.minecraftforge.fluids.IFluidHandler;
 
 import org.dave.CompactMachines.integration.AbstractSharedStorage;
+import org.dave.CompactMachines.integration.fluid.FluidSharedStorage;
 import org.dave.CompactMachines.integration.item.ItemSharedStorage;
 import org.dave.CompactMachines.machines.tools.TunnelLinkResolver;
 import org.dave.CompactMachines.reference.Names;
@@ -39,9 +44,59 @@ public class TileEntityTunnel extends TileEntityInterface implements ISidedInven
         return TunnelLinkResolver.getOutsideInventory(this);
     }
 
+    private IFluidHandler getOutsideFluidHandler() {
+        return TunnelLinkResolver.getOutsideFluidHandler(this);
+    }
+
     @Override
     protected boolean isHoppingEnabled(AbstractSharedStorage storage) {
-        return !(storage instanceof ItemSharedStorage);
+        return !(storage instanceof ItemSharedStorage) && !(storage instanceof FluidSharedStorage);
+    }
+
+    @Override
+    public int fill(ForgeDirection from, FluidStack resource, boolean doFill) {
+        IFluidHandler handler = getOutsideFluidHandler();
+        return handler == null ? 0 : handler.fill(outsideAccessSide(), resource, doFill);
+    }
+
+    @Override
+    public FluidStack drain(ForgeDirection from, int maxDrain, boolean doDrain) {
+        IFluidHandler handler = getOutsideFluidHandler();
+        return handler == null ? null : handler.drain(outsideAccessSide(), maxDrain, doDrain);
+    }
+
+    @Override
+    public FluidStack drain(ForgeDirection from, FluidStack resource, boolean doDrain) {
+        IFluidHandler handler = getOutsideFluidHandler();
+        return handler == null ? null : handler.drain(outsideAccessSide(), resource, doDrain);
+    }
+
+    @Override
+    public boolean canDrain(ForgeDirection from, Fluid fluid) {
+        IFluidHandler handler = getOutsideFluidHandler();
+        return handler != null && handler.canDrain(outsideAccessSide(), fluid);
+    }
+
+    @Override
+    public boolean canFill(ForgeDirection from, Fluid fluid) {
+        IFluidHandler handler = getOutsideFluidHandler();
+        return handler != null && handler.canFill(outsideAccessSide(), fluid);
+    }
+
+    @Override
+    public FluidTankInfo[] getTankInfo(ForgeDirection from) {
+        IFluidHandler handler = getOutsideFluidHandler();
+        return handler == null ? new FluidTankInfo[0] : handler.getTankInfo(outsideAccessSide());
+    }
+
+    @Override
+    public FluidStack getFluid() {
+        IFluidHandler handler = getOutsideFluidHandler();
+        if (handler == null) {
+            return null;
+        }
+        FluidTankInfo[] info = handler.getTankInfo(outsideAccessSide());
+        return info == null || info.length == 0 ? null : info[0].fluid;
     }
 
     private ForgeDirection outsideAccessSide() {
