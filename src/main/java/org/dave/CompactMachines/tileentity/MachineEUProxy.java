@@ -23,11 +23,12 @@ final class MachineEUProxy {
     }
 
     boolean acceptsEnergyFrom(TileEntity emitter, ForgeDirection from) {
-        IEnergySink sink = TunnelLinkResolver.getInsideEnergySink(machine, from.ordinal());
+        int side = resolveSide(from);
+        IEnergySink sink = TunnelLinkResolver.getInsideEnergySink(machine, side);
         if (sink != null) {
-            return sink.acceptsEnergyFrom(emitter, from);
+            return sink.acceptsEnergyFrom(emitter, ForgeDirection.getOrientation(side));
         }
-        return TunnelLinkResolver.findTunnel(machine, from.ordinal()) != null;
+        return TunnelLinkResolver.findTunnel(machine, side) != null;
     }
 
     double getDemandedEnergy() {
@@ -60,23 +61,25 @@ final class MachineEUProxy {
     }
 
     double injectEnergy(ForgeDirection from, double amount, double voltage) {
-        IEnergySink sink = TunnelLinkResolver.getInsideEnergySink(machine, from.ordinal());
+        int side = resolveSide(from);
+        IEnergySink sink = TunnelLinkResolver.getInsideEnergySink(machine, side);
         if (sink != null) {
-            return sink.injectEnergy(from, amount, voltage);
+            return sink.injectEnergy(ForgeDirection.getOrientation(side), amount, voltage);
         }
-        if (TunnelLinkResolver.findTunnel(machine, from.ordinal()) == null) {
+        if (TunnelLinkResolver.findTunnel(machine, side) == null) {
             return amount;
         }
-        EUStorageAccess storage = machine.getStorageEU(from.ordinal());
+        EUStorageAccess storage = machine.getStorageEU(side);
         return storage == null ? amount : amount - storage.receiveEU(amount, false);
     }
 
     boolean emitsEnergyTo(TileEntity receiver, ForgeDirection from) {
-        IEnergySource source = TunnelLinkResolver.getInsideEnergySource(machine, from.ordinal());
+        int side = resolveSide(from);
+        IEnergySource source = TunnelLinkResolver.getInsideEnergySource(machine, side);
         if (source != null) {
-            return source.emitsEnergyTo(receiver, from);
+            return source.emitsEnergyTo(receiver, ForgeDirection.getOrientation(side));
         }
-        return TunnelLinkResolver.findTunnel(machine, from.ordinal()) != null;
+        return TunnelLinkResolver.findTunnel(machine, side) != null;
     }
 
     double getOfferedEnergy() {
@@ -112,6 +115,14 @@ final class MachineEUProxy {
                 }
             }
         }
+    }
+
+    private int resolveSide(ForgeDirection from) {
+        if (TunnelLinkResolver.findTunnel(machine, from.ordinal()) != null) {
+            return from.ordinal();
+        }
+        ForgeDirection opposite = from.getOpposite();
+        return TunnelLinkResolver.findTunnel(machine, opposite.ordinal()) != null ? opposite.ordinal() : from.ordinal();
     }
 
     int getSourceTier() {

@@ -1044,6 +1044,20 @@ public final class ServerGameTests {
                 "drawing cable EU drains the shared link",
                 tunnel.getStorageEU()
                     .getEUStored() == 100.0D);
+
+            if (tunnel.getStorageEU() != null) {
+                tunnel.getStorageEU()
+                    .extractEU(Integer.MAX_VALUE, false);
+            }
+            double machineCableLeftover = machineEntity.injectEnergy(ForgeDirection.SOUTH, 80.0D, 512.0D);
+            GameTestSupport.check(
+                "EU from an outside cable reaches the shared link",
+                machineCableLeftover == 0.0D && tunnel.getStorageEU()
+                    .getEUStored() == 80.0D);
+            GameTestSupport.check("the tunnel offers cable EU to the inside", tunnel.getOfferedEnergy() == 80.0D);
+            GameTestSupport.check(
+                "the opposite-side cable direction still resolves the tunnel",
+                machineEntity.acceptsEnergyFrom(machineEntity, ForgeDirection.SOUTH));
         }
         overworld.setBlockToAir(MACHINE_X, MACHINE_Y, MACHINE_Z - 1);
     }
