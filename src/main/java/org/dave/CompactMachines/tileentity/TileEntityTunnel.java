@@ -68,8 +68,7 @@ public class TileEntityTunnel extends TileEntityInterface implements ISidedInven
 
     @Override
     public boolean canConnectEnergy(ForgeDirection from) {
-        IEnergyHandler handler = getOutsideEnergyHandler();
-        return handler != null && handler.canConnectEnergy(outsideAccessSide());
+        return hasRoom();
     }
 
     @Override

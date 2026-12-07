@@ -19,8 +19,11 @@ final class MachineEnergyProxy {
     }
 
     boolean canConnectEnergy(ForgeDirection from) {
-        IEnergyHandler handler = TunnelLinkResolver.getInsideEnergyHandler(machine, from.ordinal());
-        return handler != null && handler.canConnectEnergy(from);
+        if (TunnelLinkResolver.findTunnel(machine, from.ordinal()) == null) {
+            return false;
+        }
+
+        return true;
     }
 
     int receiveEnergy(ForgeDirection from, int maxReceive, boolean simulate) {

@@ -543,6 +543,15 @@ public final class ServerGameTests {
             "a tunnel with no RF endpoint reports no stored energy",
             tunnel.receiveEnergy(ForgeDirection.SOUTH, 100, false) == 0
                 && tunnel.getEnergyStored(ForgeDirection.SOUTH) == 0);
+        GameTestSupport.check(
+            "a tunnel remains discoverable before its RF endpoint exists",
+            tunnel.canConnectEnergy(ForgeDirection.SOUTH));
+
+        if (machineTile instanceof TileEntityMachine) {
+            GameTestSupport.check(
+                "the machine remains discoverable before its inside RF endpoint exists",
+                ((TileEntityMachine) machineTile).canConnectEnergy(ForgeDirection.NORTH));
+        }
 
         TestEnergyHandler insideEnergy = new TestEnergyHandler(2000);
         machineWorld.setBlock(x, y, z + 1, ModBlocks.tunnel, 0, 3);
