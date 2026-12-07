@@ -1462,7 +1462,7 @@ RoomFaceLink {
 
 Persist links in `MachineSaveData` (or a dedicated `RoomTunnelData`). The link is created when the Tunnel Tool places a tunnel and removed when the tunnel is removed.
 
-**Multi-machine note:** `EntangleRegistry` currently allows multiple overworld machines to share one room. A tunnel has one inside position but multiple outside machine faces. The architecture must choose one of:
+**Multi-machine note:** This fork now enforces one overworld machine per room. Tunnels therefore have one unambiguous outside machine face. The old multi-machine alternatives were:
 
 1. Restrict tunnel-enabled rooms to one machine block.
 2. Store one link per machine block, and choose the nearest/registered machine for the room.
@@ -1609,6 +1609,7 @@ OpenComputers, Project Red, Mekanism gas, Botania, Thaumcraft and PneumaticCraft
 - **Automated tunnel coverage:** all six wall faces, tunnel/machine side translation, item/fluid/RF/EU direct endpoints, IC2 cable handoff, AE2 node/cable/controller-chest bridge, AE2 node cleanup, Thermal Dynamics item-duct connection, BuildCraft item/fluid/power pipe endpoints, and link persistence/removal. Remaining gaps are EnderIO in-game coverage, full BuildCraft transfer loops, chunk-unload/reload, multiple machines, and optional adapters not yet implemented.
 - **Complete:** redstone is part of the universal tunnel. The separate redstone tunnel block, tile, tool, recipe, item, and legacy link format are removed. Input/output mode is toggled on the universal tunnel and the machine face reads the same room-face link.
 - **Deferred:** ComputerCraft network passthrough. The peripheral-only prototype was removed because it did not merge cable networks. Upstream requirements/options are documented in `../Computercraft-Legacy/docs/CC_NETWORK_BRIDGE.md`.
+- **Complete:** Quantum Entangler and multi-machine rooms removed. One Compact Machine per room is enforced; the room-to-machine registry remains as an internal single-position lookup.
 - **Next:** the remaining optional-mod adapters.
 
 #### Open decisions

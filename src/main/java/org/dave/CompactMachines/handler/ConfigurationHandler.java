@@ -32,7 +32,6 @@ public class ConfigurationHandler {
     public static int cooldownGas;
     public static int cooldownEssentia;
     public static String upgradeItem;
-    public static boolean allowEntanglement;
     public static boolean keepPlayersInsideOfRooms;
     public static int villagerId;
     public static boolean enableVillager;
@@ -122,11 +121,6 @@ public class ConfigurationHandler {
             0,
             2,
             "Chunk Loading Mode: 0 = Never, 1 = Always, 2 = When machine is loaded");
-        allowEntanglement = configuration.getBoolean(
-            "allowEntanglement",
-            "CompactMachines",
-            true,
-            "Allow entangling of Compact Machines. This is very powerful as it makes AE2s Quantum Network Bridges obsolete for example.");
         keepPlayersInsideOfRooms = configuration.getBoolean(
             "keepPlayersInsideOfRooms",
             "CompactMachines",

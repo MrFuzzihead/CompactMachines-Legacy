@@ -17,9 +17,7 @@ public class GuiPSDScreen extends GuiScreen {
 
     private static final Page[] PAGES = { new Page("guide.cm:page.intro", "guide.cm:intro"),
         new Page("tile.compactmachines:machine.name.2", "nei.compactmachines.machine.2"),
-        new Page("tile.compactmachines:interface.name", "nei.compactmachines.interface"),
         new Page("item.compactmachines:psd.name", "nei.compactmachines.psd"),
-        new Page("item.compactmachines:quantumentangler.name", "nei.compactmachines.entangler"),
         new Page("tile.compactmachines:resizingcube.name", "nei.compactmachines.resizingcube") };
 
     private int page;

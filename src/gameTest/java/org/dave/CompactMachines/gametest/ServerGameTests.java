@@ -132,8 +132,7 @@ public final class ServerGameTests {
                     .startsWith(Reference.MOD_ID.toLowerCase() + ":"));
         }
 
-        Item[] items = { ModItems.psd, ModItems.shrinker, ModItems.enlarger, ModItems.quantumentangler,
-            ModItems.tunneltool };
+        Item[] items = { ModItems.psd, ModItems.shrinker, ModItems.enlarger, ModItems.tunneltool };
         for (Item item : items) {
             String name = item == null ? null
                 : GameData.getItemRegistry()
@@ -779,21 +778,15 @@ public final class ServerGameTests {
 
         GameTestSupport.check("the first instance id is zero", first == 0);
         GameTestSupport.check("the duplicate keeps the same instance id", duplicate == first);
-        GameTestSupport.check("a second position gets the next instance id", second == 1);
-        GameTestSupport.check("the room reports remaining machines", registry.hasRemainingMachines(room));
+        GameTestSupport.check("a second machine for the same room is rejected", second == -1);
+        GameTestSupport.check("the room reports its one machine", registry.hasRemainingMachines(room));
         GameTestSupport.check(
-            "both positions are registered",
+            "only one position is registered",
             registry.getMachinesForCoord(room)
-                .size() == 2);
-
-        registry.removeMachineTile(room, machineWorld, 1, 64, 1);
-        GameTestSupport.check(
-            "removing one position keeps the room",
-            registry.hasRemainingMachines(room) && registry.getMachinesForCoord(room)
                 .size() == 1);
 
-        registry.removeMachineTile(room, machineWorld, 2, 64, 1);
-        GameTestSupport.check("removing the last position empties the room", !registry.hasRemainingMachines(room));
+        registry.removeMachineTile(room, machineWorld, 1, 64, 1);
+        GameTestSupport.check("removing the machine empties the room", !registry.hasRemainingMachines(room));
     }
 
     private static void checkChunkLoading() {

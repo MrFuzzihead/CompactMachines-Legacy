@@ -92,18 +92,6 @@ public class Recipes {
                 'x',
                 new ItemStack(Items.ender_pearl)));
 
-        GameRegistry.addRecipe(
-            new ShapedOreRecipe(
-                new ItemStack(ModItems.quantumentangler),
-                "qqq",
-                "xsx",
-                "qqq",
-                'q',
-                "gemQuartz",
-                'x',
-                new ItemStack(Items.ender_pearl),
-                's',
-                new ItemStack(Items.nether_star)));
     }
 
     public static ShapedOreRecipe getMachineRecipe(int meta) {

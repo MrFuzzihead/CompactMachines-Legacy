@@ -37,6 +37,7 @@ import org.dave.CompactMachines.integration.thaumcraft.ThaumcraftSharedStorage;
 import org.dave.CompactMachines.machines.tools.ChunkLoadingTools;
 import org.dave.CompactMachines.reference.Names;
 import org.dave.CompactMachines.reference.Reference;
+import org.dave.CompactMachines.utility.LogHelper;
 
 import appeng.api.movable.IMovableTile;
 import appeng.api.networking.IGridHost;
@@ -352,7 +353,13 @@ public class TileEntityMachine extends TileEntityCM implements ISidedInventory, 
             return;
         }
 
-        entangledInstance = CompactMachines.instance.entangleRegistry.registerMachineTile(this);
+        int registeredInstance = CompactMachines.instance.entangleRegistry.registerMachineTile(this);
+        if (registeredInstance < 0) {
+            LogHelper
+                .warn("Machine at " + xCoord + "," + yCoord + "," + zCoord + " rejected: room already has a machine");
+            return;
+        }
+        entangledInstance = registeredInstance;
         this.markDirty();
 
         if (ConfigurationHandler.chunkLoadingMode != 0 && !ChunkLoadingTools.isCoordChunkLoaded(this)) {

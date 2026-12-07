@@ -28,7 +28,6 @@ import org.dave.CompactMachines.CompactMachines;
 import org.dave.CompactMachines.creativetab.CreativeTabCM;
 import org.dave.CompactMachines.handler.ConfigurationHandler;
 import org.dave.CompactMachines.handler.SharedStorageHandler;
-import org.dave.CompactMachines.init.ModItems;
 import org.dave.CompactMachines.item.ItemPersonalShrinkingDevice;
 import org.dave.CompactMachines.machines.MachineSaveData;
 import org.dave.CompactMachines.machines.tools.ChunkLoadingTools;
@@ -147,6 +146,17 @@ public class BlockMachine extends BlockCM implements ITileEntityProvider {
                     if (player instanceof EntityPlayer) {
                         ((EntityPlayer) player)
                             .addChatMessage(new ChatComponentTranslation("msg.message_machine_invalid_size.txt"));
+                    }
+                    stack.stackTagCompound.removeTag("coords");
+                    stack.stackTagCompound.removeTag("upgraded");
+                    tileEntityMachine.isUpgraded = false;
+                    return;
+                }
+                if (CompactMachines.instance.entangleRegistry != null
+                    && CompactMachines.instance.entangleRegistry.hasRemainingMachines(coords)) {
+                    if (player instanceof EntityPlayer) {
+                        ((EntityPlayer) player)
+                            .addChatMessage(new ChatComponentTranslation("msg.message_machine_already_in_use.txt"));
                     }
                     stack.stackTagCompound.removeTag("coords");
                     stack.stackTagCompound.removeTag("upgraded");
@@ -310,66 +320,6 @@ public class BlockMachine extends BlockCM implements ITileEntityProvider {
                             world.markBlockForUpdate(x, y, z);
 
                             playerStack.stackSize--;
-                        } else if (playerStack.getItem() == ModItems.quantumentangler) {
-
-                            if (!ConfigurationHandler.allowEntanglement) {
-                                player.addChatMessage(
-                                    new ChatComponentTranslation("msg.message_quantum_entanglement_disabled.txt"));
-                                return true;
-                            }
-
-                            if (stackNBT != null && stackNBT.hasKey("coords") && stackNBT.hasKey("size")) {
-                                // quantumEntangler already has a compound
-                                if (tileEntityMachine.coords != -1) {
-                                    player.addChatMessage(
-                                        new ChatComponentTranslation("msg.message_machine_already_in_use.txt"));
-                                } else if (tileEntityMachine.isUpgraded == false) {
-                                    player.addChatMessage(
-                                        new ChatComponentTranslation("msg.message_machine_not_upgraded.txt"));
-                                } else {
-
-                                    int size = stackNBT.getInteger("size");
-                                    int coords = stackNBT.getInteger("coords");
-                                    if (size != tileEntityMachine.meta || machineData == null
-                                        || !machineData.hasRoomSize(coords)
-                                        || machineData.getRoomSize(coords) != size) {
-                                        player.addChatMessage(
-                                            new ChatComponentTranslation("msg.message_machine_invalid_size.txt"));
-                                    } else {
-                                        tileEntityMachine.coords = coords;
-
-                                        if (stackNBT.hasKey("roomname")) {
-                                            tileEntityMachine.setCustomName(stackNBT.getString("roomname"));
-                                        }
-                                        tileEntityMachine.initialize();
-                                        tileEntityMachine.markDirty();
-
-                                        world.markBlockForUpdate(x, y, z);
-                                        WorldUtils.updateNeighborAEGrids(world, x, y, z);
-
-                                        playerStack.stackSize--;
-                                    }
-                                }
-
-                            } else if (tileEntityMachine.isUpgraded && tileEntityMachine.coords != -1) {
-                                // No "coords" tag yet and the machine is in use and upgraded
-                                // --> Save the coords
-                                NBTTagCompound nbt = playerStack.hasTagCompound() ? playerStack.getTagCompound()
-                                    : new NBTTagCompound();
-                                nbt.setInteger("coords", tileEntityMachine.coords);
-                                nbt.setInteger("size", tileEntityMachine.meta);
-                                nbt.setString("roomname", tileEntityMachine.getCustomName());
-
-                                playerStack.setTagCompound(nbt);
-                            } else {
-                                if (tileEntityMachine.coords == -1) {
-                                    player.addChatMessage(
-                                        new ChatComponentTranslation("msg.message_machine_not_in_use.txt"));
-                                } else if (!tileEntityMachine.isUpgraded) {
-                                    player.addChatMessage(
-                                        new ChatComponentTranslation("msg.message_machine_not_upgraded.txt"));
-                                }
-                            }
                         } else {
                             player.openGui(CompactMachines.instance, GuiId.MACHINE.ordinal(), world, x, y, z);
                         }

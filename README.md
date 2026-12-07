@@ -16,7 +16,7 @@ Originally written by thraaawn; this fork keeps it building and running on the G
 | Kind          | Content                                                                                                                   |
 |---------------|---------------------------------------------------------------------------------------------------------------------------|
 | Machines      | Compact Machine in six sizes (wood 3×3×3, iron 5×5×5, gold 7×7×7, obsidian 9×9×9, diamond 11×11×11, nether star 13×13×13) |
-| Tools         | Personal Shrinking Device (enter/leave a room), Quantum Entangler (link two machines to the same room)                    |
+| Tools         | Personal Shrinking Device (enter/leave a room)                                                                               |
 | Crafting only | World Resizing Interface, World Resizing Cube, Atom Shrinking Module, Atom Enlarging Module                               |
 
 Wall interfaces share the room's buffers with the outside world. Applied Energistics channels, Project Red bundled
@@ -120,7 +120,7 @@ crash.
 
 `config/CompactMachines.cfg`, generated on first launch. Every integration has an `enableIntegration*` flag, and
 the notable options are `dimensionId` for the room dimension, `maxDroppedStacks`, `chunkLoadingMode`, `cubeDistance`,
-the per-buffer `capacity*`/`cooldown*` values, `allowEntanglement`, `keepPlayersInsideOfRooms`,
+the per-buffer `capacity*`/`cooldown*` values, `keepPlayersInsideOfRooms`,
 `allowEnterWithoutPSD`, `allowRespawning`, `allowHostileSpawns`, `allowPeacefulSpawns`, `spawnRate`,
 `allowPickupEmptyMachines`, `dimensionTypeId`, `doesWaterVaporize`, `adaptBiomes`/`defaultBiome` and the `psdDisplayColor`/
 `psdResolution*` preview settings.

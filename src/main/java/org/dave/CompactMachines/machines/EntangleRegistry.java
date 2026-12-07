@@ -64,6 +64,9 @@ public class EntangleRegistry {
             Map.Entry pair = (Map.Entry) iterator.next();
             if (pos.equals(pair.getValue())) {
                 list.remove(pair.getKey());
+                if (list.isEmpty()) {
+                    reg.remove(coord);
+                }
                 return;
             }
         }
@@ -95,11 +98,15 @@ public class EntangleRegistry {
             }
         }
 
-        // Add it
-        list.put(iHighest + 1, pos);
-        reg.put(coord, list);
+        if (!list.isEmpty()) {
+            LogHelper
+                .warn("Refusing a second Compact Machine for room " + coord + "; one machine per room is allowed.");
+            return -1;
+        }
 
-        return iHighest + 1;
+        list.put(0, pos);
+        reg.put(coord, list);
+        return 0;
     }
 
     public int registerMachineTile(TileEntityMachine tileEntityMachine) {

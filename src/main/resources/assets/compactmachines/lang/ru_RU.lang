@@ -5,7 +5,6 @@ itemGroup.compactmachines=Compact Machines
 item.compactmachines:psd.name=Личное устройство сжатия
 item.compactmachines:shrinker.name=Модуль сжатия атома
 item.compactmachines:enlarger.name=Модуль увеличения атома
-item.compactmachines:quantumentangler.name=Квантовый соединитель
 
 # Blocks
 tile.compactmachines:machine.name=Компактный механизм

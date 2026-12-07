@@ -5,7 +5,6 @@ itemGroup.compactmachines=Compact Machines
 item.compactmachines:psd.name=Personal Shrinking Device
 item.compactmachines:shrinker.name=Atom Shrinking Module
 item.compactmachines:enlarger.name=Atom Enlarging Module
-item.compactmachines:quantumentangler.name=Quantum Entangler
 item.compactmachines:tunneltool.name=Tunnel Tool
 
 # Blocks
@@ -43,7 +42,6 @@ tooltip.cm:tunneltool.usage=Converts a room wall into a tunnel
 tooltip.cm:innerwall.usage=Protected room wall
 tooltip.cm:resizingcube.usage=Crafts Compact Machines
 tooltip.cm:psd.usage=Enters machines; opens the guide outside
-tooltip.cm:entangler.usage=Links upgraded machines to one room
 tooltip.cm:atom.usage=Crafts the World Resizing Interface
 tooltip.cm:machine.mana=Mana
 tooltip.cm:machine.unknownaspect=Unknown Aspect
@@ -62,11 +60,6 @@ loading.cm:enter=Shrinking to machine size. Ffffflllp.
 loading.cm:leave=Expanding to normal size. Ffffflllp.
 
 # Chat messages
-msg.message_machine_already_in_use.txt=Can not entangle: Machine is already in use.
-msg.message_machine_not_upgraded.txt=Can not entangle: Machine is not upgraded.
-msg.message_machine_invalid_size.txt=Can not entangle: Machine has not the right size.
-msg.message_quantum_entanglement_disabled.txt=Quantum Entanglement is disabled, sorry!
-msg.message_machine_not_in_use.txt=Can not entangle: Machine has never been used before.
 msg.message_spawnpoint_set.txt=Spawnpoint set to your current location.
 msg.message_machine_access_denied=You do not have access to this Compact Machine room.
 hint.cm.cant_sleep_here=You cannot sleep inside a Compact Machine.
@@ -87,7 +80,6 @@ nei.compactmachines.tunnel=Compact Machine Tunnel\nA wall port placed on any inn
 nei.compactmachines.wall=Compact Machine Wall\nThe protected wall of a room. It cannot be placed or broken normally. Decorative and creative variants are available for building. Interfaces replace wall blocks on each side.
 nei.compactmachines.resizingcube=World Resizing Cube\nCrafting component only. Surround it with wood, iron, gold, obsidian, diamond, or a nether star to craft the matching Compact Machine size.
 nei.compactmachines.psd=Personal Shrinking Device\nRight-click a Compact Machine to enter or leave its room. Sneak-right-click inside a room to set your spawn point there.\n\nDo not lose it while inside a room.
-nei.compactmachines.entangler=Quantum Entangler\nLinks two upgraded Compact Machines to the same room. Right-click the source machine, then an upgraded machine that has never been used. Both machines must be the same size. Requires entanglement to be enabled.
 nei.compactmachines.atom=Atom Shrinking / Enlarging Module\nCrafting component only. One Shrinking and one Enlarging Module are required to craft a World Resizing Interface.
 
 # Commands
@@ -137,3 +129,4 @@ gui.cm:machine.access.allowlist=Allowlist
 gui.cm:machine.access.empty=(empty)
 gui.cm:machine.access.noroom=This machine does not have a room yet.
 gui.cm:machine.access.playernotfound=That player is not online.
+msg.message_machine_already_in_use.txt=Can not link: that room already has a Compact Machine.

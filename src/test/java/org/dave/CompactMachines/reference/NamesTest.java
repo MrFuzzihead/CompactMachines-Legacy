@@ -13,7 +13,6 @@ public class NamesTest {
         Assert.assertEquals("psd", Names.Items.PSD);
         Assert.assertEquals("shrinker", Names.Items.SHRINKER);
         Assert.assertEquals("enlarger", Names.Items.ENLARGER);
-        Assert.assertEquals("quantumentangler", Names.Items.QUANTUMENTANGLER);
     }
 
     @Test

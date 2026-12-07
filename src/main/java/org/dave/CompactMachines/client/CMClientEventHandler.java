@@ -72,9 +72,6 @@ public class CMClientEventHandler {
         if (item == ModItems.psd) {
             return "tooltip.cm:psd.usage";
         }
-        if (item == ModItems.quantumentangler) {
-            return "tooltip.cm:entangler.usage";
-        }
         if (item == ModItems.tunneltool) {
             return "tooltip.cm:tunneltool.usage";
         }
