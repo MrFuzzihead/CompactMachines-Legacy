@@ -25,6 +25,7 @@ import org.dave.CompactMachines.integration.thaumcraft.ThaumcraftSharedStorage;
 import org.dave.CompactMachines.machines.tools.CubeTools;
 import org.dave.CompactMachines.reference.Reference;
 
+import appeng.api.AEApi;
 import appeng.api.networking.IGridNode;
 import appeng.api.util.AECableType;
 import cpw.mods.fml.common.Optional;
@@ -120,6 +121,7 @@ public final class MachineIntegrationDelegate {
             for (ForgeDirection dir : ForgeDirection.VALID_DIRECTIONS) {
                 machine.getGridNode(dir);
             }
+            connectMachineNodes();
         }
     }
 
@@ -224,6 +226,27 @@ public final class MachineIntegrationDelegate {
         }
         if (tagList.tagCount() > 0) {
             tag.setTag("AirHandlers", tagList);
+        }
+    }
+
+    @Optional.Method(modid = "appliedenergistics2")
+    private void connectMachineNodes() {
+        IGridNode primary = null;
+        for (ForgeDirection dir : ForgeDirection.VALID_DIRECTIONS) {
+            IGridNode node = machine.getGridNode(dir);
+            if (node == null) {
+                continue;
+            }
+            if (primary == null) {
+                primary = node;
+            } else if (primary.getGrid() != node.getGrid()) {
+                try {
+                    AEApi.instance()
+                        .createGridConnection(primary, node);
+                } catch (Exception ignored) {
+                    // Existing connections or a transient grid state are harmless; the next node creation retries.
+                }
+            }
         }
     }
 

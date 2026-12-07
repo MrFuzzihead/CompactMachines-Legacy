@@ -135,11 +135,10 @@ public class TileEntityTunnel extends TileEntityCM
         if (worldObj == null || worldObj.isRemote || !ConfigurationHandler.enableIntegrationAE2) {
             return null;
         }
-        if (gridNode == null) {
-            AESharedStorage storage = getStorageAE();
-            if (storage != null) {
-                gridNode = storage.getInterfaceNode(getGridBlock());
-            }
+        AESharedStorage storage = getStorageAE();
+        if (storage != null) {
+            // getInterfaceNode retries pending machine-node links, which may have been created after this tunnel.
+            gridNode = storage.getInterfaceNode(getGridBlock());
         }
         return gridNode;
     }

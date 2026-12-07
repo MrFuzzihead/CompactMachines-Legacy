@@ -58,6 +58,10 @@ import org.dave.CompactMachines.utility.WorldUtils;
 
 import com.mojang.authlib.GameProfile;
 
+import appeng.api.AEApi;
+import appeng.api.networking.IGridNode;
+import appeng.api.util.AEColor;
+import appeng.parts.PartPlacement;
 import cofh.api.energy.IEnergyHandler;
 import cofh.api.transport.IItemDuct;
 import cpw.mods.fml.common.registry.GameData;
@@ -519,6 +523,8 @@ public final class ServerGameTests {
         machineWorld.setBlockToAir(x, y, z + 1);
 
         checkIC2Energy(tunnel);
+        checkAE2GridBridge(tunnel);
+        checkAE2CableConnection(tunnel);
 
         EntityPlayerMP player = new EntityPlayerMP(
             MinecraftServer.getServer(),
@@ -971,6 +977,77 @@ public final class ServerGameTests {
                 machineEntity.acceptsEnergyFrom(machineEntity, ForgeDirection.SOUTH));
         }
         overworld.setBlockToAir(MACHINE_X, MACHINE_Y, MACHINE_Z - 1);
+    }
+
+    private static void checkAE2CableConnection(TileEntityTunnel tunnel) {
+        if (!Reference.AE_AVAILABLE) {
+            return;
+        }
+
+        EntityPlayerMP player = new EntityPlayerMP(
+            MinecraftServer.getServer(),
+            machineWorld,
+            new GameProfile(UUID.randomUUID(), "cm-gametest-ae-cable"),
+            new ItemInWorldManager(machineWorld));
+        player.dimension = ConfigurationHandler.dimensionId;
+        player.setPosition(tunnel.xCoord + 0.5D, tunnel.yCoord, tunnel.zCoord + 1.5D);
+
+        ItemStack cable = AEApi.instance()
+            .definitions()
+            .parts()
+            .cableSmart()
+            .stack(AEColor.Transparent, 1);
+        GameTestSupport.check("the AE2 smart cable item is available", cable != null);
+        if (cable == null) {
+            return;
+        }
+
+        boolean placed = PartPlacement.placeItemPart(
+            cable,
+            player,
+            machineWorld,
+            tunnel.xCoord,
+            tunnel.yCoord,
+            tunnel.zCoord,
+            ForgeDirection.SOUTH);
+        GameTestSupport.check("the AE2 smart cable can attach beside the tunnel", placed);
+        TileEntity cableTile = machineWorld.getTileEntity(tunnel.xCoord, tunnel.yCoord, tunnel.zCoord + 1);
+        GameTestSupport.check("the AE2 cable tile was created", cableTile != null);
+        IGridNode tunnelNode = tunnel.getGridNode(ForgeDirection.UNKNOWN);
+        GameTestSupport.check(
+            "the AE2 cable joins the tunnel grid node",
+            tunnelNode != null && !tunnelNode.getConnections()
+                .isEmpty());
+        machineWorld.setBlockToAir(tunnel.xCoord, tunnel.yCoord, tunnel.zCoord + 1);
+    }
+
+    private static void checkAE2GridBridge(TileEntityTunnel tunnel) {
+        if (!Reference.AE_AVAILABLE) {
+            return;
+        }
+
+        WorldServer overworld = MinecraftServer.getServer()
+            .worldServerForDimension(0);
+        TileEntity machineTile = overworld.getTileEntity(MACHINE_X, MACHINE_Y, MACHINE_Z);
+        if (!(machineTile instanceof TileEntityMachine)) {
+            GameTestSupport.check("the AE2 bridge has a machine tile", false);
+            return;
+        }
+
+        TileEntityMachine machine = (TileEntityMachine) machineTile;
+        IGridNode machineNode = machine.getGridNode(ForgeDirection.NORTH);
+        IGridNode tunnelNode = tunnel.getGridNode(ForgeDirection.UNKNOWN);
+        GameTestSupport.check("the AE2 machine node exists", machineNode != null);
+        GameTestSupport.check("the AE2 tunnel node exists", tunnelNode != null);
+        if (machineNode != null && tunnelNode != null) {
+            GameTestSupport.check(
+                "the AE2 machine and tunnel nodes join the same grid",
+                machineNode.getGrid() != null && machineNode.getGrid() == tunnelNode.getGrid());
+            IGridNode eastNode = machine.getGridNode(ForgeDirection.EAST);
+            GameTestSupport.check(
+                "all AE2 machine faces share one grid",
+                eastNode != null && eastNode.getGrid() == machineNode.getGrid());
+        }
     }
 
     private static void checkThermalDynamicsConnection(WorldServer world, int x, int y, int z, ForgeDirection side,

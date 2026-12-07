@@ -122,6 +122,7 @@ public class AESharedStorage extends AbstractSharedStorage {
             machineNode.updateState();
 
             machineNodes.put(entangledIndex, machineNode);
+            connectAll();
 
             // Update neighbor blocks since we are now having a gridnode
             WorldUtils.updateNeighborAEGrids(

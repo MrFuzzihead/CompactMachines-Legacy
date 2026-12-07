@@ -1605,7 +1605,7 @@ OpenComputers, Project Red, Mekanism gas, Botania, Thaumcraft and PneumaticCraft
 - **Complete:** direct EU passthrough on wall tunnels and machine faces. `IEnergySink` and `IEnergySource` methods resolve the same wall link, including demand, offer, tier and transfer operations. Cable-to-cable links use directional EU handoffs because IC2 cables expose no endpoint injection API; energy received from the outside is offered only to the inside and vice versa, avoiding same-grid recirculation. The machine face resolves either direction reported by the IC2 energy net.
 - **Complete:** EnderIO power conduits use `IEnergyHandler`; BuildCraft kinesis pipes use a dedicated power-transport sink adapter because conductive pipe tiles expose an empty `IEnergyHandler` facade. Both use the same direct RF route.
 - **Complete:** legacy interface blocks, decorative/creative variants, interface item, recipes, GUI, hopping-mode network/UI, preset-interface migration, and item/fluid/RF/EU shared buffers removed. Tunnels are standalone tiles. Optional gas/Thaumcraft auto-transfer storages remain until their dedicated adapters are migrated.
-- **Complete:** AE2 tunnel grid nodes are back on the standalone tunnel, using the existing `AESharedStorage`/`CMGridBlock` bridge to the matching machine face. Grid nodes are world-accessible so adjacent smart cables connect to them.
+- **Complete:** AE2 tunnel grid nodes are back on the standalone tunnel, using the existing `AESharedStorage`/`CMGridBlock` bridge to the matching machine face. Grid nodes are world-accessible so adjacent smart cables connect, all machine faces share one grid, and pending bridge links retry as nodes appear.
 - **Next:** ComputerCraft, and the remaining optional-mod adapters.
 
 #### Open decisions
