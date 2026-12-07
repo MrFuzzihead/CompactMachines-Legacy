@@ -22,6 +22,7 @@ import org.dave.CompactMachines.tileentity.TileEntityMachine;
 import org.dave.CompactMachines.tileentity.TileEntityTunnel;
 import org.dave.CompactMachines.utility.WorldCoords;
 
+import cofh.api.energy.IEnergyHandler;
 import cpw.mods.fml.common.Loader;
 
 /**
@@ -97,6 +98,41 @@ public final class TunnelLinkResolver {
                 tunnel.yCoord + direction.offsetY,
                 tunnel.zCoord + direction.offsetZ);
         return inside instanceof IFluidHandler ? (IFluidHandler) inside : null;
+    }
+
+    public static IEnergyHandler getInsideEnergyHandler(TileEntityMachine machine, int side) {
+        TileEntityTunnel tunnel = findTunnel(machine, side);
+        if (tunnel == null || tunnel.getWorldObj() == null) {
+            return null;
+        }
+
+        ForgeDirection direction = ForgeDirection.getOrientation(side)
+            .getOpposite();
+        TileEntity inside = tunnel.getWorldObj()
+            .getTileEntity(
+                tunnel.xCoord + direction.offsetX,
+                tunnel.yCoord + direction.offsetY,
+                tunnel.zCoord + direction.offsetZ);
+        return inside instanceof IEnergyHandler ? (IEnergyHandler) inside : null;
+    }
+
+    public static IEnergyHandler getOutsideEnergyHandler(TileEntityTunnel tunnel) {
+        if (tunnel == null || tunnel.side < 0 || tunnel.side >= 6) {
+            return null;
+        }
+
+        TileEntityMachine machine = findMachine(tunnel.coords);
+        if (machine == null || machine.getWorldObj() == null) {
+            return null;
+        }
+
+        ForgeDirection direction = ForgeDirection.getOrientation(tunnel.side);
+        TileEntity outside = machine.getWorldObj()
+            .getTileEntity(
+                machine.xCoord + direction.offsetX,
+                machine.yCoord + direction.offsetY,
+                machine.zCoord + direction.offsetZ);
+        return outside instanceof IEnergyHandler ? (IEnergyHandler) outside : null;
     }
 
     public static IFluidHandler getOutsideFluidHandler(TileEntityTunnel tunnel) {

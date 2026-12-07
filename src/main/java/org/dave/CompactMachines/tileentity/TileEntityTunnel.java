@@ -15,8 +15,11 @@ import net.minecraftforge.fluids.IFluidHandler;
 import org.dave.CompactMachines.integration.AbstractSharedStorage;
 import org.dave.CompactMachines.integration.fluid.FluidSharedStorage;
 import org.dave.CompactMachines.integration.item.ItemSharedStorage;
+import org.dave.CompactMachines.integration.redstoneflux.FluxSharedStorage;
 import org.dave.CompactMachines.machines.tools.TunnelLinkResolver;
 import org.dave.CompactMachines.reference.Names;
+
+import cofh.api.energy.IEnergyHandler;
 
 /**
  * A wall port. Item access is proxied directly to the inventory adjacent to the matching face of the entangled
@@ -48,9 +51,51 @@ public class TileEntityTunnel extends TileEntityInterface implements ISidedInven
         return TunnelLinkResolver.getOutsideFluidHandler(this);
     }
 
+    private IEnergyHandler getOutsideEnergyHandler() {
+        return TunnelLinkResolver.getOutsideEnergyHandler(this);
+    }
+
     @Override
     protected boolean isHoppingEnabled(AbstractSharedStorage storage) {
-        return !(storage instanceof ItemSharedStorage) && !(storage instanceof FluidSharedStorage);
+        if (storage instanceof ItemSharedStorage || storage instanceof FluidSharedStorage) {
+            return false;
+        }
+        if (storage instanceof FluxSharedStorage) {
+            return getOutsideEnergyHandler() == null;
+        }
+        return true;
+    }
+
+    @Override
+    public boolean canConnectEnergy(ForgeDirection from) {
+        IEnergyHandler handler = getOutsideEnergyHandler();
+        return handler != null ? handler.canConnectEnergy(outsideAccessSide()) : super.canConnectEnergy(from);
+    }
+
+    @Override
+    public int receiveEnergy(ForgeDirection from, int maxReceive, boolean simulate) {
+        IEnergyHandler handler = getOutsideEnergyHandler();
+        return handler != null ? handler.receiveEnergy(outsideAccessSide(), maxReceive, simulate)
+            : super.receiveEnergy(from, maxReceive, simulate);
+    }
+
+    @Override
+    public int extractEnergy(ForgeDirection from, int maxExtract, boolean simulate) {
+        IEnergyHandler handler = getOutsideEnergyHandler();
+        return handler != null ? handler.extractEnergy(outsideAccessSide(), maxExtract, simulate)
+            : super.extractEnergy(from, maxExtract, simulate);
+    }
+
+    @Override
+    public int getEnergyStored(ForgeDirection from) {
+        IEnergyHandler handler = getOutsideEnergyHandler();
+        return handler != null ? handler.getEnergyStored(outsideAccessSide()) : super.getEnergyStored(from);
+    }
+
+    @Override
+    public int getMaxEnergyStored(ForgeDirection from) {
+        IEnergyHandler handler = getOutsideEnergyHandler();
+        return handler != null ? handler.getMaxEnergyStored(outsideAccessSide()) : super.getMaxEnergyStored(from);
     }
 
     @Override

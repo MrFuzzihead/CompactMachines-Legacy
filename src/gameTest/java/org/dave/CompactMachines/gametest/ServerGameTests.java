@@ -521,6 +521,51 @@ public final class ServerGameTests {
         }
         machineWorld.setBlockToAir(x, y, z + 1);
 
+        if (tunnel.getStorageFlux() != null) {
+            tunnel.getStorageFlux()
+                .extractEnergy(Integer.MAX_VALUE, false);
+        }
+        TestEnergyHandler outsideEnergy = new TestEnergyHandler(2000);
+        overworld.setBlock(MACHINE_X, MACHINE_Y, MACHINE_Z - 1, ModBlocks.tunnel, 0, 3);
+        overworld.setTileEntity(MACHINE_X, MACHINE_Y, MACHINE_Z - 1, outsideEnergy);
+        int rfFilled = tunnel.receiveEnergy(ForgeDirection.SOUTH, 400, false);
+        GameTestSupport.check(
+            "RF inserted into the tunnel reaches the outside energy handler",
+            rfFilled == 400 && outsideEnergy.stored == 400);
+        int rfExtracted = tunnel.extractEnergy(ForgeDirection.SOUTH, 150, false);
+        GameTestSupport.check(
+            "RF extracted through the tunnel comes from the outside handler",
+            rfExtracted == 150 && outsideEnergy.stored == 250);
+        GameTestSupport.check(
+            "the tunnel does not retain a duplicate RF buffer",
+            tunnel.getStorageFlux()
+                .getEnergyStored() == 0);
+        overworld.setBlockToAir(MACHINE_X, MACHINE_Y, MACHINE_Z - 1);
+
+        TestEnergyHandler insideEnergy = new TestEnergyHandler(2000);
+        machineWorld.setBlock(x, y, z + 1, ModBlocks.tunnel, 0, 3);
+        machineWorld.setTileEntity(x, y, z + 1, insideEnergy);
+        if (machineTile instanceof TileEntityMachine) {
+            TileEntityMachine machineEntity = (TileEntityMachine) machineTile;
+            if (machineEntity.getStorageFlux(ForgeDirection.NORTH.ordinal()) != null) {
+                machineEntity.getStorageFlux(ForgeDirection.NORTH.ordinal())
+                    .extractEnergy(Integer.MAX_VALUE, false);
+            }
+            int machineRfFilled = machineEntity.receiveEnergy(ForgeDirection.NORTH, 300, false);
+            GameTestSupport.check(
+                "RF inserted into the machine face reaches the inside energy handler",
+                machineRfFilled == 300 && insideEnergy.stored == 300);
+            int machineRfExtracted = machineEntity.extractEnergy(ForgeDirection.NORTH, 100, false);
+            GameTestSupport.check(
+                "RF extracted through the machine face comes from the inside handler",
+                machineRfExtracted == 100 && insideEnergy.stored == 200);
+            GameTestSupport.check(
+                "the machine does not retain a duplicate RF buffer",
+                machineEntity.getStorageFlux(ForgeDirection.NORTH.ordinal())
+                    .getEnergyStored() == 0);
+        }
+        machineWorld.setBlockToAir(x, y, z + 1);
+
         TestItemDuct insideDuct = new TestItemDuct();
         machineWorld.setBlock(x, y, z + 1, ModBlocks.tunnel, 0, 3);
         machineWorld.setTileEntity(x, y, z + 1, insideDuct);
@@ -1018,6 +1063,49 @@ public final class ServerGameTests {
 
         GameTestSupport.check("the item duct bridge inserts the buffer stack", duct.inserted == 7);
         GameTestSupport.check("the item duct bridge drains the buffer", storage.getStackInSlot(0) == null);
+    }
+
+    private static final class TestEnergyHandler extends TileEntity implements IEnergyHandler {
+
+        private final int capacity;
+        private int stored;
+
+        private TestEnergyHandler(int capacity) {
+            this.capacity = capacity;
+        }
+
+        @Override
+        public boolean canConnectEnergy(ForgeDirection from) {
+            return true;
+        }
+
+        @Override
+        public int receiveEnergy(ForgeDirection from, int maxReceive, boolean simulate) {
+            int accepted = Math.min(maxReceive, capacity - stored);
+            if (!simulate) {
+                stored += accepted;
+            }
+            return accepted;
+        }
+
+        @Override
+        public int extractEnergy(ForgeDirection from, int maxExtract, boolean simulate) {
+            int extracted = Math.min(maxExtract, stored);
+            if (!simulate) {
+                stored -= extracted;
+            }
+            return extracted;
+        }
+
+        @Override
+        public int getEnergyStored(ForgeDirection from) {
+            return stored;
+        }
+
+        @Override
+        public int getMaxEnergyStored(ForgeDirection from) {
+            return capacity;
+        }
     }
 
     private static final class TestFluidHandler extends TileEntity implements IFluidHandler {

@@ -107,6 +107,7 @@ public class TileEntityMachine extends TileEntityCM implements ISidedInventory, 
     private final MachineStorageFacade storageFacade = new MachineStorageFacade(this);
     private final MachineItemProxy itemProxy = new MachineItemProxy(this);
     private final MachineFluidProxy fluidProxy = new MachineFluidProxy(this);
+    private final MachineEnergyProxy energyProxy = new MachineEnergyProxy(this);
 
     public static final int INVENTORY_SIZE = 6;
 
@@ -617,27 +618,27 @@ public class TileEntityMachine extends TileEntityCM implements ISidedInventory, 
 
     @Override
     public boolean canConnectEnergy(ForgeDirection from) {
-        return storageFacade.canConnectEnergy();
+        return energyProxy.canConnectEnergy(from);
     }
 
     @Override
     public int receiveEnergy(ForgeDirection from, int maxReceive, boolean simulate) {
-        return storageFacade.receiveEnergy(from, maxReceive, simulate);
+        return energyProxy.receiveEnergy(from, maxReceive, simulate);
     }
 
     @Override
     public int extractEnergy(ForgeDirection from, int maxExtract, boolean simulate) {
-        return storageFacade.extractEnergy(from, maxExtract, simulate);
+        return energyProxy.extractEnergy(from, maxExtract, simulate);
     }
 
     @Override
     public int getEnergyStored(ForgeDirection from) {
-        return storageFacade.getEnergyStored(from);
+        return energyProxy.getEnergyStored(from);
     }
 
     @Override
     public int getMaxEnergyStored(ForgeDirection from) {
-        return storageFacade.getMaxEnergyStored(from);
+        return energyProxy.getMaxEnergyStored(from);
     }
 
     public CMGridBlock getGridBlock(ForgeDirection dir) {
