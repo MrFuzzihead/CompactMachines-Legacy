@@ -48,7 +48,7 @@ import cpw.mods.fml.relauncher.Side;
     modid = Reference.MOD_ID,
     name = Reference.MOD_NAME,
     version = Reference.VERSION,
-    dependencies = "after:CoFHCore;after:IC2;after:appliedenergistics2;after:ProjRed|Transmission;after:OpenComputers;after:Waila;after:Botania;after:LookingGlass;after:Thaumcraft;after:PneumaticCraft;after:Mekanism;",
+    dependencies = "after:CoFHCore;after:IC2;after:appliedenergistics2;after:ComputerCraft;after:ProjRed|Transmission;after:OpenComputers;after:Waila;after:Botania;after:LookingGlass;after:Thaumcraft;after:PneumaticCraft;after:Mekanism;",
     guiFactory = "org.dave.CompactMachines.client.CMGuiFactory")
 public class CompactMachines {
 
@@ -93,6 +93,7 @@ public class CompactMachines {
         Reference.COFH_AVAILABLE = Loader.isModLoaded("CoFHCore");
         Reference.IC2_AVAILABLE = Loader.isModLoaded("IC2");
         Reference.AE_AVAILABLE = Loader.isModLoaded("appliedenergistics2");
+        Reference.CC_AVAILABLE = Loader.isModLoaded("ComputerCraft");
         Reference.PR_AVAILABLE = Loader.isModLoaded("ProjRed|Transmission");
         Reference.OC_AVAILABLE = Loader.isModLoaded("OpenComputers");
         Reference.BOTANIA_AVAILABLE = Loader.isModLoaded("Botania");
@@ -154,6 +155,15 @@ public class CompactMachines {
 
         if (Loader.isModLoaded("Waila")) {
             FMLInterModComms.sendMessage("Waila", "register", Reference.WAILA_CALLBACK);
+        }
+        if (Reference.CC_AVAILABLE) {
+            try {
+                Class.forName("org.dave.CompactMachines.integration.computercraft.ComputerCraftIntegration")
+                    .getMethod("register")
+                    .invoke(null);
+            } catch (ReflectiveOperationException e) {
+                LogHelper.error("Could not register the ComputerCraft peripheral provider: " + e);
+            }
         }
     }
 

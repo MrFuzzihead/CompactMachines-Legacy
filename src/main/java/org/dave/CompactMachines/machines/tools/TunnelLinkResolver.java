@@ -123,7 +123,7 @@ public final class TunnelLinkResolver {
         return outside instanceof IEnergySource ? (IEnergySource) outside : null;
     }
 
-    private static TileEntity getInsideTile(TileEntityMachine machine, int side) {
+    public static TileEntity getInsideTile(TileEntityMachine machine, int side) {
         TileEntityTunnel tunnel = findTunnel(machine, side);
         if (tunnel == null || tunnel.getWorldObj() == null) {
             return null;
@@ -138,7 +138,7 @@ public final class TunnelLinkResolver {
                 tunnel.zCoord + direction.offsetZ);
     }
 
-    private static TileEntity getOutsideTile(TileEntityTunnel tunnel) {
+    public static TileEntity getOutsideTile(TileEntityTunnel tunnel) {
         if (tunnel == null || tunnel.side < 0 || tunnel.side >= 6) {
             return null;
         }
