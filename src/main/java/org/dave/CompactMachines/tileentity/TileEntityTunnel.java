@@ -13,12 +13,20 @@ import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.FluidTankInfo;
 import net.minecraftforge.fluids.IFluidHandler;
 
+import org.dave.CompactMachines.handler.ConfigurationHandler;
+import org.dave.CompactMachines.handler.SharedStorageHandler;
+import org.dave.CompactMachines.integration.appeng.AESharedStorage;
+import org.dave.CompactMachines.integration.appeng.CMGridBlock;
 import org.dave.CompactMachines.integration.ic2.IC2EnergyHelper;
 import org.dave.CompactMachines.machines.tools.TunnelLinkResolver;
 import org.dave.CompactMachines.reference.Names;
 import org.dave.CompactMachines.reference.Reference;
 
+import appeng.api.networking.IGridHost;
+import appeng.api.networking.IGridNode;
+import appeng.api.util.AECableType;
 import cofh.api.energy.IEnergyHandler;
+import cpw.mods.fml.common.Optional;
 import ic2.api.energy.tile.IEnergySink;
 import ic2.api.energy.tile.IEnergySource;
 
@@ -26,8 +34,9 @@ import ic2.api.energy.tile.IEnergySource;
  * A wall port. Every supported resource is proxied directly to the matching face of the entangled machine or to an
  * optional transport endpoint; wall tunnels no longer contain shared buffers.
  */
+@Optional.Interface(iface = "appeng.api.networking.IGridHost", modid = "appliedenergistics2")
 public class TileEntityTunnel extends TileEntityCM
-    implements ISidedInventory, IFluidHandler, IEnergyHandler, IEnergySink, IEnergySource {
+    implements ISidedInventory, IFluidHandler, IEnergyHandler, IEnergySink, IEnergySource, IGridHost {
 
     public int coords = -1;
     public int side = -1;
@@ -35,6 +44,8 @@ public class TileEntityTunnel extends TileEntityCM
     private String originalBlockName;
     private int originalBlockMeta;
     private boolean ic2Loaded;
+    private CMGridBlock gridBlock;
+    private IGridNode gridNode;
 
     public boolean hasRoom() {
         return coords >= 0 && side >= 0 && side < 6 && worldObj != null;
@@ -95,6 +106,68 @@ public class TileEntityTunnel extends TileEntityCM
         }
     }
 
+    @Override
+    public void updateEntity() {
+        super.updateEntity();
+        if (!worldObj.isRemote && Reference.AE_AVAILABLE && ConfigurationHandler.enableIntegrationAE2) {
+            getGridNode(ForgeDirection.UNKNOWN);
+        }
+    }
+
+    private AESharedStorage getStorageAE() {
+        if (!hasRoom() || worldObj == null) {
+            return null;
+        }
+        SharedStorageHandler handler = SharedStorageHandler.instance(worldObj.isRemote);
+        return handler == null ? null : (AESharedStorage) handler.getStorage(coords, side, "appeng");
+    }
+
+    private CMGridBlock getGridBlock() {
+        if (gridBlock == null) {
+            gridBlock = new CMGridBlock(this);
+        }
+        return gridBlock;
+    }
+
+    @Optional.Method(modid = "appliedenergistics2")
+    @Override
+    public IGridNode getGridNode(ForgeDirection dir) {
+        if (worldObj == null || worldObj.isRemote || !ConfigurationHandler.enableIntegrationAE2) {
+            return null;
+        }
+        if (gridNode == null) {
+            AESharedStorage storage = getStorageAE();
+            if (storage != null) {
+                gridNode = storage.getInterfaceNode(getGridBlock());
+            }
+        }
+        return gridNode;
+    }
+
+    @Optional.Method(modid = "appliedenergistics2")
+    @Override
+    public AECableType getCableConnectionType(ForgeDirection dir) {
+        return AECableType.DENSE;
+    }
+
+    @Optional.Method(modid = "appliedenergistics2")
+    @Override
+    public void securityBreak() {}
+
+    private void destroyAE() {
+        if (!Reference.AE_AVAILABLE) {
+            return;
+        }
+        if (gridNode != null) {
+            AESharedStorage storage = getStorageAE();
+            if (storage != null) {
+                storage.destroyInterfaceNode();
+            }
+            gridNode = null;
+        }
+        gridBlock = null;
+    }
+
     private void unloadIC2() {
         if (ic2Loaded && Reference.IC2_AVAILABLE) {
             IC2EnergyHelper.unload(this);
@@ -106,12 +179,14 @@ public class TileEntityTunnel extends TileEntityCM
     public void onChunkUnload() {
         super.onChunkUnload();
         unloadIC2();
+        destroyAE();
     }
 
     @Override
     public void invalidate() {
         super.invalidate();
         unloadIC2();
+        destroyAE();
     }
 
     @Override
