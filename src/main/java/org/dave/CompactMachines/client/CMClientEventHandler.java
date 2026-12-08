@@ -72,9 +72,6 @@ public class CMClientEventHandler {
         if (item == ModItems.psd) {
             return "tooltip.cm:psd.usage";
         }
-        if (item == ModItems.tunneltool) {
-            return "tooltip.cm:tunneltool.usage";
-        }
         if (item == ModItems.shrinker || item == ModItems.enlarger) {
             return "tooltip.cm:atom.usage";
         }

@@ -54,13 +54,13 @@ Rewrite this file for the next batch after the pending checks are validated.
 
 ### 4. Tunnel wall ports
 
-**Setup:** Craft/use the Tunnel Tool; have a Compact Machine room with an interface and an inner wall.
+**Setup:** Craft a Tunnel item; have a Compact Machine room with an inner wall.
 
-- [ ] Right-click an interface with the Tunnel Tool; it is rejected and remains an interface.
+- [ ] Right-click an inner wall with the Tunnel item; it becomes a tunnel and the item is consumed.
 - [ ] Right-click an inner wall block on a room boundary; it becomes a tunnel with the correct room/side.
-- [ ] Sneak-right-click a tunnel with the Tunnel Tool to remove it.
+- [ ] Sneak-left-click a tunnel barehanded; it is removed, restored to the wall, and returns one Tunnel item.
 - [ ] Removing an interface tunnel restores the interface; removing a wall tunnel restores the inner wall.
-- [ ] A normal right-click on a tunnel with the Tunnel Tool does not remove it.
+- [ ] A normal left-click, or a sneak-left-click while holding an item, does not remove it.
 - [ ] The tunnel has no GUI and directly proxies items, fluids, RF, and EU to the matching machine face.
 - [ ] The tunnel survives save/load with the same room and side.
 - [ ] A tunnel cannot be placed on a non-room block.
@@ -75,7 +75,7 @@ Rewrite this file for the next batch after the pending checks are validated.
 - [ ] Input mode: outside redstone appears on the inside tunnel face.
 - [ ] Output mode: inside redstone powers the matching outside machine face.
 - [ ] Only one universal tunnel can be mapped to a given face.
-- [ ] Sneak-right-click with the normal tunnel tool removes it and restores the wall.
+- [ ] Sneak-left-click barehanded removes it and restores the wall.
 - [ ] The tunnel survives save/load with its room, side and redstone mode.
 
 ### 5. Spatial-grid migration

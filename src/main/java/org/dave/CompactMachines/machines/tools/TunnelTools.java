@@ -1,4 +1,4 @@
-package org.dave.CompactMachines.item;
+package org.dave.CompactMachines.machines.tools;
 
 import net.minecraft.block.Block;
 import net.minecraft.entity.player.EntityPlayer;
@@ -6,52 +6,40 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.ChunkCoordinates;
 import net.minecraft.world.World;
-import net.minecraftforge.common.util.ForgeDirection;
 
 import org.dave.CompactMachines.CompactMachines;
 import org.dave.CompactMachines.block.BlockTunnel;
+import org.dave.CompactMachines.handler.ConfigurationHandler;
 import org.dave.CompactMachines.init.ModBlocks;
 import org.dave.CompactMachines.machines.MachineSaveData;
-import org.dave.CompactMachines.reference.Names;
 import org.dave.CompactMachines.reference.Reference;
 import org.dave.CompactMachines.tileentity.TileEntityTunnel;
 
-public class ItemTunnelTool extends ItemCM {
+/** Shared placement and removal rules for the tunnel block item. */
+public final class TunnelTools {
 
-    public ItemTunnelTool() {
-        super();
-        this.setUnlocalizedName(Names.Items.TUNNELTOOL);
-        this.setMaxStackSize(1);
-    }
+    private TunnelTools() {}
 
-    @Override
-    public boolean onItemUse(ItemStack stack, EntityPlayer player, World world, int x, int y, int z, int face,
-        float hitX, float hitY, float hitZ) {
+    public static boolean placeTunnel(ItemStack stack, EntityPlayer player, World world, int x, int y, int z) {
         if (world.isRemote) {
             return true;
         }
 
         MachineSaveData data = CompactMachines.instance.machineHandler;
-        if (data == null
-            || world.provider.dimensionId != org.dave.CompactMachines.handler.ConfigurationHandler.dimensionId) {
+        if (data == null || world.provider.dimensionId != ConfigurationHandler.dimensionId) {
             return false;
         }
 
         Block currentBlock = world.getBlock(x, y, z);
         if (currentBlock == ModBlocks.tunnel) {
-            if (player == null || !player.isSneaking()) {
-                return false;
-            }
-            return removeTunnel(world, x, y, z, data);
+            return false;
+        }
+        if (currentBlock != ModBlocks.innerwall && currentBlock != ModBlocks.innerwalldecor) {
+            return false;
         }
 
-        int roomId = -1;
-        int side = -1;
-        if (currentBlock == ModBlocks.innerwall || currentBlock == ModBlocks.innerwalldecor) {
-            roomId = data.getRoomIdAt(x, y, z);
-            side = sideForWall(data, roomId, x, y, z);
-        }
-
+        int roomId = data.getRoomIdAt(x, y, z);
+        int side = sideForWall(data, roomId, x, y, z);
         if (roomId < 0 || side < 0 || !data.hasRoomSize(roomId)) {
             return false;
         }
@@ -67,9 +55,13 @@ public class ItemTunnelTool extends ItemCM {
 
         Block previousBlock = currentBlock;
         int previousMeta = world.getBlockMetadata(x, y, z);
-        world.setBlock(x, y, z, ModBlocks.tunnel, 0, 3);
+        if (!world.setBlock(x, y, z, ModBlocks.tunnel, 0, 3)) {
+            return false;
+        }
+
         TileEntity placed = world.getTileEntity(x, y, z);
         if (!(placed instanceof TileEntityTunnel)) {
+            world.setBlock(x, y, z, previousBlock, previousMeta, 3);
             return false;
         }
 
@@ -79,13 +71,25 @@ public class ItemTunnelTool extends ItemCM {
         data.setTunnel(roomId, side, x, y, z);
         tunnel.markDirty();
         world.markBlockForUpdate(x, y, z);
-        // The setBlock call above notifies neighbors before the new tunnel knows its room/side. Notify again now
-        // that it can report a valid energy/fluid/item connection, so adjacent pipes rescan this block.
+        // setBlock notified neighbours before the tunnel had its room/side. Notify again so pipes rescan.
         world.notifyBlocksOfNeighborChange(x, y, z, ModBlocks.tunnel);
+
+        if (stack != null && (player == null || !player.capabilities.isCreativeMode)) {
+            stack.stackSize--;
+        }
         return true;
     }
 
-    private static boolean removeTunnel(World world, int x, int y, int z, MachineSaveData data) {
+    public static boolean removeTunnel(World world, int x, int y, int z, EntityPlayer player) {
+        if (world.isRemote) {
+            return false;
+        }
+
+        MachineSaveData data = CompactMachines.instance.machineHandler;
+        if (data == null) {
+            return false;
+        }
+
         TileEntity tile = world.getTileEntity(x, y, z);
         Block restore = null;
         int restoreMeta = 0;
@@ -109,7 +113,6 @@ public class ItemTunnelTool extends ItemCM {
                 roomId = data.getRoomIdAt(x, y, z);
                 side = sideForWall(data, roomId, x, y, z);
             }
-
             restore = ModBlocks.innerwall;
         }
 
@@ -121,32 +124,43 @@ public class ItemTunnelTool extends ItemCM {
         }
 
         world.setBlock(x, y, z, restore, restoreMeta, 3);
-
         world.markBlockForUpdate(x, y, z);
         world.notifyBlocksOfNeighborChange(x, y, z, restore);
+
+        if (player != null) {
+            ItemStack tunnel = new ItemStack(ModBlocks.tunnel);
+            if (!player.inventory.addItemStackToInventory(tunnel)) {
+                player.dropPlayerItemWithRandomChoice(tunnel, false);
+            }
+            player.inventory.markDirty();
+        }
         return true;
     }
 
     private static int sideForWall(MachineSaveData data, int roomId, int x, int y, int z) {
+        if (roomId < 0 || !data.hasRoomSize(roomId)) {
+            return -1;
+        }
+
         ChunkCoordinates origin = data.getRoomOrigin(roomId);
         int size = Reference.getBoxSize(data.getRoomSize(roomId));
         if (x == origin.posX) {
-            return ForgeDirection.WEST.ordinal();
+            return net.minecraftforge.common.util.ForgeDirection.WEST.ordinal();
         }
         if (x == origin.posX + size) {
-            return ForgeDirection.EAST.ordinal();
+            return net.minecraftforge.common.util.ForgeDirection.EAST.ordinal();
         }
         if (z == origin.posZ) {
-            return ForgeDirection.NORTH.ordinal();
+            return net.minecraftforge.common.util.ForgeDirection.NORTH.ordinal();
         }
         if (z == origin.posZ + size) {
-            return ForgeDirection.SOUTH.ordinal();
+            return net.minecraftforge.common.util.ForgeDirection.SOUTH.ordinal();
         }
         if (y == origin.posY) {
-            return ForgeDirection.DOWN.ordinal();
+            return net.minecraftforge.common.util.ForgeDirection.DOWN.ordinal();
         }
         if (y == origin.posY + size) {
-            return ForgeDirection.UP.ordinal();
+            return net.minecraftforge.common.util.ForgeDirection.UP.ordinal();
         }
         return -1;
     }

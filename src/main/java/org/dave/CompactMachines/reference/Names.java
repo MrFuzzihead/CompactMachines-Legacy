@@ -7,7 +7,6 @@ public final class Names {
         public static final String PSD = "psd";
         public static final String SHRINKER = "shrinker";
         public static final String ENLARGER = "enlarger";
-        public static final String TUNNELTOOL = "tunneltool";
     }
 
     public static final class Blocks {

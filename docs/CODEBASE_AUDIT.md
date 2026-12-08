@@ -100,7 +100,7 @@
 > item; repositionable tunnels and the larger wall-port system remain P3 work.
 >
 > **P3 tunnel slice status (branch `feat/tunnels`):** added a tunnel block/tile that subclasses the existing
-> interface tile, a tunnel tool that creates wall-only tunnels, removal, shared room-side storage, textures,
+> interface tile, a tunnel item that creates wall-only tunnels, removal, shared room-side storage, textures,
 > recipes and tooltips. Tunnel placement is physical-face based; interfaces cannot be converted. A separate
 > universal tunnel now bridges input and output redstone signals through one mapped face. Rotation/repositioning
 > across faces and the larger wall-port system remain.
@@ -1104,7 +1104,7 @@ codebase, not a commitment.
 | Feature | 1.7.10 current | 1.12.x / CM3 | Backport priority | Effort |
 |---|---|---|---|---|
 | Machine sizes | Six metadata values; generic name; `getBoxSize` if-chain | `EnumMachineSize` with names/dimensions; per-size names/models | P2 (polish) | S |
-| Tunnels / wall ports | Six fixed interface blocks; every side is always connected | `BlockTunnel`, universal tunnel tool, up to six configurable tunnels per machine, side rotation, tunnel mapping in saved data | **P1** | M/L |
+| Tunnels / wall ports | Six fixed interface blocks; every side is always connected | `BlockTunnel` item, up to six configurable tunnels per machine, side rotation, tunnel mapping in saved data | **P1** | M/L |
 | Wall breakable/decorative | Inner wall unbreakable except creative+shrinker; decorative block separate | `BlockWall`, `BlockWallBreakable`, wall states | P2 | S |
 | Miniaturisation / field projector | None; rooms are always empty cubes | `BlockFieldProjector`, `TileEntityFieldProjector`, `MultiblockRecipes`, JSON multiblock recipes, hologram, particles | Deferred (non-functional nice-to-have) | L |
 | Room schemas/templates | None | `schema` package: JSON `Schema`, `BlockInformation`, registry, commands | P3 (admin/tooling; not player-facing without projector) | M/L |
@@ -1458,7 +1458,7 @@ RoomFaceLink {
 }
 ```
 
-Persist links in `MachineSaveData` (or a dedicated `RoomTunnelData`). The link is created when the Tunnel Tool places a tunnel and removed when the tunnel is removed.
+Persist links in `MachineSaveData` (or a dedicated `RoomTunnelData`). The link is created when the tunnel item places a tunnel and removed when the tunnel is removed.
 
 **Multi-machine note:** This fork now enforces one overworld machine per room. Tunnels therefore have one unambiguous outside machine face. The old multi-machine alternatives were:
 
@@ -1593,7 +1593,7 @@ OpenComputers, Project Red, Mekanism gas, Botania, Thaumcraft and PneumaticCraft
 
 #### Implementation status
 
-- **Complete:** one-tunnel-per-face persistence in `MachineSaveData`, duplicate rejection in `ItemTunnelTool`, and link cleanup on tunnel removal or room deletion.
+- **Complete:** one-tunnel-per-face persistence in `MachineSaveData`, duplicate rejection in `TunnelTools`, and link cleanup on tunnel removal or room deletion.
 - **Complete:** newly generated rooms are plain inner walls; they no longer contain the six preset interface blocks or interface tile entities.
 - **Complete:** direct item passthrough on wall tunnels and compact-machine faces. Both sides resolve the same wall link; machine faces use encoded sided slots so pipes reach the full adjacent inside inventory. Existing tunnels without persisted links are backfilled by scanning the room wall. No item buffer or item hopping is used on this path.
 - **Complete:** Thermal Dynamics item-duct compatibility. Ducts are not `IInventory`; they are exposed as a one-slot insertion endpoint through `IItemDuct`, and tunnel/machine faces keep a discoverable slot so duct caches connect before the opposite endpoint exists. EnderIO item conduits use the same `IItemDuct` surface. BuildCraft item pipes use `IPipeTile`/`IInjectable` and have a separate optional insertion adapter.

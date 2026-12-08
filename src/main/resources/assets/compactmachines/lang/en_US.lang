@@ -5,7 +5,6 @@ itemGroup.compactmachines=Compact Machines
 item.compactmachines:psd.name=Personal Shrinking Device
 item.compactmachines:shrinker.name=Atom Shrinking Module
 item.compactmachines:enlarger.name=Atom Enlarging Module
-item.compactmachines:tunneltool.name=Tunnel Tool
 
 # Blocks
 tile.compactmachines:machine.name=Compact Machine
@@ -37,8 +36,7 @@ tooltip.cm:machine.coords=Machine Number
 tooltip.cm:machine.upgraded=Upgraded
 tooltip.cm:machine.usage=Use a Personal Shrinking Device to enter
 tooltip.cm:creative.usage=Creative-only fake block; remove with an Atom Shrinking Module
-tooltip.cm:tunnel.usage=Right-click a room wall to place a tunnel
-tooltip.cm:tunneltool.usage=Converts a room wall into a tunnel
+tooltip.cm:tunnel.usage=Right-click a room wall to place; sneak-left-click barehanded to remove
 tooltip.cm:innerwall.usage=Protected room wall
 tooltip.cm:resizingcube.usage=Crafts Compact Machines
 tooltip.cm:psd.usage=Enters machines; opens the guide outside
@@ -76,7 +74,7 @@ nei.compactmachines.machine.2=Compact Machine: Normal size (7x7x7)\nA single blo
 nei.compactmachines.machine.3=Compact Machine: Big (9x9x9)\nA single block containing a 9x9x9 room.\n\nRight-click with a Personal Shrinking Device to enter or leave. Wall interfaces expose the side buffers.\n\nUpgrade with a Nether Star before moving it; unupgraded machines may lose their contents. Chunk loading follows the server config.
 nei.compactmachines.machine.4=Compact Machine: Giant (11x11x11)\nA single block containing an 11x11x11 room.\n\nRight-click with a Personal Shrinking Device to enter or leave. Wall interfaces expose the side buffers.\n\nUpgrade with a Nether Star before moving it; unupgraded machines may lose their contents. Chunk loading follows the server config.
 nei.compactmachines.machine.5=Compact Machine: Maximum Size (13x13x13)\nA single block containing a 13x13x13 room.\n\nRight-click with a Personal Shrinking Device to enter or leave. Wall interfaces expose the side buffers.\n\nUpgrade with a Nether Star before moving it; unupgraded machines may lose their contents. Chunk loading follows the server config.
-nei.compactmachines.tunnel=Compact Machine Tunnel\nA wall port placed on any inner-wall block. It shares the room-side item, fluid, RF and gas buffers with the matching face. Right-click the Tunnel Tool on a tunnel while sneaking to remove it.\n
+nei.compactmachines.tunnel=Compact Machine Tunnel\nA craftable wall port placed on an inner-wall block. It passes items, fluids, RF, EU, gas, mana, bundled redstone, air and essentia through to the matching machine face. Sneak-left-click it barehanded to remove it.\n
 nei.compactmachines.wall=Compact Machine Wall\nThe protected wall of a room. It cannot be placed or broken normally. Decorative and creative variants are available for building. Interfaces replace wall blocks on each side.
 nei.compactmachines.resizingcube=World Resizing Cube\nCrafting component only. Surround it with wood, iron, gold, obsidian, diamond, or a nether star to craft the matching Compact Machine size.
 nei.compactmachines.psd=Personal Shrinking Device\nRight-click a Compact Machine to enter or leave its room. Sneak-right-click inside a room to set your spawn point there.\n\nDo not lose it while inside a room.

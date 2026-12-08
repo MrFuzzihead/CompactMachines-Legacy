@@ -8,8 +8,10 @@ import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
 import net.minecraftforge.common.util.ForgeDirection;
 
+import org.dave.CompactMachines.creativetab.CreativeTabCM;
 import org.dave.CompactMachines.machines.tools.CubeTools;
 import org.dave.CompactMachines.machines.tools.RedstoneTunnelTools;
+import org.dave.CompactMachines.machines.tools.TunnelTools;
 import org.dave.CompactMachines.reference.Names;
 import org.dave.CompactMachines.tileentity.TileEntityTunnel;
 
@@ -20,6 +22,7 @@ public class BlockTunnel extends BlockProtected implements ITileEntityProvider {
         this.setBlockName(Names.Blocks.TUNNEL);
         this.setBlockTextureName(Names.Blocks.TUNNEL);
         this.setLightOpacity(1);
+        this.setCreativeTab(CreativeTabCM.CM_TAB);
     }
 
     @Override
@@ -40,6 +43,14 @@ public class BlockTunnel extends BlockProtected implements ITileEntityProvider {
     @Override
     public boolean isOpaqueCube() {
         return false;
+    }
+
+    @Override
+    public void onBlockClicked(World world, int x, int y, int z, EntityPlayer player) {
+        if (world.isRemote || player == null || !player.isSneaking() || player.getCurrentEquippedItem() != null) {
+            return;
+        }
+        TunnelTools.removeTunnel(world, x, y, z, player);
     }
 
     @Override
