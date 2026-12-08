@@ -56,7 +56,8 @@ public final class TunnelTools {
 
         Block previousBlock = currentBlock;
         int previousMeta = world.getBlockMetadata(x, y, z);
-        if (!world.setBlock(x, y, z, ModBlocks.tunnel, 0, 3)) {
+        // Encode the side in metadata so the directional texture is available on the placement update.
+        if (!world.setBlock(x, y, z, ModBlocks.tunnel, side + 1, 3)) {
             return false;
         }
 

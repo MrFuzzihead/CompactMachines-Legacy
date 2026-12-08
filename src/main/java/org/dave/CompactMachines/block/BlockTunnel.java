@@ -45,20 +45,32 @@ public class BlockTunnel extends BlockProtected implements ITileEntityProvider {
     @Override
     @SideOnly(Side.CLIENT)
     public IIcon getIcon(int side, int metadata) {
-        return blockIcon;
+        IIcon directional = directionalIcon(metadata - 1);
+        return directional == null ? blockIcon : directional;
     }
 
     @Override
     @SideOnly(Side.CLIENT)
     public IIcon getIcon(IBlockAccess world, int x, int y, int z, int side) {
+        IIcon directional = directionalIcon(world.getBlockMetadata(x, y, z) - 1);
+        if (directional != null) {
+            return directional;
+        }
+
+        // Tunnels placed before metadata stored the side keep the side in the tile entity.
         TileEntity tile = world.getTileEntity(x, y, z);
         if (tile instanceof TileEntityTunnel) {
-            int machineSide = ((TileEntityTunnel) tile).side;
-            if (machineSide >= 0 && machineSide < sideIcons.length && sideIcons[machineSide] != null) {
-                return sideIcons[machineSide];
+            directional = directionalIcon(((TileEntityTunnel) tile).side);
+            if (directional != null) {
+                return directional;
             }
         }
         return blockIcon;
+    }
+
+    @SideOnly(Side.CLIENT)
+    private IIcon directionalIcon(int machineSide) {
+        return machineSide >= 0 && machineSide < sideIcons.length ? sideIcons[machineSide] : null;
     }
 
     @Override
