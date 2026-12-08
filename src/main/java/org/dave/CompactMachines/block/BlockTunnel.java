@@ -1,9 +1,11 @@
 package org.dave.CompactMachines.block;
 
 import net.minecraft.block.ITileEntityProvider;
+import net.minecraft.client.renderer.texture.IIconRegister;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.ChatComponentText;
+import net.minecraft.util.IIcon;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
 import net.minecraftforge.common.util.ForgeDirection;
@@ -15,7 +17,12 @@ import org.dave.CompactMachines.machines.tools.TunnelTools;
 import org.dave.CompactMachines.reference.Names;
 import org.dave.CompactMachines.tileentity.TileEntityTunnel;
 
+import cpw.mods.fml.relauncher.Side;
+import cpw.mods.fml.relauncher.SideOnly;
+
 public class BlockTunnel extends BlockProtected implements ITileEntityProvider {
+
+    private final IIcon[] sideIcons = new IIcon[6];
 
     public BlockTunnel() {
         super();
@@ -23,6 +30,35 @@ public class BlockTunnel extends BlockProtected implements ITileEntityProvider {
         this.setBlockTextureName(Names.Blocks.TUNNEL);
         this.setLightOpacity(1);
         this.setCreativeTab(CreativeTabCM.CM_TAB);
+    }
+
+    @Override
+    @SideOnly(Side.CLIENT)
+    public void registerBlockIcons(IIconRegister register) {
+        blockIcon = register.registerIcon("compactmachines:tunnel");
+        String[] names = { "down", "up", "north", "south", "west", "east" };
+        for (int i = 0; i < names.length; i++) {
+            sideIcons[i] = register.registerIcon("compactmachines:tunnel_" + names[i]);
+        }
+    }
+
+    @Override
+    @SideOnly(Side.CLIENT)
+    public IIcon getIcon(int side, int metadata) {
+        return blockIcon;
+    }
+
+    @Override
+    @SideOnly(Side.CLIENT)
+    public IIcon getIcon(IBlockAccess world, int x, int y, int z, int side) {
+        TileEntity tile = world.getTileEntity(x, y, z);
+        if (tile instanceof TileEntityTunnel) {
+            int machineSide = ((TileEntityTunnel) tile).side;
+            if (machineSide >= 0 && machineSide < sideIcons.length && sideIcons[machineSide] != null) {
+                return sideIcons[machineSide];
+            }
+        }
+        return blockIcon;
     }
 
     @Override

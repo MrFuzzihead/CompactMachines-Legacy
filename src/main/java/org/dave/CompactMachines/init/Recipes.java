@@ -83,7 +83,7 @@ public class Recipes {
 
         GameRegistry.addRecipe(
             new ShapedOreRecipe(
-                new ItemStack(ModBlocks.tunnel, 2),
+                new ItemStack(ModItems.tunnel, 2),
                 "i i",
                 " x ",
                 "i i",

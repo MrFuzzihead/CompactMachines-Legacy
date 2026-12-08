@@ -1,18 +1,19 @@
 package org.dave.CompactMachines.item;
 
-import net.minecraft.block.Block;
 import net.minecraft.entity.player.EntityPlayer;
-import net.minecraft.item.ItemBlock;
 import net.minecraft.item.ItemStack;
 import net.minecraft.world.World;
 
 import org.dave.CompactMachines.machines.tools.TunnelTools;
+import org.dave.CompactMachines.reference.Names;
 
 /** The craftable tunnel item. It converts a room wall instead of placing a free-standing block. */
-public class ItemBlockTunnel extends ItemBlock {
+public class ItemTunnel extends ItemCM {
 
-    public ItemBlockTunnel(Block block) {
-        super(block);
+    public ItemTunnel() {
+        super();
+        this.setUnlocalizedName(Names.Items.TUNNEL);
+        this.setMaxStackSize(64);
     }
 
     @Override

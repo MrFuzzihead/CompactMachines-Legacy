@@ -3,6 +3,7 @@ package org.dave.CompactMachines.init;
 import org.dave.CompactMachines.item.ItemAtomEnlarger;
 import org.dave.CompactMachines.item.ItemAtomShrinker;
 import org.dave.CompactMachines.item.ItemPersonalShrinkingDevice;
+import org.dave.CompactMachines.item.ItemTunnel;
 import org.dave.CompactMachines.reference.Names;
 import org.dave.CompactMachines.reference.Reference;
 
@@ -14,10 +15,12 @@ public class ModItems {
     public static final ItemPersonalShrinkingDevice psd = new ItemPersonalShrinkingDevice();
     public static final ItemAtomShrinker shrinker = new ItemAtomShrinker();
     public static final ItemAtomEnlarger enlarger = new ItemAtomEnlarger();
+    public static final ItemTunnel tunnel = new ItemTunnel();
 
     public static void init() {
         GameRegistry.registerItem(psd, Names.Items.PSD);
         GameRegistry.registerItem(shrinker, Names.Items.SHRINKER);
         GameRegistry.registerItem(enlarger, Names.Items.ENLARGER);
+        GameRegistry.registerItem(tunnel, Names.Items.TUNNEL);
     }
 }

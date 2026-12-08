@@ -48,7 +48,7 @@ import org.dave.CompactMachines.integration.ic2.IC2EnergyHelper;
 import org.dave.CompactMachines.integration.item.BuildCraftPowerIntegration;
 import org.dave.CompactMachines.integration.item.ItemPipeIntegration;
 import org.dave.CompactMachines.item.ItemBlockMachine;
-import org.dave.CompactMachines.item.ItemBlockTunnel;
+import org.dave.CompactMachines.item.ItemTunnel;
 import org.dave.CompactMachines.machines.EntangleRegistry;
 import org.dave.CompactMachines.machines.MachineSaveData;
 import org.dave.CompactMachines.machines.tools.ChunkLoadingTools;
@@ -133,7 +133,7 @@ public final class ServerGameTests {
                     .startsWith(Reference.MOD_ID.toLowerCase() + ":"));
         }
 
-        Item[] items = { ModItems.psd, ModItems.shrinker, ModItems.enlarger };
+        Item[] items = { ModItems.psd, ModItems.shrinker, ModItems.enlarger, ModItems.tunnel };
         for (Item item : items) {
             String name = item == null ? null
                 : GameData.getItemRegistry()
@@ -151,9 +151,7 @@ public final class ServerGameTests {
         GameTestSupport.check(
             "machine item is an ItemBlockMachine",
             Item.getItemFromBlock(ModBlocks.machine) instanceof ItemBlockMachine);
-        GameTestSupport.check(
-            "tunnel item is an ItemBlockTunnel",
-            Item.getItemFromBlock(ModBlocks.tunnel) instanceof ItemBlockTunnel);
+        GameTestSupport.check("tunnel item is an ItemTunnel", ModItems.tunnel instanceof ItemTunnel);
         GameTestSupport.check("the core machine wall is protected", ModBlocks.innerwall instanceof BlockProtected);
         GameTestSupport
             .check("the decorative machine wall is breakable", !(ModBlocks.innerwalldecor instanceof BlockProtected));
@@ -422,8 +420,7 @@ public final class ServerGameTests {
             new ItemInWorldManager(machineWorld));
         placer.dimension = ConfigurationHandler.dimensionId;
         ItemStack tunnelStack = new ItemStack(ModBlocks.tunnel, 2);
-        boolean converted = Item.getItemFromBlock(ModBlocks.tunnel)
-            .onItemUse(tunnelStack, placer, machineWorld, x, y, z, 0, 0.5F, 0.5F, 0.5F);
+        boolean converted = ModItems.tunnel.onItemUse(tunnelStack, placer, machineWorld, x, y, z, 0, 0.5F, 0.5F, 0.5F);
         GameTestSupport.check("the tunnel item converts an inner wall", converted);
         GameTestSupport.check("placing a tunnel consumes one tunnel item", tunnelStack.stackSize == 1);
         GameTestSupport
@@ -692,7 +689,7 @@ public final class ServerGameTests {
         ItemStack returnedTunnel = player.inventory.getStackInSlot(0);
         GameTestSupport.check(
             "removing a tunnel returns the tunnel item",
-            returnedTunnel != null && returnedTunnel.getItem() == Item.getItemFromBlock(ModBlocks.tunnel));
+            returnedTunnel != null && returnedTunnel.getItem() == ModItems.tunnel);
         GameTestSupport.check(
             "removing a wall tunnel clears its room-face link",
             CompactMachines.instance.machineHandler.getTunnel(machineCoords, ForgeDirection.NORTH.ordinal()) == null);
@@ -1657,9 +1654,7 @@ public final class ServerGameTests {
     }
 
     private static boolean placeTunnel(World world, int x, int y, int z, EntityPlayer player) {
-        Item item = Item.getItemFromBlock(ModBlocks.tunnel);
-        return item != null
-            && item.onItemUse(new ItemStack(ModBlocks.tunnel), player, world, x, y, z, 0, 0.5F, 0.5F, 0.5F);
+        return ModItems.tunnel.onItemUse(new ItemStack(ModItems.tunnel), player, world, x, y, z, 0, 0.5F, 0.5F, 0.5F);
     }
 
     private static boolean removeTunnel(World world, int x, int y, int z, EntityPlayer player) {

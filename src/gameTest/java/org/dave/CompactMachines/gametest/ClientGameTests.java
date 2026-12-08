@@ -164,7 +164,7 @@ public final class ClientGameTests {
         checkTooltip(new ItemStack(ModBlocks.innerwall), "Protected room wall");
         checkTooltip(new ItemStack(ModBlocks.innerwalldecor), "Protected room wall");
         checkTooltip(new ItemStack(ModBlocks.resizingcube), "Crafts Compact Machines");
-        checkTooltip(new ItemStack(ModBlocks.tunnel), "Right-click a room wall to place");
+        checkTooltip(new ItemStack(ModItems.tunnel), "Right-click a room wall to place");
         checkTooltip(new ItemStack(ModItems.psd), "Enters machines; opens the guide outside");
         checkTooltip(new ItemStack(ModItems.shrinker), "Crafting component for Compact Machines");
         checkTooltip(new ItemStack(ModItems.enlarger), "Crafting component for Compact Machines");

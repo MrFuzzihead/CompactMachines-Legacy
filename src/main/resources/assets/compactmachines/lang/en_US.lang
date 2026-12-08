@@ -5,6 +5,7 @@ itemGroup.compactmachines=Compact Machines
 item.compactmachines:psd.name=Personal Shrinking Device
 item.compactmachines:shrinker.name=Atom Shrinking Module
 item.compactmachines:enlarger.name=Atom Enlarging Module
+item.compactmachines:tunnel.name=Compact Machine Tunnel
 
 # Blocks
 tile.compactmachines:machine.name=Compact Machine

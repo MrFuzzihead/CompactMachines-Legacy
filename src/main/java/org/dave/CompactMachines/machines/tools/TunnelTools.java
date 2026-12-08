@@ -11,11 +11,12 @@ import org.dave.CompactMachines.CompactMachines;
 import org.dave.CompactMachines.block.BlockTunnel;
 import org.dave.CompactMachines.handler.ConfigurationHandler;
 import org.dave.CompactMachines.init.ModBlocks;
+import org.dave.CompactMachines.init.ModItems;
 import org.dave.CompactMachines.machines.MachineSaveData;
 import org.dave.CompactMachines.reference.Reference;
 import org.dave.CompactMachines.tileentity.TileEntityTunnel;
 
-/** Shared placement and removal rules for the tunnel block item. */
+/** Shared placement and removal rules for the tunnel item. */
 public final class TunnelTools {
 
     private TunnelTools() {}
@@ -128,7 +129,7 @@ public final class TunnelTools {
         world.notifyBlocksOfNeighborChange(x, y, z, restore);
 
         if (player != null) {
-            ItemStack tunnel = new ItemStack(ModBlocks.tunnel);
+            ItemStack tunnel = new ItemStack(ModItems.tunnel);
             if (!player.inventory.addItemStackToInventory(tunnel)) {
                 player.dropPlayerItemWithRandomChoice(tunnel, false);
             }
