@@ -1,8 +1,8 @@
 package org.dave.CompactMachines.machines.tools;
 
 import net.minecraft.block.Block;
-import net.minecraft.entity.item.EntityItem;
 import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.item.ItemStack;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.ChunkCoordinates;
@@ -133,16 +133,17 @@ public final class TunnelTools {
         world.notifyBlocksOfNeighborChange(x, y, z, restore);
 
         if (player != null) {
-            // Spawn the recovered item instead of writing it straight into the inventory. Vanilla then plays the
-            // pickup animation/sound and sends the inventory slot update to the client.
-            EntityItem droppedTunnel = new EntityItem(
-                world,
-                x + 0.5D,
-                y + 0.5D,
-                z + 0.5D,
-                new ItemStack(ModItems.tunnel));
-            droppedTunnel.delayBeforeCanPickup = 0;
-            world.spawnEntityInWorld(droppedTunnel);
+            ItemStack tunnel = new ItemStack(ModItems.tunnel);
+            if (player.inventory.addItemStackToInventory(tunnel)) {
+                player.inventory.markDirty();
+                if (player instanceof EntityPlayerMP) {
+                    ((EntityPlayerMP) player).inventoryContainer.detectAndSendChanges();
+                }
+                world.playSoundAtEntity(player, "random.pop", 0.2F, 1.0F);
+            } else {
+                // Full inventory: drop it at the player, not at the wall, so it cannot fall into the room void.
+                player.dropPlayerItemWithRandomChoice(tunnel, false);
+            }
         }
         return true;
     }

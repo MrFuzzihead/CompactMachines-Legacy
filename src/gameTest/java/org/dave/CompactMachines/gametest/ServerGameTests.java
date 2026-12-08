@@ -6,7 +6,6 @@ import java.util.UUID;
 
 import net.minecraft.block.Block;
 import net.minecraft.command.ICommand;
-import net.minecraft.entity.item.EntityItem;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.init.Blocks;
@@ -683,23 +682,16 @@ public final class ServerGameTests {
         // Simulate a legacy tunnel whose tile entity was lost. Removal must still work from the tunnel block alone.
         machineWorld.removeTileEntity(x, y, z);
         player.setSneaking(true);
+        player.inventory.mainInventory[9] = new ItemStack(ModItems.tunnel, 1);
         boolean removed = ModBlocks.tunnel.onBlockActivated(machineWorld, x, y, z, player, 0, 0.5F, 0.5F, 0.5F);
         GameTestSupport.check("sneak-right-click removes a tile-less legacy tunnel", removed);
         GameTestSupport.check(
             "the removed wall tunnel restores the inner wall",
             machineWorld.getBlock(x, y, z) == ModBlocks.innerwall);
-        EntityItem returnedTunnel = null;
-        for (Object entity : machineWorld.loadedEntityList) {
-            if (entity instanceof EntityItem && ((EntityItem) entity).getEntityItem()
-                .getItem() == ModItems.tunnel) {
-                returnedTunnel = (EntityItem) entity;
-                break;
-            }
-        }
-        GameTestSupport.check("removing a tunnel spawns the tunnel item for pickup", returnedTunnel != null);
-        if (returnedTunnel != null) {
-            returnedTunnel.setDead();
-        }
+        ItemStack returnedTunnel = player.inventory.getStackInSlot(9);
+        GameTestSupport.check(
+            "removing a tunnel adds it to the existing hotbar stack",
+            returnedTunnel != null && returnedTunnel.getItem() == ModItems.tunnel && returnedTunnel.stackSize == 2);
         GameTestSupport.check(
             "removing a wall tunnel clears its room-face link",
             CompactMachines.instance.machineHandler.getTunnel(machineCoords, ForgeDirection.NORTH.ordinal()) == null);
