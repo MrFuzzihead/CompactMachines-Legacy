@@ -5,23 +5,17 @@ import java.util.List;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
-import net.minecraft.server.MinecraftServer;
 import net.minecraft.util.EnumChatFormatting;
-import net.minecraft.util.Vec3;
 import net.minecraft.world.IBlockAccess;
-import net.minecraft.world.WorldServer;
 import net.minecraftforge.common.util.Constants;
 import net.minecraftforge.common.util.ForgeDirection;
 
 import org.dave.CompactMachines.handler.ConfigurationHandler;
-import org.dave.CompactMachines.init.ModBlocks;
 import org.dave.CompactMachines.integration.appeng.AESharedStorage;
 import org.dave.CompactMachines.integration.appeng.CMGridBlock;
-import org.dave.CompactMachines.integration.bundledredstone.BRSharedStorage;
 import org.dave.CompactMachines.integration.opencomputers.OpenComputersSharedStorage;
 import org.dave.CompactMachines.integration.pneumaticcraft.PneumaticCraftSharedStorage;
 import org.dave.CompactMachines.integration.thaumcraft.ThaumcraftSharedStorage;
-import org.dave.CompactMachines.machines.tools.CubeTools;
 import org.dave.CompactMachines.reference.Reference;
 
 import appeng.api.AEApi;
@@ -29,7 +23,6 @@ import appeng.api.networking.IGridNode;
 import appeng.api.util.AECableType;
 import cpw.mods.fml.common.Optional;
 import li.cil.oc.api.network.Node;
-import mrtjp.projectred.api.ProjectRedAPI;
 import pneumaticCraft.api.tileentity.IAirHandler;
 import thaumcraft.api.aspects.Aspect;
 
@@ -121,62 +114,6 @@ public final class MachineIntegrationDelegate {
                 machine.getGridNode(dir);
             }
             connectMachineNodes();
-        }
-    }
-
-    public void updateIncomingSignals() {
-        if (!Reference.PR_AVAILABLE || !ConfigurationHandler.enableIntegrationProjectRed
-            || machine.coords < 0
-            || machine.getWorldObj() == null
-            || machine.getWorldObj().isRemote) {
-            return;
-        }
-
-        boolean needsNotify = false;
-        boolean haveChanges = false;
-        for (ForgeDirection dir : ForgeDirection.VALID_DIRECTIONS) {
-            BRSharedStorage br = machine.getStorageBR(dir.ordinal());
-            if (br == null) {
-                continue;
-            }
-
-            boolean storageChanged = false;
-            if (br.machineNeedsNotify) {
-                needsNotify = true;
-                br.machineNeedsNotify = false;
-                storageChanged = true;
-            }
-            byte[] previous = br.machineBundledSignal;
-            byte[] current = ProjectRedAPI.transmissionAPI
-                .getBundledInput(machine.getWorldObj(), machine.xCoord, machine.yCoord, machine.zCoord, dir.ordinal());
-
-            if (current != null) {
-                for (int i = 0; i < current.length; i++) {
-                    if (previous[i] != current[i]) {
-                        haveChanges = true;
-                        storageChanged = true;
-                        previous[i] = current[i];
-                    }
-                }
-            }
-
-            if (storageChanged) {
-                br.setDirty();
-            }
-        }
-
-        if (haveChanges) {
-            WorldServer machineWorld = MinecraftServer.getServer()
-                .worldServerForDimension(ConfigurationHandler.dimensionId);
-            for (ForgeDirection dir : ForgeDirection.VALID_DIRECTIONS) {
-                Vec3 pos = CubeTools.getInterfacePosition(machine.coords, machine.meta, dir);
-                machineWorld.notifyBlockChange((int) pos.xCoord, (int) pos.yCoord, (int) pos.zCoord, ModBlocks.tunnel);
-            }
-        }
-
-        if (needsNotify || haveChanges) {
-            machine.getWorldObj()
-                .notifyBlockChange(machine.xCoord, machine.yCoord, machine.zCoord, machine.blockType);
         }
     }
 
@@ -295,43 +232,6 @@ public final class MachineIntegrationDelegate {
 
     @Optional.Method(modid = "appliedenergistics2")
     public void doneMoving() {}
-
-    @Optional.Method(modid = "ProjRed|Transmission")
-    public byte[] getBundledSignal(int dir) {
-        if (!ConfigurationHandler.enableIntegrationProjectRed || machine.coords < 0 || dir < 0 || dir >= 6) {
-            return null;
-        }
-
-        BRSharedStorage storage = machine.getStorageBR(dir);
-        if (storage == null) {
-            return null;
-        }
-        byte[] current = storage.interfaceBundledSignal;
-        if (current == null) {
-            return null;
-        }
-
-        byte[] result = new byte[current.length];
-        for (int i = 0; i < current.length; i++) {
-            int a = current[i] & 255;
-            int b = storage.interfaceOutputtedSignal[i] & 255;
-            if (b > 0) {
-                continue;
-            }
-            result[i] = (byte) a;
-        }
-
-        if (!java.util.Arrays.equals(storage.machineOutputtedSignal, result)) {
-            storage.machineOutputtedSignal = result;
-            storage.setDirty();
-        }
-        return result;
-    }
-
-    @Optional.Method(modid = "ProjRed|Transmission")
-    public boolean canConnectBundled(int side) {
-        return machine.coords >= 0 && side >= 0 && side < 6 && ConfigurationHandler.enableIntegrationProjectRed;
-    }
 
     @Optional.Method(modid = "OpenComputers")
     public Node sidedNode(ForgeDirection side) {

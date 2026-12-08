@@ -28,6 +28,7 @@ import cpw.mods.fml.common.Loader;
 import ic2.api.energy.tile.IEnergySink;
 import ic2.api.energy.tile.IEnergySource;
 import mekanism.api.gas.IGasHandler;
+import mrtjp.projectred.api.IBundledEmitter;
 import vazkii.botania.api.mana.IManaBlock;
 
 /**
@@ -113,6 +114,16 @@ public final class TunnelLinkResolver {
     public static IManaBlock getOutsideManaBlock(TileEntityTunnel tunnel) {
         TileEntity outside = getOutsideTile(tunnel);
         return outside instanceof IManaBlock ? (IManaBlock) outside : null;
+    }
+
+    public static IBundledEmitter getInsideBundledEmitter(TileEntityMachine machine, int side) {
+        TileEntity inside = getInsideTile(machine, side);
+        return inside instanceof IBundledEmitter ? (IBundledEmitter) inside : null;
+    }
+
+    public static IBundledEmitter getOutsideBundledEmitter(TileEntityTunnel tunnel) {
+        TileEntity outside = getOutsideTile(tunnel);
+        return outside instanceof IBundledEmitter ? (IBundledEmitter) outside : null;
     }
 
     public static IGasHandler getInsideGasHandler(TileEntityMachine machine, int side) {

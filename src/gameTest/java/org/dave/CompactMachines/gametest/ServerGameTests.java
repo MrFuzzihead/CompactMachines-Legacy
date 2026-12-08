@@ -649,6 +649,7 @@ public final class ServerGameTests {
         checkAE2DeviceChain(tunnel);
         checkMekanismGas(tunnel);
         checkBotania(tunnel);
+        checkProjectRed(tunnel);
 
         EntityPlayerMP player = new EntityPlayerMP(
             MinecraftServer.getServer(),
@@ -1366,6 +1367,26 @@ public final class ServerGameTests {
                     MACHINE_Z);
         } catch (ReflectiveOperationException e) {
             GameTestSupport.check("the Botania game tests ran: " + e, false);
+        }
+    }
+
+    private static void checkProjectRed(TileEntityTunnel tunnel) {
+        if (!Reference.PR_AVAILABLE) {
+            return;
+        }
+        try {
+            Class.forName("org.dave.CompactMachines.gametest.ProjectRedGameTests")
+                .getMethod("check", TileEntityTunnel.class, WorldServer.class, int.class, int.class, int.class)
+                .invoke(
+                    null,
+                    tunnel,
+                    MinecraftServer.getServer()
+                        .worldServerForDimension(0),
+                    MACHINE_X,
+                    MACHINE_Y,
+                    MACHINE_Z);
+        } catch (ReflectiveOperationException e) {
+            GameTestSupport.check("the ProjectRed game tests ran: " + e, false);
         }
     }
 

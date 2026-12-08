@@ -35,6 +35,8 @@ import mekanism.api.gas.Gas;
 import mekanism.api.gas.GasStack;
 import mekanism.api.gas.IGasHandler;
 import mekanism.api.gas.ITubeConnection;
+import mrtjp.projectred.api.IBundledEmitter;
+import mrtjp.projectred.api.IBundledTile;
 import vazkii.botania.api.mana.IManaBlock;
 import vazkii.botania.api.mana.IManaPool;
 import vazkii.botania.api.mana.IManaReceiver;
@@ -46,9 +48,10 @@ import vazkii.botania.api.mana.IManaReceiver;
 @Optional.InterfaceList({ @Optional.Interface(iface = "appeng.api.networking.IGridHost", modid = "appliedenergistics2"),
     @Optional.Interface(iface = "mekanism.api.gas.IGasHandler", modid = "Mekanism"),
     @Optional.Interface(iface = "mekanism.api.gas.ITubeConnection", modid = "Mekanism"),
-    @Optional.Interface(iface = "vazkii.botania.api.mana.IManaPool", modid = "Botania") })
+    @Optional.Interface(iface = "vazkii.botania.api.mana.IManaPool", modid = "Botania"),
+    @Optional.Interface(iface = "mrtjp.projectred.api.IBundledTile", modid = "ProjRed|Transmission") })
 public class TileEntityTunnel extends TileEntityCM implements ISidedInventory, IFluidHandler, IEnergyHandler,
-    IEnergySink, IEnergySource, IGridHost, IGasHandler, ITubeConnection, IManaPool {
+    IEnergySink, IEnergySource, IGridHost, IGasHandler, ITubeConnection, IManaPool, IBundledTile {
 
     public int coords = -1;
     public int side = -1;
@@ -363,6 +366,22 @@ public class TileEntityTunnel extends TileEntityCM implements ISidedInventory, I
     public boolean isOutputtingPower() {
         IManaBlock block = TunnelLinkResolver.getOutsideManaBlock(this);
         return block instanceof IManaPool && ((IManaPool) block).isOutputtingPower();
+    }
+
+    @Optional.Method(modid = "ProjRed|Transmission")
+    @Override
+    public byte[] getBundledSignal(int dir) {
+        if (!ConfigurationHandler.enableIntegrationProjectRed) {
+            return null;
+        }
+        IBundledEmitter emitter = TunnelLinkResolver.getOutsideBundledEmitter(this);
+        return emitter == null ? null : emitter.getBundledSignal(outsideAccessSide().ordinal());
+    }
+
+    @Optional.Method(modid = "ProjRed|Transmission")
+    @Override
+    public boolean canConnectBundled(int side) {
+        return hasRoom() && ConfigurationHandler.enableIntegrationProjectRed;
     }
 
     @Override

@@ -27,7 +27,6 @@ import org.dave.CompactMachines.integration.AbstractSharedStorage;
 import org.dave.CompactMachines.integration.AbstractTransferStorage;
 import org.dave.CompactMachines.integration.appeng.AESharedStorage;
 import org.dave.CompactMachines.integration.appeng.CMGridBlock;
-import org.dave.CompactMachines.integration.bundledredstone.BRSharedStorage;
 import org.dave.CompactMachines.integration.ic2.IC2EnergyHelper;
 import org.dave.CompactMachines.integration.opencomputers.OpenComputersSharedStorage;
 import org.dave.CompactMachines.integration.pneumaticcraft.PneumaticCraftSharedStorage;
@@ -105,6 +104,7 @@ public class TileEntityMachine extends TileEntityCM implements ISidedInventory, 
     private final MachineEUProxy euProxy = new MachineEUProxy(this);
     private final MachineGasProxy gasProxy = new MachineGasProxy(this);
     private final MachineManaProxy manaProxy = new MachineManaProxy(this);
+    private final MachineBundledProxy bundledProxy = new MachineBundledProxy(this);
 
     public static final int INVENTORY_SIZE = 6;
 
@@ -224,10 +224,6 @@ public class TileEntityMachine extends TileEntityCM implements ISidedInventory, 
         }
 
         return (AESharedStorage) handler.getStorage(coords, side, entangledInstance, "appeng");
-    }
-
-    public BRSharedStorage getStorageBR(int side) {
-        return (BRSharedStorage) getStorageForSide(side, "bundledRedstone");
     }
 
     public OpenComputersSharedStorage getStorageOC(int side) {
@@ -357,10 +353,6 @@ public class TileEntityMachine extends TileEntityCM implements ISidedInventory, 
         if (!init && !isInvalid() && coords >= 0) {
             initialize();
             init = true;
-        }
-
-        if (Reference.PR_AVAILABLE) {
-            integrations.updateIncomingSignals();
         }
 
         if (Reference.PNEUMATICCRAFT_AVAILABLE) {
@@ -659,13 +651,13 @@ public class TileEntityMachine extends TileEntityCM implements ISidedInventory, 
     @Override
     @Optional.Method(modid = "ProjRed|Transmission")
     public byte[] getBundledSignal(int dir) {
-        return integrations.getBundledSignal(dir);
+        return bundledProxy.getBundledSignal(dir);
     }
 
     @Override
     @Optional.Method(modid = "ProjRed|Transmission")
     public boolean canConnectBundled(int side) {
-        return integrations.canConnectBundled(side);
+        return bundledProxy.canConnectBundled(side);
     }
 
     @Override

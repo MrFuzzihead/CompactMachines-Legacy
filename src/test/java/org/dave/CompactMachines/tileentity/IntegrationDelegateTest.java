@@ -13,7 +13,6 @@ import org.mockito.Mockito;
 public class IntegrationDelegateTest {
 
     private boolean originalThaumcraft;
-    private boolean originalProjectRed;
     private boolean originalAE;
     private boolean originalOpenComputers;
     private boolean originalPneumaticCraft;
@@ -21,13 +20,11 @@ public class IntegrationDelegateTest {
     @Before
     public void disableIntegrations() {
         originalThaumcraft = ConfigurationHandler.enableIntegrationThaumcraft;
-        originalProjectRed = ConfigurationHandler.enableIntegrationProjectRed;
         originalAE = ConfigurationHandler.enableIntegrationAE2;
         originalOpenComputers = ConfigurationHandler.enableIntegrationOpenComputers;
         originalPneumaticCraft = ConfigurationHandler.enableIntegrationPneumaticCraft;
 
         ConfigurationHandler.enableIntegrationThaumcraft = false;
-        ConfigurationHandler.enableIntegrationProjectRed = false;
         ConfigurationHandler.enableIntegrationAE2 = false;
         ConfigurationHandler.enableIntegrationOpenComputers = false;
         ConfigurationHandler.enableIntegrationPneumaticCraft = false;
@@ -36,7 +33,6 @@ public class IntegrationDelegateTest {
     @After
     public void restoreIntegrations() {
         ConfigurationHandler.enableIntegrationThaumcraft = originalThaumcraft;
-        ConfigurationHandler.enableIntegrationProjectRed = originalProjectRed;
         ConfigurationHandler.enableIntegrationAE2 = originalAE;
         ConfigurationHandler.enableIntegrationOpenComputers = originalOpenComputers;
         ConfigurationHandler.enableIntegrationPneumaticCraft = originalPneumaticCraft;
@@ -48,8 +44,6 @@ public class IntegrationDelegateTest {
         machine.coords = 0;
         MachineIntegrationDelegate delegate = new MachineIntegrationDelegate(machine);
 
-        Assert.assertFalse(delegate.canConnectBundled(0));
-        Assert.assertNull(delegate.getBundledSignal(0));
         Assert.assertNull(delegate.getAirHandler(ForgeDirection.UP));
         Assert.assertNull(delegate.getSuctionType(ForgeDirection.UP));
         Assert.assertEquals(Integer.MAX_VALUE, delegate.getMinimumSuction());
@@ -59,7 +53,6 @@ public class IntegrationDelegateTest {
     @Test
     public void enabledMachineIntegrationsForwardToTheirStorages() {
         ConfigurationHandler.enableIntegrationThaumcraft = true;
-        ConfigurationHandler.enableIntegrationProjectRed = true;
 
         TileEntityMachine machine = Mockito.mock(TileEntityMachine.class);
         machine.coords = 0;
@@ -72,7 +65,6 @@ public class IntegrationDelegateTest {
         MachineIntegrationDelegate delegate = new MachineIntegrationDelegate(machine);
 
         Assert.assertTrue(delegate.isConnectable(ForgeDirection.UP));
-        Assert.assertTrue(delegate.canConnectBundled(0));
     }
 
 }

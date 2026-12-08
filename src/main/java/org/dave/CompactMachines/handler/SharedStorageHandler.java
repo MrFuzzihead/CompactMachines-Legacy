@@ -27,7 +27,6 @@ import net.minecraftforge.event.world.WorldEvent.Save;
 import org.dave.CompactMachines.integration.AbstractBufferedStorage;
 import org.dave.CompactMachines.integration.AbstractSharedStorage;
 import org.dave.CompactMachines.integration.appeng.AESharedStorage;
-import org.dave.CompactMachines.integration.bundledredstone.BRSharedStorage;
 import org.dave.CompactMachines.integration.opencomputers.OpenComputersSharedStorage;
 import org.dave.CompactMachines.integration.pneumaticcraft.PneumaticCraftSharedStorage;
 import org.dave.CompactMachines.integration.thaumcraft.ThaumcraftSharedStorage;
@@ -94,10 +93,6 @@ public class SharedStorageHandler {
     private void registerDefaultInteractions() {
         if (Reference.AE_AVAILABLE) {
             registerModInteraction("appeng", AESharedStorage::new);
-        }
-
-        if (Reference.PR_AVAILABLE) {
-            registerModInteraction("bundledRedstone", BRSharedStorage::new);
         }
 
         if (Reference.OC_AVAILABLE) {
