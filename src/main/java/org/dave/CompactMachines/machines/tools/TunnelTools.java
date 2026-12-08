@@ -72,6 +72,7 @@ public final class TunnelTools {
         data.setTunnel(roomId, side, x, y, z);
         tunnel.markDirty();
         world.markBlockForUpdate(x, y, z);
+        world.markBlockRangeForRenderUpdate(x, y, z, x, y, z);
         // setBlock notified neighbours before the tunnel had its room/side. Notify again so pipes rescan.
         world.notifyBlocksOfNeighborChange(x, y, z, ModBlocks.tunnel);
 
@@ -126,6 +127,7 @@ public final class TunnelTools {
 
         world.setBlock(x, y, z, restore, restoreMeta, 3);
         world.markBlockForUpdate(x, y, z);
+        world.markBlockRangeForRenderUpdate(x, y, z, x, y, z);
         world.notifyBlocksOfNeighborChange(x, y, z, restore);
 
         if (player != null) {
