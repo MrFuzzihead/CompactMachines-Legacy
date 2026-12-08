@@ -242,6 +242,9 @@ public final class ClientGameTests {
                 .count();
             GameTestSupport.check("Waila registers one common interface body provider", interfaceBodies == 1);
             GameTestSupport.check(
+                "Waila registers a tunnel head provider",
+                registrations.contains("registerHeadProvider:class org.dave.CompactMachines.block.BlockTunnel"));
+            GameTestSupport.check(
                 "Waila registers the machine NBT provider",
                 registrations.contains("registerNBTProvider:class org.dave.CompactMachines.block.BlockMachine"));
         } catch (Throwable t) {

@@ -6,7 +6,7 @@
 Automated status for this revision:
 
 - `gameTestServer`: 304/304
-- `gameTestClient`: 58/58
+- `gameTestClient`: 59/59
 - `./gradlew check`: passing
 
 Rewrite this file for the next batch after the pending checks are validated.

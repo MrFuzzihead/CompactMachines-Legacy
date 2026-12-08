@@ -28,6 +28,8 @@ public class WailaHandlerTest {
         WailaHandler.callbackRegister(registrar);
 
         Mockito.verify(registrar)
+            .registerHeadProvider(Mockito.any(IWailaDataProvider.class), Mockito.eq((Class) BlockTunnel.class));
+        Mockito.verify(registrar)
             .registerBodyProvider(Mockito.any(IWailaDataProvider.class), Mockito.eq((Class) BlockTunnel.class));
     }
 

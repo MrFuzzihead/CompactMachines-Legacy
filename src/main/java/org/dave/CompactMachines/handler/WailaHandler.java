@@ -36,6 +36,7 @@ public class WailaHandler implements IWailaDataProvider {
         registrar.registerHeadProvider(instance, ModBlocks.machine.getClass());
         registrar.registerBodyProvider(instance, ModBlocks.machine.getClass());
         registrar.registerNBTProvider(instance, ModBlocks.machine.getClass());
+        registrar.registerHeadProvider(instance, ModBlocks.tunnel.getClass());
         registrar.registerBodyProvider(instance, ModBlocks.tunnel.getClass());
         registrar.registerNBTProvider(instance, ModBlocks.tunnel.getClass());
     }
