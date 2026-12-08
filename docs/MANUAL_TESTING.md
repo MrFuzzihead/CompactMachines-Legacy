@@ -58,9 +58,9 @@ Rewrite this file for the next batch after the pending checks are validated.
 
 - [ ] Right-click an inner wall with the Tunnel item; it becomes a tunnel and the item is consumed.
 - [ ] Right-click an inner wall block on a room boundary; it becomes a tunnel with the correct room/side.
-- [ ] Sneak-left-click a tunnel barehanded; it is removed, restored to the wall, and returns one Tunnel item.
+- [ ] Sneak-right-click a tunnel barehanded; it is removed, restored to the wall, and returns one Tunnel item.
 - [ ] Removing a tunnel restores its original wall or decorative wall block.
-- [ ] A normal left-click, or a sneak-left-click while holding an item, does not remove it.
+- [ ] A normal left-click, or a sneak-left-click while holding an item, does not remove it. Sneak-left-click barehanded also removes it.
 - [ ] The tunnel has no GUI and directly proxies items, fluids, RF, and EU to the matching machine face.
 - [ ] The tunnel survives save/load with the same room and side.
 - [ ] A tunnel cannot be placed on a non-room block.
@@ -75,7 +75,7 @@ Rewrite this file for the next batch after the pending checks are validated.
 - [ ] Input mode: outside redstone appears on the inside tunnel face.
 - [ ] Output mode: inside redstone powers the matching outside machine face.
 - [ ] Only one universal tunnel can be mapped to a given face.
-- [ ] Sneak-left-click barehanded removes it and restores the wall.
+- [ ] Sneak-right-click or sneak-left-click barehanded removes it and restores the wall.
 - [ ] The tunnel survives save/load with its room, side and redstone mode.
 
 ### 5. Spatial-grid migration

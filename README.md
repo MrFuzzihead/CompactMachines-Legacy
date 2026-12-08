@@ -29,7 +29,7 @@ optional integrations. There are no per-side storage buffers to configure.
 2. Craft a Tunnel and right-click a room wall to place it. Each placed tunnel consumes one item.
 3. Connect the matching outside machine face to your pipes, cables or machines.
 4. Right-click the tunnel to toggle redstone input/output mode when needed.
-5. Sneak-left-click a tunnel barehanded to remove it and recover the item.
+5. Sneak-right-click or sneak-left-click a tunnel barehanded to remove it and recover the item.
 6. Right-click the machine with the PSD again to leave the room.
 
 Don't lose your Personal Shrinking Device while you are inside a machine, or you might get trapped. Right-clicking it outside a machine opens the in-game guide.

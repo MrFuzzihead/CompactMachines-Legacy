@@ -684,8 +684,8 @@ public final class ServerGameTests {
         // Simulate a legacy tunnel whose tile entity was lost. Removal must still work from the tunnel block alone.
         machineWorld.removeTileEntity(x, y, z);
         player.setSneaking(true);
-        boolean removed = removeTunnel(machineWorld, x, y, z, player);
-        GameTestSupport.check("sneak-left-click removes a tile-less legacy tunnel", removed);
+        boolean removed = ModBlocks.tunnel.onBlockActivated(machineWorld, x, y, z, player, 0, 0.5F, 0.5F, 0.5F);
+        GameTestSupport.check("sneak-right-click removes a tile-less legacy tunnel", removed);
         GameTestSupport.check(
             "the removed wall tunnel restores the inner wall",
             machineWorld.getBlock(x, y, z) == ModBlocks.innerwall);

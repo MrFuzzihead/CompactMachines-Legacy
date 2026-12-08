@@ -56,7 +56,13 @@ public class BlockTunnel extends BlockProtected implements ITileEntityProvider {
     @Override
     public boolean onBlockActivated(World world, int x, int y, int z, EntityPlayer player, int faceHit, float hitX,
         float hitY, float hitZ) {
-        if (world.isRemote || player == null || player.isSneaking()) {
+        if (world.isRemote || player == null) {
+            return false;
+        }
+        if (player.isSneaking()) {
+            if (player.getCurrentEquippedItem() == null) {
+                return TunnelTools.removeTunnel(world, x, y, z, player);
+            }
             return false;
         }
         TileEntity tile = world.getTileEntity(x, y, z);
