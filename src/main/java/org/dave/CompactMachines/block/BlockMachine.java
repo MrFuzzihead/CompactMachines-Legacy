@@ -13,26 +13,32 @@ import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.ChatComponentTranslation;
+import net.minecraft.util.ChunkCoordinates;
 import net.minecraft.util.IIcon;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
+import net.minecraft.world.WorldServer;
 import net.minecraftforge.common.util.ForgeDirection;
 import net.minecraftforge.fluids.FluidContainerRegistry;
 
 import org.dave.CompactMachines.CompactMachines;
 import org.dave.CompactMachines.creativetab.CreativeTabCM;
 import org.dave.CompactMachines.handler.ConfigurationHandler;
-import org.dave.CompactMachines.init.ModItems;
+import org.dave.CompactMachines.handler.SharedStorageHandler;
 import org.dave.CompactMachines.item.ItemPersonalShrinkingDevice;
+import org.dave.CompactMachines.machines.MachineSaveData;
 import org.dave.CompactMachines.machines.tools.ChunkLoadingTools;
 import org.dave.CompactMachines.machines.tools.CubeTools;
+import org.dave.CompactMachines.machines.tools.RedstoneTunnelTools;
 import org.dave.CompactMachines.machines.tools.TeleportTools;
 import org.dave.CompactMachines.reference.GuiId;
 import org.dave.CompactMachines.reference.Names;
 import org.dave.CompactMachines.reference.Reference;
 import org.dave.CompactMachines.tileentity.TileEntityMachine;
+import org.dave.CompactMachines.tileentity.TileEntityTunnel;
 import org.dave.CompactMachines.utility.FluidUtils;
 import org.dave.CompactMachines.utility.WorldUtils;
 
@@ -69,7 +75,20 @@ public class BlockMachine extends BlockCM implements ITileEntityProvider {
     @SideOnly(Side.CLIENT)
     @Override
     public IIcon getIcon(int side, int metadata) {
-        return icons[metadata];
+        return icons[clampMeta(metadata)];
+    }
+
+    @SideOnly(Side.CLIENT)
+    public IIcon getIconForItem(ItemStack stack) {
+        int metadata = stack.getItemDamage();
+        if (metadata < 0 || metadata >= icons.length) {
+            metadata = 0;
+        }
+        boolean upgraded = stack.hasTagCompound() && (stack.getTagCompound()
+            .getBoolean("upgraded")
+            || stack.getTagCompound()
+                .getInteger("coords") > -1);
+        return upgraded ? iconsUpg[metadata] : icons[metadata];
     }
 
     @SideOnly(Side.CLIENT)
@@ -79,10 +98,11 @@ public class BlockMachine extends BlockCM implements ITileEntityProvider {
         if (tileEntityMachine == null) {
             return icons[0];
         } else {
+            int meta = clampMeta(tileEntityMachine.meta);
             if (tileEntityMachine.isUpgraded) {
-                return iconsUpg[tileEntityMachine.meta];
+                return iconsUpg[meta];
             } else {
-                return icons[tileEntityMachine.meta];
+                return icons[meta];
             }
         }
     }
@@ -90,7 +110,7 @@ public class BlockMachine extends BlockCM implements ITileEntityProvider {
     @Override
     public TileEntity createNewTileEntity(World world, int metaData) {
         TileEntityMachine tileEntityMachine = new TileEntityMachine();
-        tileEntityMachine.meta = metaData;
+        tileEntityMachine.meta = clampMeta(metaData);
         return tileEntityMachine;
     }
 
@@ -120,11 +140,36 @@ public class BlockMachine extends BlockCM implements ITileEntityProvider {
         if (stack.stackTagCompound.hasKey("coords")) {
             int coords = stack.stackTagCompound.getInteger("coords");
             if (coords != -1) {
+                MachineSaveData machineData = CompactMachines.instance.machineHandler;
+                if (machineData == null || !machineData.hasRoomSize(coords)
+                    || machineData.getRoomSize(coords) != tileEntityMachine.meta) {
+                    if (player instanceof EntityPlayer) {
+                        ((EntityPlayer) player)
+                            .addChatMessage(new ChatComponentTranslation("msg.message_machine_invalid_size.txt"));
+                    }
+                    stack.stackTagCompound.removeTag("coords");
+                    stack.stackTagCompound.removeTag("upgraded");
+                    tileEntityMachine.isUpgraded = false;
+                    return;
+                }
+                if (CompactMachines.instance.entangleRegistry != null
+                    && CompactMachines.instance.entangleRegistry.hasRemainingMachines(coords)) {
+                    if (player instanceof EntityPlayer) {
+                        ((EntityPlayer) player)
+                            .addChatMessage(new ChatComponentTranslation("msg.message_machine_already_in_use.txt"));
+                    }
+                    stack.stackTagCompound.removeTag("coords");
+                    stack.stackTagCompound.removeTag("upgraded");
+                    tileEntityMachine.isUpgraded = false;
+                    return;
+                }
                 tileEntityMachine.coords = coords;
+            }
+            if (coords != -1 || stack.stackTagCompound.getBoolean("upgraded")) {
                 tileEntityMachine.isUpgraded = true;
             }
 
-            if (!world.isRemote && ConfigurationHandler.adaptBiomes) {
+            if (coords != -1 && !world.isRemote && ConfigurationHandler.adaptBiomes) {
                 CubeTools.setCubeBiome(coords, CubeTools.getMachineBiome(tileEntityMachine));
             }
         }
@@ -154,11 +199,29 @@ public class BlockMachine extends BlockCM implements ITileEntityProvider {
         if (willHarvest && (world.getTileEntity(x, y, z) instanceof TileEntityMachine)) {
             final TileEntityMachine tileEntityMachine = (TileEntityMachine) world.getTileEntity(x, y, z);
 
+            MachineSaveData machineData = CompactMachines.instance.machineHandler;
+            if (player != null && machineData != null && !machineData.canAccess(tileEntityMachine.coords, player)) {
+                notifyAccessDenied(player);
+                return false;
+            }
+
             boolean result = super.removedByPlayer(world, player, x, y, z, willHarvest);
 
             if (result) {
                 if (!tileEntityMachine.isUpgraded) {
                     CubeTools.harvestMachine(tileEntityMachine, player);
+
+                    if (machineData != null && tileEntityMachine.coords >= 0) {
+                        machineData.removeRoom(tileEntityMachine.coords);
+                        SharedStorageHandler storageHandler = SharedStorageHandler.instance(false);
+                        if (storageHandler != null) {
+                            storageHandler.removeStorages(tileEntityMachine.coords);
+                        }
+                        machineData.broadcastRoomPositions();
+                        // The tile will be invalidated after this method returns; preventing deinitialize() from
+                        // recreating empty storages for a room that no longer exists.
+                        tileEntityMachine.coords = -1;
+                    }
                 }
 
                 tileEntityMachine.dropAsItem();
@@ -175,9 +238,14 @@ public class BlockMachine extends BlockCM implements ITileEntityProvider {
         if ((world.getTileEntity(x, y, z) instanceof TileEntityMachine)) {
             TileEntityMachine tileEntityMachine = (TileEntityMachine) world.getTileEntity(x, y, z);
 
-            // Disable chunk loading and remove it from the worlds NBT table
-            if (!CompactMachines.instance.entangleRegistry.hasRemainingMachines(tileEntityMachine.coords)) {
-                ChunkLoadingTools.disableMachine(tileEntityMachine);
+            // Chunk#setBlock calls breakBlock before it removes the tile entity, so the current machine is still in
+            // the entangle registry here. Unregister it first; otherwise hasRemainingMachines() always sees the
+            // machine being broken and the chunk ticket is never released.
+            if (CompactMachines.instance.entangleRegistry != null) {
+                CompactMachines.instance.entangleRegistry.removeMachineTile(tileEntityMachine);
+                if (!CompactMachines.instance.entangleRegistry.hasRemainingMachines(tileEntityMachine.coords)) {
+                    ChunkLoadingTools.disableMachine(tileEntityMachine);
+                }
             }
 
             world.removeTileEntity(x, y, z);
@@ -198,6 +266,13 @@ public class BlockMachine extends BlockCM implements ITileEntityProvider {
                 }
 
                 TileEntityMachine tileEntityMachine = (TileEntityMachine) world.getTileEntity(x, y, z);
+                MachineSaveData machineData = CompactMachines.instance.machineHandler;
+                if (tileEntityMachine.coords >= 0 && machineData != null
+                    && !machineData.canAccess(tileEntityMachine.coords, player)) {
+                    notifyAccessDenied(player);
+                    return true;
+                }
+
                 ItemStack playerStack = player.getCurrentEquippedItem();
                 NBTTagCompound stackNBT = null;
                 NBTTagCompound cmNBT = null;
@@ -245,62 +320,6 @@ public class BlockMachine extends BlockCM implements ITileEntityProvider {
                             world.markBlockForUpdate(x, y, z);
 
                             playerStack.stackSize--;
-                        } else if (playerStack.getItem() == ModItems.quantumentangler) {
-
-                            if (!ConfigurationHandler.allowEntanglement) {
-                                player.addChatMessage(
-                                    new ChatComponentTranslation("msg.message_quantum_entanglement_disabled.txt"));
-                                return true;
-                            }
-
-                            if (stackNBT != null && stackNBT.hasKey("coords") && stackNBT.hasKey("size")) {
-                                // quantumEntangler already has a compound
-                                if (tileEntityMachine.coords != -1) {
-                                    player.addChatMessage(
-                                        new ChatComponentTranslation("msg.message_machine_already_in_use.txt"));
-                                } else if (tileEntityMachine.isUpgraded == false) {
-                                    player.addChatMessage(
-                                        new ChatComponentTranslation("msg.message_machine_not_upgraded.txt"));
-                                } else {
-
-                                    int size = stackNBT.getInteger("size");
-                                    if (size != tileEntityMachine.meta) {
-                                        player.addChatMessage(
-                                            new ChatComponentTranslation("msg.message_machine_invalid_size.txt"));
-                                    } else {
-                                        int coords = stackNBT.getInteger("coords");
-                                        tileEntityMachine.coords = coords;
-
-                                        if (stackNBT.hasKey("roomname")) {
-                                            tileEntityMachine.setCustomName(stackNBT.getString("roomname"));
-                                        }
-                                        tileEntityMachine.initialize();
-                                        tileEntityMachine.markDirty();
-
-                                        WorldUtils.updateNeighborAEGrids(world, x, y, z);
-
-                                        playerStack.stackSize--;
-                                    }
-                                }
-
-                            } else if (tileEntityMachine.isUpgraded && tileEntityMachine.coords != -1) {
-                                // No "coords" tag yet and the machine is in use and upgraded
-                                // --> Save the coords
-                                NBTTagCompound nbt = new NBTTagCompound();
-                                nbt.setInteger("coords", tileEntityMachine.coords);
-                                nbt.setInteger("size", tileEntityMachine.meta);
-                                nbt.setString("roomname", tileEntityMachine.getCustomName());
-
-                                playerStack.setTagCompound(nbt);
-                            } else {
-                                if (tileEntityMachine.coords == -1) {
-                                    player.addChatMessage(
-                                        new ChatComponentTranslation("msg.message_machine_not_in_use.txt"));
-                                } else if (!tileEntityMachine.isUpgraded) {
-                                    player.addChatMessage(
-                                        new ChatComponentTranslation("msg.message_machine_not_upgraded.txt"));
-                                }
-                            }
                         } else {
                             player.openGui(CompactMachines.instance, GuiId.MACHINE.ordinal(), world, x, y, z);
                         }
@@ -313,19 +332,73 @@ public class BlockMachine extends BlockCM implements ITileEntityProvider {
         }
     }
 
-    @Override
-    public int damageDropped(int meta) {
-        return meta;
+    private static void notifyAccessDenied(EntityPlayer player) {
+        if (player instanceof EntityPlayerMP && ((EntityPlayerMP) player).playerNetServerHandler != null) {
+            player.addChatMessage(new ChatComponentTranslation("msg.message_machine_access_denied"));
+        }
     }
 
     @Override
-    public void onNeighborChange(IBlockAccess world, int x, int y, int z, int tileX, int tileY, int tileZ) {
-        super.onNeighborChange(world, x, y, z, tileX, tileY, tileZ);
+    public boolean canProvidePower() {
+        return true;
+    }
 
-        if (!(world.getTileEntity(x, y, z) instanceof TileEntityMachine)) {
+    @Override
+    public int isProvidingWeakPower(IBlockAccess blockAccess, int x, int y, int z, int side) {
+        if (!(blockAccess instanceof World) || ((World) blockAccess).isRemote) {
+            return 0;
+        }
+
+        TileEntityMachine machine = blockAccess.getTileEntity(x, y, z) instanceof TileEntityMachine
+            ? (TileEntityMachine) blockAccess.getTileEntity(x, y, z)
+            : null;
+        MachineSaveData data = CompactMachines.instance == null ? null : CompactMachines.instance.machineHandler;
+        if (machine == null || data == null || machine.coords < 0) {
+            return 0;
+        }
+
+        // The side passed to isProvidingWeakPower is the direction from the powered neighbor toward this block.
+        // Convert it back to the machine face that owns the universal tunnel.
+        ForgeDirection tunnelSide = ForgeDirection.getOrientation(side)
+            .getOpposite();
+        ChunkCoordinates tunnelPos = data.getTunnel(machine.coords, tunnelSide.ordinal());
+        if (tunnelPos == null) {
+            return 0;
+        }
+
+        WorldServer machineWorld = MinecraftServer.getServer()
+            .worldServerForDimension(ConfigurationHandler.dimensionId);
+        TileEntity tunnelTile = machineWorld == null ? null
+            : machineWorld.getTileEntity(tunnelPos.posX, tunnelPos.posY, tunnelPos.posZ);
+        if (!(tunnelTile instanceof TileEntityTunnel) || !((TileEntityTunnel) tunnelTile).isRedstoneOutput()) {
+            return 0;
+        }
+
+        return RedstoneTunnelTools.getInsideSignal(machine.coords, tunnelSide.ordinal(), tunnelPos);
+    }
+
+    @Override
+    public int isProvidingStrongPower(IBlockAccess blockAccess, int x, int y, int z, int side) {
+        return 0;
+    }
+
+    @Override
+    public void onNeighborBlockChange(World world, int x, int y, int z, Block block) {
+        if (world.isRemote || !(world.getTileEntity(x, y, z) instanceof TileEntityMachine)) {
             return;
         }
 
-        ((TileEntityMachine) world.getTileEntity(x, y, z)).onNeighborChange(world, x, y, z, tileX, tileY, tileZ);
+        TileEntityMachine machine = (TileEntityMachine) world.getTileEntity(x, y, z);
+        RedstoneTunnelTools.notifyTunnels(machine.coords);
     }
+
+    @Override
+    public int damageDropped(int meta) {
+        return clampMeta(meta);
+    }
+
+    private static int clampMeta(int meta) {
+        return meta < 0 || meta >= 6 ? 0 : meta;
+    }
+
 }

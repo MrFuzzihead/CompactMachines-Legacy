@@ -5,13 +5,18 @@ import java.io.DataOutputStream;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
-import java.lang.reflect.Constructor;
+import java.nio.file.AtomicMoveNotSupportedException;
+import java.nio.file.Files;
+import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Iterator;
 import java.util.LinkedList;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import net.minecraft.nbt.CompressedStreamTools;
 import net.minecraft.nbt.NBTTagCompound;
@@ -20,18 +25,9 @@ import net.minecraftforge.event.world.WorldEvent.Load;
 import net.minecraftforge.event.world.WorldEvent.Save;
 
 import org.dave.CompactMachines.integration.AbstractBufferedStorage;
-import org.dave.CompactMachines.integration.AbstractHoppingStorage;
 import org.dave.CompactMachines.integration.AbstractSharedStorage;
 import org.dave.CompactMachines.integration.appeng.AESharedStorage;
-import org.dave.CompactMachines.integration.botania.BotaniaSharedStorage;
-import org.dave.CompactMachines.integration.bundledredstone.BRSharedStorage;
-import org.dave.CompactMachines.integration.fluid.FluidSharedStorage;
-import org.dave.CompactMachines.integration.gas.GasSharedStorage;
-import org.dave.CompactMachines.integration.item.ItemSharedStorage;
 import org.dave.CompactMachines.integration.opencomputers.OpenComputersSharedStorage;
-import org.dave.CompactMachines.integration.pneumaticcraft.PneumaticCraftSharedStorage;
-import org.dave.CompactMachines.integration.redstoneflux.FluxSharedStorage;
-import org.dave.CompactMachines.integration.thaumcraft.ThaumcraftSharedStorage;
 import org.dave.CompactMachines.reference.Reference;
 import org.dave.CompactMachines.utility.LogHelper;
 
@@ -41,12 +37,15 @@ import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 
 public class SharedStorageHandler {
 
+    private static final int SIDE_COUNT = 6;
+
     private static SharedStorageHandler serverStorageHandler;
     private static SharedStorageHandler clientStorageHandler;
 
-    private Map<String, AbstractSharedStorage> storageMap;
+    private Map<StorageKey, AbstractSharedStorage> storageMap;
     private Map<String, List<AbstractSharedStorage>> storageList;
-    private Map<String, Class> classMap;
+    private Map<String, StorageFactory> factoryMap;
+    private Set<String> transferTypes;
 
     public final boolean client;
 
@@ -56,49 +55,32 @@ public class SharedStorageHandler {
 
     private List<AbstractSharedStorage> dirtyStorage;
     private NBTTagCompound saveTag;
+    private boolean saveTagDirty;
 
     public static SharedStorageHandler instance(boolean client) {
         return client ? clientStorageHandler : serverStorageHandler;
     }
 
     public SharedStorageHandler(boolean client) {
-        this.client = client;
+        this(client, true);
+    }
 
-        storageMap = Collections.synchronizedMap(new HashMap<String, AbstractSharedStorage>());
+    SharedStorageHandler(boolean client, boolean registerDefaults) {
+        this(client, registerDefaults, null);
+    }
+
+    SharedStorageHandler(boolean client, boolean registerDefaults, File directory) {
+        this.client = client;
+        this.saveDir = directory;
+
+        storageMap = Collections.synchronizedMap(new HashMap<StorageKey, AbstractSharedStorage>());
         storageList = Collections.synchronizedMap(new HashMap<String, List<AbstractSharedStorage>>());
         dirtyStorage = Collections.synchronizedList(new LinkedList<AbstractSharedStorage>());
-        classMap = Collections.synchronizedMap(new HashMap<String, Class>());
+        factoryMap = Collections.synchronizedMap(new HashMap<String, StorageFactory>());
+        transferTypes = new HashSet<String>();
 
-        registerModInteraction("item", ItemSharedStorage.class);
-        registerModInteraction("liquid", FluidSharedStorage.class);
-        registerModInteraction("flux", FluxSharedStorage.class);
-
-        if (Reference.MEK_AVAILABLE) {
-            registerModInteraction("gas", GasSharedStorage.class);
-        }
-
-        if (Reference.AE_AVAILABLE) {
-            registerModInteraction("appeng", AESharedStorage.class);
-        }
-
-        if (Reference.PR_AVAILABLE) {
-            registerModInteraction("bundledRedstone", BRSharedStorage.class);
-        }
-
-        if (Reference.OC_AVAILABLE) {
-            registerModInteraction("OpenComputers", OpenComputersSharedStorage.class);
-        }
-
-        if (Reference.BOTANIA_AVAILABLE) {
-            registerModInteraction("botania", BotaniaSharedStorage.class);
-        }
-
-        if (Reference.THAUMCRAFT_AVAILABLE) {
-            registerModInteraction("thaumcraft", ThaumcraftSharedStorage.class);
-        }
-
-        if (Reference.PNEUMATICCRAFT_AVAILABLE) {
-            registerModInteraction("PneumaticCraft", PneumaticCraftSharedStorage.class);
+        if (registerDefaults) {
+            registerDefaultInteractions();
         }
 
         if (!client) {
@@ -106,14 +88,36 @@ public class SharedStorageHandler {
         }
     }
 
-    public void registerModInteraction(String key, Class integrationClass) {
+    private void registerDefaultInteractions() {
+        if (Reference.AE_AVAILABLE) {
+            registerModInteraction("appeng", AESharedStorage::new);
+        }
+
+        if (Reference.OC_AVAILABLE) {
+            registerModInteraction("OpenComputers", OpenComputersSharedStorage::new);
+        }
+
+    }
+
+    public void registerModInteraction(String key, StorageFactory factory) {
+        registerModInteraction(key, factory, false);
+    }
+
+    public void registerHoppingInteraction(String key, StorageFactory factory) {
+        registerModInteraction(key, factory, true);
+    }
+
+    private void registerModInteraction(String key, StorageFactory factory, boolean hopping) {
         if (storageList.containsKey(key)) {
-            LogHelper.error("Double registration of abstract storage: " + integrationClass);
+            LogHelper.error("Double registration of abstract storage: " + key);
             return;
         }
 
         storageList.put(key, new ArrayList<AbstractSharedStorage>());
-        classMap.put(key, integrationClass);
+        factoryMap.put(key, factory);
+        if (hopping) {
+            transferTypes.add(key);
+        }
     }
 
     public void requestSave(AbstractSharedStorage storage) {
@@ -129,33 +133,81 @@ public class SharedStorageHandler {
         }
     }
 
-    public void setHoppingMode(int coord, int side, String type, int hoppingMode) {
-        AbstractSharedStorage storage = getStorage(coord, side, type);
-        if (storage instanceof AbstractHoppingStorage) {
-            ((AbstractHoppingStorage) storage).setHoppingMode(hoppingMode);
-            ((AbstractHoppingStorage) storage).setDirty();
-        }
-    }
-
-    public void setHoppingModeForAll(int coord, int side, int hoppingMode) {
-        for (String key : storageList.keySet()) {
-            setHoppingMode(coord, side, key, hoppingMode);
-        }
-    }
-
     public boolean storageExists(int coord, int side, int entangledInstance, String type) {
-        String key = coord + "|" + side + "|" + type;
+        if (!isValidLocation(coord, side) || type == null) {
+            return false;
+        }
 
-        return storageMap.containsKey(key);
+        return storageMap.containsKey(new StorageKey(coord, side, type));
     }
 
     public List<AbstractSharedStorage> getAllStorages(int coord, int side) {
+        if (!isValidLocation(coord, side)) {
+            return Collections.emptyList();
+        }
+
         List<AbstractSharedStorage> result = Lists.newArrayList();
         for (String key : storageList.keySet()) {
-            result.add(getStorage(coord, side, key));
+            AbstractSharedStorage storage = getStorage(coord, side, key);
+            if (storage != null) {
+                result.add(storage);
+            }
         }
 
         return result;
+    }
+
+    /**
+     * Returns only the storage types that can hop items/fluids/gas/RF/essentia. The tile update loops must not create
+     * AE/OC/Botania/PneumaticCraft/BR storages every tick just to discover that they are not hoppers.
+     */
+    public List<AbstractSharedStorage> getAllTransferStorages(int coord, int side) {
+        if (!isValidLocation(coord, side) || transferTypes.isEmpty()) {
+            return Collections.emptyList();
+        }
+
+        List<AbstractSharedStorage> result = Lists.newArrayList();
+        for (String type : transferTypes) {
+            AbstractSharedStorage storage = getStorage(coord, side, type);
+            if (storage != null) {
+                result.add(storage);
+            }
+        }
+
+        return result;
+    }
+
+    /**
+     * Removes every storage belonging to a deleted room and prunes the corresponding save-data keys.
+     */
+    public void removeStorages(int coord) {
+        if (coord < 0) {
+            return;
+        }
+
+        synchronized (storageMap) {
+            Iterator<Map.Entry<StorageKey, AbstractSharedStorage>> iterator = storageMap.entrySet()
+                .iterator();
+            while (iterator.hasNext()) {
+                Map.Entry<StorageKey, AbstractSharedStorage> entry = iterator.next();
+                StorageKey key = entry.getKey();
+                if (key.coord != coord) {
+                    continue;
+                }
+
+                AbstractSharedStorage storage = entry.getValue();
+                List<AbstractSharedStorage> storages = storageList.get(key.type);
+                if (storages != null) {
+                    storages.remove(storage);
+                }
+                if (saveTag != null) {
+                    saveTag.removeTag(key.toString());
+                }
+                dirtyStorage.remove(storage);
+                iterator.remove();
+            }
+        }
+        saveTagDirty = true;
     }
 
     public AbstractSharedStorage getStorage(int coord, int side, String type) {
@@ -163,27 +215,34 @@ public class SharedStorageHandler {
     }
 
     public AbstractSharedStorage getStorage(int coord, int side, int entangledInstance, String type) {
-        String key = coord + "|" + side + "|" + type;
+        if (!isValidLocation(coord, side) || type == null) {
+            return null;
+        }
+
+        StorageKey key = new StorageKey(coord, side, type);
+        String saveKey = key.toString();
 
         AbstractSharedStorage storage = storageMap.get(key);
         if (storage == null) {
-            Class<?> storageClass = classMap.get(type);
-            if (storageClass == null) {
+            StorageFactory factory = factoryMap.get(type);
+            if (factory == null) {
                 return null;
             }
 
             try {
-                Constructor constructor = storageClass
-                    .getConstructor(SharedStorageHandler.class, Integer.TYPE, Integer.TYPE);
-                storage = (AbstractSharedStorage) constructor.newInstance(this, coord, side);
-            } catch (Exception e) {
-                LogHelper.error("Could not create instance of class: " + storageClass);
-                e.printStackTrace();
+                storage = factory.create(this, coord, side);
+            } catch (RuntimeException e) {
+                LogHelper.error("Could not create storage of type '" + type + "' for " + saveKey + ": " + e);
                 return null;
             }
 
-            if (!client && saveTag.hasKey(key) && storage instanceof AbstractBufferedStorage) {
-                ((AbstractBufferedStorage) storage).loadFromTag(saveTag.getCompoundTag(key));
+            if (storage == null) {
+                LogHelper.error("Storage factory for type '" + type + "' returned null for " + saveKey);
+                return null;
+            }
+
+            if (!client && saveTag.hasKey(saveKey) && storage instanceof AbstractBufferedStorage) {
+                ((AbstractBufferedStorage) storage).loadFromTag(saveTag.getCompoundTag(saveKey));
             }
 
             storageMap.put(key, storage);
@@ -194,8 +253,18 @@ public class SharedStorageHandler {
         return storage;
     }
 
+    private static boolean isValidLocation(int coord, int side) {
+        // Room coordinates are non-negative (the first room is 0) and every machine face is 0..5. Rejecting
+        // anything else keeps uninitialised tiles and unvalidated network messages from creating global -1 /
+        // arbitrary-side storage entries. Dimension/coordinate ranges themselves remain unrestricted for
+        // EndlessIDs-compatible worlds; this is a logical room id, not a block/item/dimension id.
+        return coord >= 0 && side >= 0 && side < SIDE_COUNT;
+    }
+
     private void load() {
-        saveDir = new File(DimensionManager.getCurrentSaveRootDirectory(), Reference.MOD_ID);
+        if (saveDir == null) {
+            saveDir = new File(DimensionManager.getCurrentSaveRootDirectory(), Reference.MOD_ID);
+        }
         try {
             if (!saveDir.exists()) {
                 saveDir.mkdirs();
@@ -224,33 +293,62 @@ public class SharedStorageHandler {
         }
     }
 
-    private void save(boolean force) {
-        if (!dirtyStorage.isEmpty() || force) {
-            for (AbstractSharedStorage inv : dirtyStorage) {
+    void save(boolean force) {
+        if (saveFiles == null || saveTag == null) {
+            LogHelper.error("Shared storage save requested before the storage files were loaded.");
+            return;
+        }
 
-                String key = inv.coord + "|" + inv.side + "|" + inv.type();
-                saveTag.setTag(key, ((AbstractBufferedStorage) inv).saveToTag());
-                ((AbstractBufferedStorage) inv).setClean();
+        List<AbstractSharedStorage> toSave;
+        synchronized (dirtyStorage) {
+            if (dirtyStorage.isEmpty() && !force && !saveTagDirty) {
+                return;
+            }
+            toSave = new ArrayList<AbstractSharedStorage>(dirtyStorage);
+        }
+
+        File saveFile = saveFiles[saveTo];
+        File tempFile = new File(saveFile.getParentFile(), saveFile.getName() + ".tmp");
+        try {
+            for (AbstractSharedStorage storage : toSave) {
+                String key = storage.coord + "|" + storage.side + "|" + storage.type();
+                saveTag.setTag(key, ((AbstractBufferedStorage) storage).saveToTag());
             }
 
-            dirtyStorage.clear();
-            try {
-                File saveFile = saveFiles[saveTo];
-                if (!saveFile.exists()) {
-                    saveFile.createNewFile();
-                }
-
-                DataOutputStream dout = new DataOutputStream(new FileOutputStream(saveFile));
+            // Write a complete generation first. Only after both the data file and its lock marker are durable do we
+            // mark storages clean; the old code cleared the dirty list before writing and could lose a save on I/O
+            // failure.
+            try (DataOutputStream dout = new DataOutputStream(new FileOutputStream(tempFile))) {
                 CompressedStreamTools.writeCompressed(saveTag, dout);
-                dout.close();
-
-                FileOutputStream fout = new FileOutputStream(saveFiles[2]);
-                fout.write(saveTo);
-                fout.close();
-                saveTo ^= 1;
-            } catch (Exception e) {
-                throw new RuntimeException(e);
             }
+
+            try {
+                Files.move(
+                    tempFile.toPath(),
+                    saveFile.toPath(),
+                    StandardCopyOption.REPLACE_EXISTING,
+                    StandardCopyOption.ATOMIC_MOVE);
+            } catch (AtomicMoveNotSupportedException e) {
+                Files.move(tempFile.toPath(), saveFile.toPath(), StandardCopyOption.REPLACE_EXISTING);
+            }
+
+            try (FileOutputStream fout = new FileOutputStream(saveFiles[2])) {
+                fout.write(saveTo);
+            }
+
+            saveTo ^= 1;
+            synchronized (dirtyStorage) {
+                for (AbstractSharedStorage storage : toSave) {
+                    ((AbstractBufferedStorage) storage).setClean();
+                }
+                dirtyStorage.removeAll(toSave);
+            }
+            saveTagDirty = false;
+        } catch (Exception e) {
+            // Keep the dirty entries so the next world save retries. The previous generation remains valid because
+            // the data file is replaced atomically.
+            tempFile.delete();
+            LogHelper.error("Could not save shared storage: " + e);
         }
     }
 

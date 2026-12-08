@@ -1,16 +1,18 @@
 package org.dave.CompactMachines.machines.tools;
 
-import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
+import net.minecraft.potion.Potion;
 import net.minecraft.potion.PotionEffect;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.util.AxisAlignedBB;
+import net.minecraft.util.ChatComponentTranslation;
 import net.minecraft.util.ChunkCoordinates;
 import net.minecraft.util.Vec3;
 import net.minecraft.world.World;
 import net.minecraft.world.WorldServer;
+import net.minecraftforge.common.DimensionManager;
 
 import org.dave.CompactMachines.CompactMachines;
 import org.dave.CompactMachines.handler.ConfigurationHandler;
@@ -25,6 +27,17 @@ import org.dave.CompactMachines.utility.PlayerUtils;
 public class TeleportTools {
 
     public static void teleportPlayerToCoords(EntityPlayerMP player, int coord, boolean isReturning) {
+        teleportPlayerToCoords(player, coord, isReturning, false);
+    }
+
+    public static void teleportPlayerToCoords(EntityPlayerMP player, int coord, boolean isReturning,
+        boolean authorizedEntry) {
+        MachineSaveData machineData = CompactMachines.instance.machineHandler;
+        if (machineData != null && !machineData.canAccess(coord, player)) {
+            player.addChatMessage(new ChatComponentTranslation("msg.message_machine_access_denied"));
+            return;
+        }
+
         // LogHelper.info("Teleporting player to: " + coord);
         NBTTagCompound playerNBT = player.getEntityData();
 
@@ -38,6 +51,10 @@ public class TeleportTools {
         }
 
         if (player.dimension != ConfigurationHandler.dimensionId) {
+            if (authorizedEntry && !ConfigurationHandler.allowEnterWithoutPSD) {
+                playerNBT.setBoolean("isUsingPSD", true);
+            }
+
             cmNBT.setInteger("oldDimension", player.dimension);
             cmNBT.setDouble("oldPosX", player.posX);
             cmNBT.setDouble("oldPosY", player.posY);
@@ -109,7 +126,12 @@ public class TeleportTools {
     }
 
     public static void teleportPlayerToMachineWorld(EntityPlayerMP player, TileEntityMachine machine) {
-        int coords = CompactMachines.instance.machineHandler.createOrGetChunk(machine);
+        MachineSaveData machineData = CompactMachines.instance.machineHandler;
+        int coords = machineData.createOrGetChunk(machine, player);
+        if (coords < 0) {
+            return;
+        }
+        machineData.broadcastRoomPositions();
         teleportPlayerToCoords(player, coords, false);
     }
 
@@ -162,6 +184,16 @@ public class TeleportTools {
                 targetZ = cc.posZ;
             }
 
+        if (targetDimension == ConfigurationHandler.dimensionId
+            || !DimensionManager.isDimensionRegistered(targetDimension)) {
+            ChunkCoordinates spawn = MinecraftServer.getServer()
+                .worldServerForDimension(0).provider.getRandomizedSpawnPoint();
+            targetDimension = 0;
+            targetX = spawn.posX;
+            targetY = spawn.posY;
+            targetZ = spawn.posZ;
+        }
+
         MinecraftServer.getServer()
             .getConfigurationManager()
             .transferPlayerToDimension(
@@ -201,13 +233,14 @@ public class TeleportTools {
     private static double[] findBestSpawnLocation(WorldServer machineWorld, int coord) {
         int size = Reference.getBoxSize(CompactMachines.instance.machineHandler.getRoomSize(coord));
 
-        int posX1 = coord * ConfigurationHandler.cubeDistance + 1;
-        int posY1 = 40 + 1;
-        int posZ1 = 1;
+        ChunkCoordinates origin = CompactMachines.instance.machineHandler.getRoomOrigin(coord);
+        int posX1 = origin.posX + 1;
+        int posY1 = origin.posY + 1;
+        int posZ1 = origin.posZ + 1;
 
-        int posX2 = coord * ConfigurationHandler.cubeDistance + size - 1;
-        int posY2 = 40 + size - 1;
-        int posZ2 = size - 1;
+        int posX2 = origin.posX + size - 1;
+        int posY2 = origin.posY + size - 1;
+        int posZ2 = origin.posZ + size - 1;
 
         int minX = Math.min(posX1, posX2);
         int minY = Math.min(posY1, posY2);
@@ -231,16 +264,22 @@ public class TeleportTools {
     }
 
     public static void checkPlayerPositions() {
+        if (CompactMachines.instance.machineHandler == null) {
+            return;
+        }
         World worldObj = CompactMachines.instance.machineHandler.getWorld();
+        if (worldObj == null) {
+            return;
+        }
         if (worldObj.getTotalWorldTime() % 10 == 0) {
             for (int i = 0; i < worldObj.playerEntities.size(); i++) {
-                if (worldObj.playerEntities.get(i) instanceof EntityPlayer) {
-                    EntityPlayer player = (EntityPlayer) worldObj.playerEntities.get(i);
+                if (worldObj.playerEntities.get(i) instanceof EntityPlayerMP) {
+                    EntityPlayerMP player = (EntityPlayerMP) worldObj.playerEntities.get(i);
 
                     // Protect against falling into the void
                     if (player.posY < 10) {
                         player.fallDistance = 0;
-                        teleportPlayerOutOfMachineDimension((EntityPlayerMP) player);
+                        teleportPlayerOutOfMachineDimension(player);
                         continue;
                     }
 
@@ -269,11 +308,11 @@ public class TeleportTools {
 
                     AxisAlignedBB bb = CubeTools.getBoundingBoxForCube(lastCoord, roomSize);
                     if (!bb.isVecInside(Vec3.createVectorHelper(player.posX, player.posY, player.posZ))) {
-                        teleportPlayerToCoords((EntityPlayerMP) player, lastCoord, true);
+                        teleportPlayerToCoords(player, lastCoord, true);
 
                         // Add potion effects for 200 ticks
-                        player.addPotionEffect(new PotionEffect(2, 200, 5, false)); // Slowness
-                        player.addPotionEffect(new PotionEffect(9, 200, 5, false)); // Nausea
+                        player.addPotionEffect(new PotionEffect(Potion.moveSlowdown.id, 200, 5, false)); // Slowness
+                        player.addPotionEffect(new PotionEffect(Potion.confusion.id, 200, 5, false)); // Nausea
                     }
                 }
             }

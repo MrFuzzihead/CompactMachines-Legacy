@@ -21,6 +21,11 @@ public class ItemPersonalShrinkingDevice extends ItemCM {
 
     @Override
     public ItemStack onItemRightClick(ItemStack itemStack, World world, EntityPlayer entityPlayer) {
+        if (world.isRemote && world.provider.dimensionId != ConfigurationHandler.dimensionId) {
+            CompactMachines.proxy.openPSDGuide();
+            return itemStack;
+        }
+
         if (!world.isRemote && entityPlayer instanceof EntityPlayerMP) {
             EntityPlayerMP serverPlayer = (EntityPlayerMP) entityPlayer;
 

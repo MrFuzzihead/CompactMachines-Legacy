@@ -1,9 +1,7 @@
 package org.dave.CompactMachines.network;
 
-import net.minecraftforge.common.DimensionManager;
-
 import org.dave.CompactMachines.handler.ConfigurationHandler;
-import org.dave.CompactMachines.machines.world.WorldProviderMachines;
+import org.dave.CompactMachines.machines.world.DimensionRegistration;
 import org.dave.CompactMachines.utility.LogHelper;
 
 import cpw.mods.fml.common.network.simpleimpl.IMessage;
@@ -20,6 +18,7 @@ public class MessageConfiguration implements IMessage, IMessageHandler<MessageCo
         LogHelper.info("Receiving configuration from server");
         ConfigurationHandler.isServerConfig = true;
         ConfigurationHandler.dimensionId = buf.readInt();
+        ConfigurationHandler.dimensionTypeId = buf.readInt();
         ConfigurationHandler.capacityRF = buf.readInt();
         ConfigurationHandler.capacityFluid = buf.readInt();
         ConfigurationHandler.capacityGas = buf.readInt();
@@ -31,6 +30,7 @@ public class MessageConfiguration implements IMessage, IMessageHandler<MessageCo
     @Override
     public void toBytes(ByteBuf buf) {
         buf.writeInt(ConfigurationHandler.dimensionId);
+        buf.writeInt(ConfigurationHandler.dimensionTypeId);
         buf.writeInt(ConfigurationHandler.capacityRF);
         buf.writeInt(ConfigurationHandler.capacityFluid);
         buf.writeInt(ConfigurationHandler.capacityGas);
@@ -40,9 +40,7 @@ public class MessageConfiguration implements IMessage, IMessageHandler<MessageCo
 
     @Override
     public IMessage onMessage(MessageConfiguration message, MessageContext ctx) {
-        LogHelper.info("Registering dimension " + ConfigurationHandler.dimensionId + " on client side");
-        DimensionManager.registerProviderType(ConfigurationHandler.dimensionId, WorldProviderMachines.class, true);
-        DimensionManager.registerDimension(ConfigurationHandler.dimensionId, ConfigurationHandler.dimensionId);
+        DimensionRegistration.ensureClientDimension(ConfigurationHandler.dimensionId);
         return null;
     }
 

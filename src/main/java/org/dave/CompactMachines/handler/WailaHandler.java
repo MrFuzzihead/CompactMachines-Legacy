@@ -16,10 +16,13 @@ import net.minecraft.util.StatCollector;
 import net.minecraft.world.World;
 import net.minecraftforge.common.util.ForgeDirection;
 
+import org.dave.CompactMachines.CompactMachines;
 import org.dave.CompactMachines.init.ModBlocks;
-import org.dave.CompactMachines.tileentity.TileEntityInterface;
+import org.dave.CompactMachines.machines.MachineSaveData;
 import org.dave.CompactMachines.tileentity.TileEntityMachine;
+import org.dave.CompactMachines.tileentity.TileEntityTunnel;
 
+import mcp.mobius.waila.api.ITaggedList;
 import mcp.mobius.waila.api.IWailaConfigHandler;
 import mcp.mobius.waila.api.IWailaDataAccessor;
 import mcp.mobius.waila.api.IWailaDataProvider;
@@ -31,7 +34,9 @@ public class WailaHandler implements IWailaDataProvider {
         WailaHandler instance = new WailaHandler();
         registrar.registerHeadProvider(instance, ModBlocks.machine.getClass());
         registrar.registerBodyProvider(instance, ModBlocks.machine.getClass());
-        registrar.registerBodyProvider(instance, ModBlocks.interfaceblock.getClass());
+        registrar.registerNBTProvider(instance, ModBlocks.machine.getClass());
+        registrar.registerBodyProvider(instance, ModBlocks.tunnel.getClass());
+        registrar.registerNBTProvider(instance, ModBlocks.tunnel.getClass());
     }
 
     @Override
@@ -62,54 +67,47 @@ public class WailaHandler implements IWailaDataProvider {
     public List<String> getWailaBody(ItemStack itemStack, List<String> currenttip, IWailaDataAccessor accessor,
         IWailaConfigHandler config) {
         TileEntity te = accessor.getTileEntity();
+        NBTTagCompound data = accessor.getNBTData();
 
         if (te instanceof TileEntityMachine) {
             TileEntityMachine machine = (TileEntityMachine) te;
+            int room = data != null && data.hasKey("room") ? data.getInteger("room") : machine.coords;
+            if (room >= 0) {
+                currenttip.add(label("waila.cm.room", "#" + room));
+            }
 
-            if (machine.hasCustomName() && machine.coords != -1
-                && !machine.getCustomName()
-                    .equals("Compact Machine")) {
+            if (machine.hasCustomName() && !machine.getCustomName()
+                .equals("Compact Machine")) {
                 currenttip.add(ITALIC + machine.getCustomName() + RESET);
             }
 
-            String langStr = "tooltip.cm:machine.size.zero";
-            switch (machine.meta) {
-                case 0:
-                    langStr = "tooltip.cm:machine.size.zero";
-                    break;
-                case 1:
-                    langStr = "tooltip.cm:machine.size.one";
-                    break;
-                case 2:
-                    langStr = "tooltip.cm:machine.size.two";
-                    break;
-                case 3:
-                    langStr = "tooltip.cm:machine.size.three";
-                    break;
-                case 4:
-                    langStr = "tooltip.cm:machine.size.four";
-                    break;
-                case 5:
-                    langStr = "tooltip.cm:machine.size.five";
-                    break;
-                default:
-                    break;
+            currenttip.add(label("waila.cm.size", sizeName(machine.meta)));
+            if (machine.isUpgraded) {
+                currenttip.add(label("waila.cm.upgraded", "yes"));
             }
 
-            String direction = accessor.getSide()
-                .toString();
-            direction = direction.substring(0, 1) + direction.substring(1)
-                .toLowerCase();
-            currenttip.add(YELLOW + "Side: " + RESET + direction);
-            currenttip.add(YELLOW + "Size: " + RESET + StatCollector.translateToLocal(langStr));
-        } else if (te instanceof TileEntityInterface) {
-            TileEntityInterface interf = (TileEntityInterface) te;
-            if (interf.side != -1) {
-                String direction = ForgeDirection.getOrientation(interf.side)
-                    .toString();
-                direction = direction.substring(0, 1) + direction.substring(1)
-                    .toLowerCase();
-                currenttip.add(YELLOW + "Side: " + RESET + direction);
+            if (data != null && data.hasKey("owner")
+                && !data.getString("owner")
+                    .isEmpty()) {
+                currenttip.add(label("waila.cm.owner", data.getString("owner")));
+            }
+            if (data != null && data.getBoolean("locked")) {
+                currenttip.add(label("waila.cm.locked", "yes"));
+            }
+
+            String direction = sideName(
+                accessor.getSide()
+                    .ordinal());
+            currenttip.add(label("waila.cm.side", direction));
+        } else if (te instanceof TileEntityTunnel) {
+            TileEntityTunnel tunnel = (TileEntityTunnel) te;
+            int room = data != null && data.hasKey("room") ? data.getInteger("room") : tunnel.coords;
+            int side = data != null && data.hasKey("side") ? data.getInteger("side") : tunnel.side;
+            if (room >= 0) {
+                currenttip.add(label("waila.cm.room", "#" + room));
+            }
+            if (side >= 0 && side < 6) {
+                currenttip.add(label("waila.cm.side", sideName(side)));
             }
         }
 
@@ -119,13 +117,83 @@ public class WailaHandler implements IWailaDataProvider {
     @Override
     public List<String> getWailaTail(ItemStack itemStack, List<String> currenttip, IWailaDataAccessor accessor,
         IWailaConfigHandler config) {
+        TileEntity te = accessor.getTileEntity();
+        if (te instanceof TileEntityMachine || te instanceof TileEntityTunnel) {
+            removeLegacyRFDisplay(currenttip);
+        }
         return currenttip;
+    }
+
+    @SuppressWarnings("rawtypes")
+    private static void removeLegacyRFDisplay(List<String> tooltip) {
+        if (tooltip instanceof ITaggedList) {
+            ((ITaggedList) tooltip).removeEntries("RFEnergyStorage");
+        }
     }
 
     @Override
     public NBTTagCompound getNBTData(EntityPlayerMP player, TileEntity te, NBTTagCompound tag, World world, int x,
         int y, int z) {
-        return null;
+        NBTTagCompound data = tag == null ? new NBTTagCompound() : tag;
+        if (te instanceof TileEntityMachine) {
+            TileEntityMachine machine = (TileEntityMachine) te;
+            data.setInteger("room", machine.coords);
+            data.setInteger("size", machine.meta);
+            data.setBoolean("upgraded", machine.isUpgraded);
+            MachineSaveData saveData = CompactMachines.instance == null ? null
+                : CompactMachines.instance.machineHandler;
+            if (saveData != null && machine.coords >= 0) {
+                String owner = saveData.getRoomOwnerName(machine.coords);
+                if (owner != null) {
+                    data.setString("owner", owner);
+                }
+                data.setBoolean("locked", saveData.isLocked(machine.coords));
+            }
+        } else if (te instanceof TileEntityTunnel) {
+            TileEntityTunnel tunnel = (TileEntityTunnel) te;
+            data.setInteger("room", tunnel.coords);
+            data.setInteger("side", tunnel.side);
+        }
+        return data;
+    }
+
+    private static String label(String key, String value) {
+        return YELLOW + StatCollector.translateToLocal(key) + ": " + RESET + value;
+    }
+
+    private static String sideName(int side) {
+        String direction = ForgeDirection.getOrientation(side)
+            .toString();
+        return direction.substring(0, 1) + direction.substring(1)
+            .toLowerCase();
+    }
+
+    private static String sizeName(int meta) {
+        String key;
+        switch (meta) {
+            case 0:
+                key = "tooltip.cm:machine.size.zero";
+                break;
+            case 1:
+                key = "tooltip.cm:machine.size.one";
+                break;
+            case 2:
+                key = "tooltip.cm:machine.size.two";
+                break;
+            case 3:
+                key = "tooltip.cm:machine.size.three";
+                break;
+            case 4:
+                key = "tooltip.cm:machine.size.four";
+                break;
+            case 5:
+                key = "tooltip.cm:machine.size.five";
+                break;
+            default:
+                key = "tooltip.cm:machine.size.zero";
+                break;
+        }
+        return StatCollector.translateToLocal(key);
     }
 
 }

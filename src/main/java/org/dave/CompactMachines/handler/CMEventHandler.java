@@ -1,45 +1,25 @@
 package org.dave.CompactMachines.handler;
 
-import net.minecraft.block.Block;
 import net.minecraft.entity.player.EntityPlayerMP;
-import net.minecraft.item.ItemBlock;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.network.NetHandlerPlayServer;
 import net.minecraft.potion.Potion;
 import net.minecraft.potion.PotionEffect;
-import net.minecraft.util.EnumChatFormatting;
-import net.minecraftforge.common.DimensionManager;
-import net.minecraftforge.event.entity.player.ItemTooltipEvent;
+import net.minecraftforge.event.entity.player.PlayerSleepInBedEvent;
 import net.minecraftforge.event.world.WorldEvent;
 
 import org.dave.CompactMachines.CompactMachines;
-import org.dave.CompactMachines.init.ModBlocks;
 import org.dave.CompactMachines.machines.MachineSaveData;
 import org.dave.CompactMachines.network.MessageConfiguration;
+import org.dave.CompactMachines.network.MessageMachinePositions;
 import org.dave.CompactMachines.network.PacketHandler;
-import org.dave.CompactMachines.reference.Reference;
 import org.dave.CompactMachines.utility.LogHelper;
 
-import cpw.mods.fml.client.event.ConfigChangedEvent;
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 import cpw.mods.fml.common.gameevent.PlayerEvent;
 import cpw.mods.fml.common.network.FMLNetworkEvent;
 
 public class CMEventHandler {
-
-    @SubscribeEvent
-    public void onItemTooltip(ItemTooltipEvent event) {
-        if (event.itemStack.getItem() instanceof ItemBlock) {
-            ItemBlock itemblock = (ItemBlock) event.itemStack.getItem();
-            Block holding = itemblock.field_150939_a;
-            if (holding == ModBlocks.interfaceblockcreative || holding == ModBlocks.innerwallcreative) {
-                event.toolTip.add(EnumChatFormatting.DARK_GREEN + "-- Creative Mode Fake Block --");
-                event.toolTip.add(EnumChatFormatting.RED + "You can only remove these blocks");
-                event.toolTip.add(EnumChatFormatting.RED + "while holding an Atom Shrinking");
-                event.toolTip.add(EnumChatFormatting.RED + "Module in Creative mode!");
-            }
-        }
-    }
 
     @SubscribeEvent
     public void onClientConnect(FMLNetworkEvent.ServerConnectionFromClientEvent event) {
@@ -49,19 +29,6 @@ public class CMEventHandler {
 
             LogHelper.info("Sending configuration to client: " + player.getDisplayName());
             event.manager.scheduleOutboundPacket(PacketHandler.INSTANCE.getPacketFrom(new MessageConfiguration()));
-        }
-    }
-
-    @SubscribeEvent
-    public void onClientDisconnect(FMLNetworkEvent.ClientDisconnectionFromServerEvent event) {
-        if (ConfigurationHandler.isServerConfig) {
-            LogHelper.info("Unregistering dimension " + ConfigurationHandler.dimensionId + " on client side");
-            DimensionManager.unregisterDimension(ConfigurationHandler.dimensionId);
-            DimensionManager.unregisterProviderType(ConfigurationHandler.dimensionId);
-
-            ConfigurationHandler.reload();
-            ConfigurationHandler.isServerConfig = false;
-            LogHelper.info("Restored original dimension id: " + ConfigurationHandler.dimensionId);
         }
     }
 
@@ -80,6 +47,35 @@ public class CMEventHandler {
 
             event.world.mapStorage.setData("MachineHandler", machineHandler);
             CompactMachines.instance.machineHandler = machineHandler;
+        }
+    }
+
+    @SubscribeEvent
+    public void playerLoggedIn(PlayerEvent.PlayerLoggedInEvent event) {
+        if (!(event.player instanceof EntityPlayerMP) || CompactMachines.instance.machineHandler == null) {
+            return;
+        }
+
+        MachineSaveData data = CompactMachines.instance.machineHandler;
+        PacketHandler.INSTANCE.sendTo(
+            new MessageMachinePositions(data.getRoomPositions(), data.getRoomSizes()),
+            (EntityPlayerMP) event.player);
+    }
+
+    @SubscribeEvent
+    public void playerSleepInBed(PlayerSleepInBedEvent event) {
+        if (event.entityPlayer == null || event.entityPlayer.worldObj == null
+            || event.entityPlayer.worldObj.provider.dimensionId != ConfigurationHandler.dimensionId) {
+            return;
+        }
+        if (!ConfigurationHandler.allowRespawning) {
+            event.result = net.minecraft.entity.player.EntityPlayer.EnumStatus.NOT_POSSIBLE_HERE;
+            event.entityPlayer
+                .addChatMessage(new net.minecraft.util.ChatComponentTranslation("hint.cm.cant_sleep_here"));
+            return;
+        }
+        if (CompactMachines.instance.machineHandler != null) {
+            CompactMachines.instance.machineHandler.setBedLocation(event.entityPlayer);
         }
     }
 
@@ -106,10 +102,4 @@ public class CMEventHandler {
         }
     }
 
-    @SubscribeEvent
-    public void onConfigChanged(ConfigChangedEvent.OnConfigChangedEvent event) {
-        if (event.modID.equals(Reference.MOD_ID)) {
-            ConfigurationHandler.saveConfiguration();
-        }
-    }
 }

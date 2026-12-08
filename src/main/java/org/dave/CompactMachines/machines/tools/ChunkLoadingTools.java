@@ -1,9 +1,11 @@
 package org.dave.CompactMachines.machines.tools;
 
-import java.util.ArrayList;
-import java.util.Iterator;
+import java.util.Collections;
+import java.util.IdentityHashMap;
+import java.util.Set;
 
 import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.util.ChunkCoordinates;
 import net.minecraft.world.ChunkCoordIntPair;
 import net.minecraft.world.World;
 import net.minecraftforge.common.ForgeChunkManager;
@@ -13,72 +15,47 @@ import net.minecraftforge.common.ForgeChunkManager.Type;
 import org.dave.CompactMachines.CompactMachines;
 import org.dave.CompactMachines.handler.ConfigurationHandler;
 import org.dave.CompactMachines.tileentity.TileEntityMachine;
+import org.dave.CompactMachines.utility.LogHelper;
 
 import com.google.common.collect.ImmutableSetMultimap;
 
 public class ChunkLoadingTools {
+
+    private static final String TICKET_COORDS = "coords";
+    private static final String TICKET_USED_CHUNKS = "usedChunks";
 
     public static void disableMachine(TileEntityMachine machine) {
         disableMachine(machine.coords);
     }
 
     public static void disableMachine(int coords) {
-        if (coords == -1) {
+        if (coords < 0 || CompactMachines.instance.machineHandler == null) {
             return;
         }
 
-        // Find the ticket that is being used for this machines chunk
         World worldObj = CompactMachines.instance.machineHandler.getWorld();
-        ImmutableSetMultimap<ChunkCoordIntPair, Ticket> existingTickets = ForgeChunkManager
-            .getPersistentChunksFor(worldObj);
+        if (worldObj == null) {
+            return;
+        }
 
-        Iterator ticketIterator = existingTickets.values()
-            .iterator();
-        ArrayList<Integer> visitedTickets = new ArrayList<Integer>();
-        while (ticketIterator.hasNext()) {
-            Ticket ticket = (Ticket) ticketIterator.next();
-            if (visitedTickets.contains(ticket.hashCode())) {
+        for (Ticket ticket : uniqueTickets(worldObj)) {
+            int[] ticketCoords = getTicketCoords(ticket);
+            int slot = ChunkTicketData.findSlot(ticketCoords, coords);
+            if (slot < 0) {
                 continue;
             }
 
-            visitedTickets.add(ticket.hashCode());
+            ForgeChunkManager.unforceChunk(ticket, roomChunk(coords));
+            ticketCoords[slot] = -1;
 
-            NBTTagCompound data = ticket.getModData();
-            if (data.hasKey("coords")) {
-                int[] nbtCoords = data.getIntArray("coords");
-
-                boolean foundMatch = false;
-                for (int i = 0; i < nbtCoords.length; i++) {
-                    if (nbtCoords[i] != coords) {
-                        continue;
-                    }
-
-                    // LogHelper.info("Unforcing chunk for room: " + machine.coords);
-                    ForgeChunkManager.unforceChunk(
-                        ticket,
-                        new ChunkCoordIntPair((coords * ConfigurationHandler.cubeDistance) >> 4, 0 >> 4));
-
-                    int usedChunks = 0;
-                    if (data.hasKey("usedChunks")) {
-                        usedChunks = data.getInteger("usedChunks");
-                    }
-
-                    if (usedChunks < 2) {
-                        ForgeChunkManager.releaseTicket(ticket);
-                    } else {
-                        nbtCoords[i] = -1;
-                        data.setInteger("usedChunks", usedChunks - 1);
-                        data.setIntArray("coords", nbtCoords);
-                    }
-
-                    foundMatch = true;
-                    break;
-                }
-
-                if (foundMatch) {
-                    break;
-                }
+            if (ChunkTicketData.countUsedSlots(ticketCoords) == 0) {
+                ForgeChunkManager.releaseTicket(ticket);
+            } else {
+                saveTicketCoords(ticket, ticketCoords);
             }
+
+            CompactMachines.instance.machineHandler.markDirty();
+            return;
         }
 
         CompactMachines.instance.machineHandler.markDirty();
@@ -89,34 +66,18 @@ public class ChunkLoadingTools {
     }
 
     public static boolean isCoordChunkLoaded(int coords) {
-        if (coords == -1) {
+        if (coords < 0 || CompactMachines.instance.machineHandler == null) {
             return false;
         }
 
-        // Find the ticket that is being used for this machines chunk
         World worldObj = CompactMachines.instance.machineHandler.getWorld();
-        ImmutableSetMultimap<ChunkCoordIntPair, Ticket> existingTickets = ForgeChunkManager
-            .getPersistentChunksFor(worldObj);
+        if (worldObj == null) {
+            return false;
+        }
 
-        Iterator ticketIterator = existingTickets.values()
-            .iterator();
-        ArrayList<Integer> visitedTickets = new ArrayList<Integer>();
-        while (ticketIterator.hasNext()) {
-            Ticket ticket = (Ticket) ticketIterator.next();
-            if (visitedTickets.contains(ticket.hashCode())) {
-                continue;
-            }
-            visitedTickets.add(ticket.hashCode());
-
-            NBTTagCompound data = ticket.getModData();
-            if (data.hasKey("coords")) {
-                int[] nbtCoords = data.getIntArray("coords");
-
-                for (int i = 0; i < nbtCoords.length; i++) {
-                    if (nbtCoords[i] == coords) {
-                        return true;
-                    }
-                }
+        for (Ticket ticket : uniqueTickets(worldObj)) {
+            if (ChunkTicketData.findSlot(getTicketCoords(ticket), coords) >= 0) {
+                return true;
             }
         }
 
@@ -124,49 +85,17 @@ public class ChunkLoadingTools {
     }
 
     public static void forceChunkLoad(int coord) {
+        if (coord < 0 || CompactMachines.instance.machineHandler == null) {
+            return;
+        }
+
         World worldObj = CompactMachines.instance.machineHandler.getWorld();
-        if (worldObj == null) {
+        if (worldObj == null || ConfigurationHandler.chunkLoadingMode == 0) {
             return;
         }
 
-        // Do not load chunks when the config is set to "never"
-        if (ConfigurationHandler.chunkLoadingMode == 0) {
-            return;
-        }
-
-        Ticket chunkTicket = null;
-        ImmutableSetMultimap<ChunkCoordIntPair, Ticket> existingTickets = ForgeChunkManager
-            .getPersistentChunksFor(worldObj);
-
-        Iterator ticketIterator = existingTickets.values()
-            .iterator();
-        ArrayList<Integer> visitedTickets = new ArrayList<Integer>();
-        while (ticketIterator.hasNext()) {
-            Ticket ticket = (Ticket) ticketIterator.next();
-            if (visitedTickets.contains(ticket.hashCode())) {
-                continue;
-            }
-
-            visitedTickets.add(ticket.hashCode());
-
-            NBTTagCompound data = ticket.getModData();
-            if (data.hasKey("coords")) {
-                // Found a ticket that belongs to our mod, this should be true for all cases
-
-                int usedChunks = 0;
-                if (data.hasKey("usedChunks")) {
-                    usedChunks = data.getInteger("usedChunks");
-                }
-
-                if (usedChunks < ticket.getMaxChunkListDepth()) {
-                    chunkTicket = ticket;
-                    break;
-                }
-            }
-        }
-
+        Ticket chunkTicket = findTicketWithFreeSlot(worldObj);
         if (chunkTicket == null) {
-            // No existing/free ticket found. Requesting a new one.
             chunkTicket = ForgeChunkManager.requestTicket(CompactMachines.instance, worldObj, Type.NORMAL);
         }
 
@@ -174,42 +103,77 @@ public class ChunkLoadingTools {
             return;
         }
 
-        NBTTagCompound data = chunkTicket.getModData();
-        int usedChunks = 0;
-        if (data.hasKey("usedChunks")) {
-            usedChunks = data.getInteger("usedChunks");
+        int[] ticketCoords = getTicketCoords(chunkTicket);
+        if (ChunkTicketData.findSlot(ticketCoords, coord) >= 0) {
+            // Already recorded by this ticket; make sure the force is still applied after a reload.
+            ForgeChunkManager.forceChunk(chunkTicket, roomChunk(coord));
+            return;
         }
 
-        int[] nbtCoords = new int[chunkTicket.getMaxChunkListDepth()];
-        if (data.hasKey("coords")) {
-            nbtCoords = data.getIntArray("coords");
-            if (nbtCoords.length > chunkTicket.getMaxChunkListDepth()) {
-                // TODO: oh oh. we have an old ticket with a bigger chunk-loading limit,
-                // we have to request more Tickets! This only happens if you actually change
-                // the forge chunk loading limits.
-                // --> Support this for the plebs of the internet :(
+        int slot = ChunkTicketData.firstFreeSlot(ticketCoords);
+        if (slot < 0) {
+            // A ticket found by findTicketWithFreeSlot should never be full, but guard against a stale array.
+            chunkTicket = ForgeChunkManager.requestTicket(CompactMachines.instance, worldObj, Type.NORMAL);
+            if (chunkTicket == null) {
+                return;
             }
-        } else {
-            // initialize with -1
-            for (int i = 0; i < nbtCoords.length; i++) {
-                nbtCoords[i] = -1;
-            }
+            ticketCoords = getTicketCoords(chunkTicket);
+            slot = ChunkTicketData.firstFreeSlot(ticketCoords);
         }
 
-        // Find "slot" in ticket:
-        for (int i = 0; i < nbtCoords.length; i++) {
-            if (nbtCoords[i] == -1) {
-                nbtCoords[i] = coord;
-                break;
-            }
+        if (slot < 0) {
+            LogHelper.warn("No free chunk-ticket slot found for room " + coord + "; room will not be force-loaded.");
+            return;
         }
 
-        // Each ticket needs to remember for which areas it is responsible
-        data.setIntArray("coords", nbtCoords);
-        data.setInteger("usedChunks", usedChunks + 1);
+        ticketCoords[slot] = coord;
+        saveTicketCoords(chunkTicket, ticketCoords);
+        ForgeChunkManager.forceChunk(chunkTicket, roomChunk(coord));
+    }
 
-        // LogHelper.info("Forcing chunk for room: " + coord);
-        ForgeChunkManager
-            .forceChunk(chunkTicket, new ChunkCoordIntPair((coord * ConfigurationHandler.cubeDistance) >> 4, 0 >> 4));
+    private static Ticket findTicketWithFreeSlot(World worldObj) {
+        for (Ticket ticket : uniqueTickets(worldObj)) {
+            if (ChunkTicketData.firstFreeSlot(getTicketCoords(ticket)) >= 0) {
+                return ticket;
+            }
+        }
+        return null;
+    }
+
+    private static Set<Ticket> uniqueTickets(World worldObj) {
+        ImmutableSetMultimap<ChunkCoordIntPair, Ticket> persistentChunks = ForgeChunkManager
+            .getPersistentChunksFor(worldObj);
+        Set<Ticket> tickets = Collections.newSetFromMap(new IdentityHashMap<Ticket, Boolean>());
+        tickets.addAll(persistentChunks.values());
+        return tickets;
+    }
+
+    private static int[] getTicketCoords(Ticket ticket) {
+        NBTTagCompound data = ticket.getModData();
+        int maxDepth = ticket.getMaxChunkListDepth();
+        if (!data.hasKey(TICKET_COORDS)) {
+            return ChunkTicketData.normalize(null, maxDepth);
+        }
+
+        int[] stored = data.getIntArray(TICKET_COORDS);
+        if (stored.length > maxDepth) {
+            LogHelper.warn(
+                "A chunk ticket has " + stored.length
+                    + " recorded rooms but its current list limit is "
+                    + maxDepth
+                    + "; excess rooms will not be restored.");
+        }
+        return ChunkTicketData.normalize(stored, maxDepth);
+    }
+
+    private static void saveTicketCoords(Ticket ticket, int[] coords) {
+        NBTTagCompound data = ticket.getModData();
+        data.setIntArray(TICKET_COORDS, coords);
+        data.setInteger(TICKET_USED_CHUNKS, ChunkTicketData.countUsedSlots(coords));
+    }
+
+    private static ChunkCoordIntPair roomChunk(int coord) {
+        ChunkCoordinates origin = CubeTools.getRoomOrigin(coord);
+        return new ChunkCoordIntPair(origin.posX >> 4, origin.posZ >> 4);
     }
 }

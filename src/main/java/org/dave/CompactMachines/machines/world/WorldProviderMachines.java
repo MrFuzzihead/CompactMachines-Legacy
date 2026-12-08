@@ -45,7 +45,7 @@ public class WorldProviderMachines extends WorldProvider {
 
     @Override
     public void setAllowedSpawnTypes(boolean allowHostile, boolean allowPeaceful) {
-        super.setAllowedSpawnTypes(false, false);
+        super.setAllowedSpawnTypes(ConfigurationHandler.allowHostileSpawns, ConfigurationHandler.allowPeacefulSpawns);
     }
 
     @Override
@@ -57,6 +57,7 @@ public class WorldProviderMachines extends WorldProvider {
     public void registerWorldChunkManager() {
         this.worldChunkMgr = new WorldChunkManagerHell(BiomeGenBase.sky, 0F);
         this.dimensionId = ConfigurationHandler.dimensionId;
+        this.isHellWorld = ConfigurationHandler.doesWaterVaporize;
     }
 
     @Override

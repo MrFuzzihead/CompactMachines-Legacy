@@ -8,8 +8,8 @@ import org.junit.Assert;
 import org.junit.Test;
 
 /**
- * The entangle registry hands out the per-room instance ids that are stored in tile-entity NBT. Re-registering the
- * same position has to return the existing id instead of leaking a second entry.
+ * The legacy entangle registry remains the room-to-machine position lookup, but the fork now enforces one machine per
+ * room. Registering a second position for a room must be rejected rather than creating a second instance.
  */
 public class EntangleRegistryTest {
 
@@ -48,15 +48,14 @@ public class EntangleRegistryTest {
     }
 
     @Test
-    public void eachAdditionalPositionGetsTheNextInstanceId() {
+    public void aSecondPositionForTheSameRoomIsRejected() {
         EntangleRegistry registry = new EntangleRegistry();
         World world = worldWithDimension(0);
 
         Assert.assertEquals(0, registry.registerMachineTile(100, world, 1, 64, 1));
-        Assert.assertEquals(1, registry.registerMachineTile(100, world, 2, 64, 1));
-        Assert.assertEquals(2, registry.registerMachineTile(100, world, 3, 64, 1));
+        Assert.assertEquals(-1, registry.registerMachineTile(100, world, 2, 64, 1));
         Assert.assertEquals(
-            3,
+            1,
             registry.getMachinesForCoord(100)
                 .size());
     }
@@ -87,30 +86,7 @@ public class EntangleRegistryTest {
     }
 
     @Test
-    public void removingAPositionLeavesTheOthersAlone() {
-        EntangleRegistry registry = new EntangleRegistry();
-        World world = worldWithDimension(0);
-        registry.registerMachineTile(100, world, 1, 64, 1);
-        registry.registerMachineTile(100, world, 2, 64, 1);
-
-        registry.removeMachineTile(100, world, 1, 64, 1);
-
-        Assert.assertTrue(registry.hasRemainingMachines(100));
-        Assert.assertEquals(
-            1,
-            registry.getMachinesForCoord(100)
-                .size());
-        Assert.assertEquals(
-            2,
-            (int) registry.getMachinesForCoord(100)
-                .entrySet()
-                .iterator()
-                .next()
-                .getValue().x);
-    }
-
-    @Test
-    public void removingTheLastPositionEmptiesTheRoom() {
+    public void removingTheMachineEmptiesTheRoom() {
         EntangleRegistry registry = new EntangleRegistry();
         World world = worldWithDimension(0);
         registry.registerMachineTile(100, world, 1, 64, 1);
@@ -118,10 +94,7 @@ public class EntangleRegistryTest {
         registry.removeMachineTile(100, world, 1, 64, 1);
 
         Assert.assertFalse(registry.hasRemainingMachines(100));
-        Assert.assertEquals(
-            0,
-            registry.getMachinesForCoord(100)
-                .size());
+        Assert.assertNull(registry.getMachinesForCoord(100));
     }
 
     @Test
@@ -131,18 +104,6 @@ public class EntangleRegistryTest {
         registry.removeMachineTile(100, worldWithDimension(0), 1, 64, 1);
 
         Assert.assertFalse(registry.hasRemainingMachines(100));
-    }
-
-    @Test
-    public void positionsInDifferentDimensionsAreNotTheSameMachine() {
-        EntangleRegistry registry = new EntangleRegistry();
-
-        Assert.assertEquals(0, registry.registerMachineTile(100, worldWithDimension(0), 1, 64, 1));
-        Assert.assertEquals(1, registry.registerMachineTile(100, worldWithDimension(42), 1, 64, 1));
-        Assert.assertEquals(
-            2,
-            registry.getMachinesForCoord(100)
-                .size());
     }
 
     @Test

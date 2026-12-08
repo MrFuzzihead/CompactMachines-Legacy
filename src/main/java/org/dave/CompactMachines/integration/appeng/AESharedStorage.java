@@ -6,6 +6,7 @@ import java.util.UUID;
 import org.dave.CompactMachines.handler.SharedStorageHandler;
 import org.dave.CompactMachines.integration.AbstractSharedStorage;
 import org.dave.CompactMachines.reference.Reference;
+import org.dave.CompactMachines.utility.LogHelper;
 import org.dave.CompactMachines.utility.WorldUtils;
 
 import appeng.api.AEApi;
@@ -62,7 +63,9 @@ public class AESharedStorage extends AbstractSharedStorage {
             AEApi.instance()
                 .createGridConnection(interfaceNode, machineNodes.get(entangledInstance));
             isConnected.put(entangledInstance, true);
-        } catch (FailedConnection e) {}
+        } catch (FailedConnection e) {
+            LogHelper.warn("Could not connect AE grid nodes for room " + coord + ", side " + side + ": " + e);
+        }
     }
 
     public void connectAll() {
@@ -90,6 +93,16 @@ public class AESharedStorage extends AbstractSharedStorage {
         return interfaceNode;
     }
 
+    public void destroyInterfaceNode() {
+        if (interfaceNode != null) {
+            interfaceNode.destroy();
+            interfaceNode = null;
+        }
+        if (isConnected != null) {
+            isConnected.clear();
+        }
+    }
+
     public void destroyMachineNode(int entangledIndex) {
         IGridNode machineNode = machineNodes.get(entangledIndex);
         if (machineNode != null) {
@@ -109,6 +122,7 @@ public class AESharedStorage extends AbstractSharedStorage {
             machineNode.updateState();
 
             machineNodes.put(entangledIndex, machineNode);
+            connectAll();
 
             // Update neighbor blocks since we are now having a gridnode
             WorldUtils.updateNeighborAEGrids(

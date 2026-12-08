@@ -43,6 +43,15 @@ public class RenderPersonalShrinkingDevice implements IItemRenderer {
 
         // Actually draw the string on the screen of the PSD
         FontRenderer font = Minecraft.getMinecraft().fontRenderer;
+
+        // FontRenderer reuses the current Tessellator normal, which is whatever face renderItemIn2D drew last. With
+        // item lighting enabled that makes the text dim to ambient-only as the held item's angle changes. Draw the
+        // display text unlit, then restore the item-rendering state.
+        boolean lightingEnabled = GL11.glIsEnabled(GL11.GL_LIGHTING);
+        if (lightingEnabled) {
+            GL11.glDisable(GL11.GL_LIGHTING);
+        }
+
         GL11.glPushMatrix();
         GL11.glRotatef(180F, 0F, 0F, 1F);
         GL11.glTranslatef(-0.715F, -0.785F, -0.0626F);
@@ -52,9 +61,9 @@ public class RenderPersonalShrinkingDevice implements IItemRenderer {
         // Extra data when we have a "special" block we're looking at
         GL11.glTranslatef(0F, 8F, 0F);
 
-        if (block == ModBlocks.interfaceblock) {
+        if (block == ModBlocks.tunnel) {
             GL11.glScalef(0.5F, 0.5F, 0.5F);
-            font.drawString("Interface", 0, 0, ConfigurationHandler.psdDisplayColor);
+            font.drawString("Tunnel", 0, 0, ConfigurationHandler.psdDisplayColor);
         } else if (block == ModBlocks.machine) {
             GL11.glScalef(0.4F, 0.4F, 0.4F);
             TileEntityMachine teMachine = (TileEntityMachine) Minecraft.getMinecraft().thePlayer.worldObj
@@ -79,6 +88,10 @@ public class RenderPersonalShrinkingDevice implements IItemRenderer {
         }
 
         GL11.glPopMatrix();
+
+        if (lightingEnabled) {
+            GL11.glEnable(GL11.GL_LIGHTING);
+        }
     }
 
     @Override
@@ -113,7 +126,7 @@ public class RenderPersonalShrinkingDevice implements IItemRenderer {
         Block block = Minecraft.getMinecraft().thePlayer.worldObj.getBlock(pos.blockX, pos.blockY, pos.blockZ);
 
         // We're only interested in our blocks
-        if (block != ModBlocks.innerwall && block != ModBlocks.interfaceblock && block != ModBlocks.machine) {
+        if (block != ModBlocks.innerwall && block != ModBlocks.tunnel && block != ModBlocks.machine) {
             return;
         }
 

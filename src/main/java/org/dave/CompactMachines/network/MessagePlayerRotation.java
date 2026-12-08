@@ -1,7 +1,5 @@
 package org.dave.CompactMachines.network;
 
-import net.minecraft.client.Minecraft;
-
 import cpw.mods.fml.common.network.simpleimpl.IMessage;
 import cpw.mods.fml.common.network.simpleimpl.IMessageHandler;
 import cpw.mods.fml.common.network.simpleimpl.MessageContext;
@@ -33,8 +31,7 @@ public class MessagePlayerRotation implements IMessage, IMessageHandler<MessageP
 
     @Override
     public IMessage onMessage(MessagePlayerRotation message, MessageContext ctx) {
-        Minecraft.getMinecraft().thePlayer.rotationYaw = message.yaw;
-        Minecraft.getMinecraft().thePlayer.rotationPitch = message.pitch;
+        PlayerRotationDispatcher.apply(message.yaw, message.pitch);
         return null;
     }
 

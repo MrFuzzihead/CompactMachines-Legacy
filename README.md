@@ -5,7 +5,7 @@
 [![](https://img.shields.io/badge/License-GPL--3.0-2ea44f)](COPYING)
 
 Adds one simple game mechanic: small rooms inside of blocks. It gives you the ability to build your contraptions
-inside of a single block — each side of a Compact Machine has a small buffer for items, fluids and Redstone Flux,
+inside a single block — each side of a Compact Machine has a small buffer for items, fluids and Redstone Flux,
 allowing the room to interact with the outside.
 
 Originally written by thraaawn; this fork keeps it building and running on the GTNH Gradle ecosystem for Minecraft
@@ -13,11 +13,11 @@ Originally written by thraaawn; this fork keeps it building and running on the G
 
 ## What it adds
 
-| Kind | Content |
-|---|---|
-| Machines | Compact Machine in six sizes (wood 3×3×3, iron 5×5×5, gold 7×7×7, obsidian 9×9×9, diamond 11×11×11, nether star 13×13×13) |
-| Tools | Personal Shrinking Device (enter/leave a room), Quantum Entangler (link two machines to the same room) |
-| Crafting only | World Resizing Interface, World Resizing Cube, Atom Shrinking Module, Atom Enlarging Module |
+| Kind          | Content                                                                                                                   |
+|---------------|---------------------------------------------------------------------------------------------------------------------------|
+| Machines      | Compact Machine in six sizes (wood 3×3×3, iron 5×5×5, gold 7×7×7, obsidian 9×9×9, diamond 11×11×11, nether star 13×13×13) |
+| Tools         | Personal Shrinking Device (enter/leave a room)                                                                               |
+| Crafting only | World Resizing Interface, World Resizing Cube, Atom Shrinking Module, Atom Enlarging Module                               |
 
 Wall interfaces share the room's buffers with the outside world. Applied Energistics channels, Project Red bundled
 cables and OpenComputers cables are supported, so the room has the corresponding counterpart on its walls.
@@ -29,26 +29,52 @@ cables and OpenComputers cables are supported, so the room has the corresponding
 3. Use the interfaces in the walls to access the buffers.
 4. Right click again to leave the block.
 
-Don't lose your Personal Shrinking Device while you are inside a machine, or you might get trapped.
+Don't lose your Personal Shrinking Device while you are inside a machine, or you might get trapped. Right-clicking it outside a machine opens the in-game guide.
+
+## Room ownership and commands
+
+The first player to enter a room becomes its owner. Owners can lock the room and manage an allowlist;
+unlocked rooms remain open to everyone. Operators can inspect and administer all rooms.
+
+```text
+/compactmachines list
+/compactmachines info <room-id>
+/compactmachines view <room-id>
+/compactmachines tp <room-id>
+/compactmachines lock <room-id> <on|off>
+/compactmachines allowlist <room-id> <add|remove> <player>
+```
+
+## API
+
+The public API lives in `org.dave.CompactMachines.api` and is published as a separate `-api.jar`:
+
+- `CompactMachinesAPI` - room existence/size/position/spawn queries, ownership and access checks.
+- `IRemoteBlockProvider` - implemented by machine tiles to expose the connected interface position and dimension.
+
+Set `apiPackage = api` in `gradle.properties`; `./gradlew apiJar` builds the API artifact.
 
 ## Requirements
 
-| Dependency | Version |
-|---|---|
-| Minecraft | 1.7.10 |
+| Dependency      | Version      |
+|-----------------|--------------|
+| Minecraft       | 1.7.10       |
 | Minecraft Forge | 10.13.4.1614 |
 
 All integrations are optional and are compiled against, not bundled:
 
-| Integration | Covers |
-|---|---|
-| [Applied Energistics 2](https://github.com/GTNewHorizons/Applied-Energistics-2-Unofficial) | ME network channels |
-| [OpenComputers](https://github.com/GTNewHorizons/OpenComputers) | OC cables and component access |
-| [Project Red](https://github.com/GTNewHorizons/ProjectRed) | bundled redstone |
-| [Botania](https://github.com/GTNewHorizons/Botania), Thaumcraft | mana and essentia buffers |
-| [Mekanism](https://github.com/GTNewHorizons/Mekanism), PneumaticCraft, CoFH Core | gas and RF buffers |
-| [LookingGlass](https://www.curseforge.com/minecraft/mc-mods/lookingglass) | live room preview in the Personal Shrinking Device |
-| [Waila](https://github.com/GTNewHorizons/waila), IGW-Mod | tooltip and in-game wiki support |
+| Integration                                                                                | Covers                                             |
+|--------------------------------------------------------------------------------------------|----------------------------------------------------|
+| [Applied Energistics 2](https://github.com/GTNewHorizons/Applied-Energistics-2-Unofficial) | ME network channels                                |
+| [OpenComputers](https://github.com/GTNewHorizons/OpenComputers)                            | OC cables and component access                     |
+| [Project Red](https://github.com/GTNewHorizons/ProjectRed)                                 | bundled redstone                                   |
+| [Botania](https://github.com/GTNewHorizons/Botania), Thaumcraft                            | mana and essentia buffers                          |
+| [Mekanism](https://github.com/GTNewHorizons/Mekanism), PneumaticCraft, CoFH Core           | gas, RF and EU buffers                             |
+| [LookingGlass](https://www.curseforge.com/minecraft/mc-mods/lookingglass)                  | live room preview in the Personal Shrinking Device |
+| [Waila](https://github.com/GTNewHorizons/waila), [NotEnoughItems](https://github.com/GTNewHorizons/NotEnoughItems) | tooltip support and in-game info pages (U)         |
+
+CoFH Core is optional. Without it, the RF buffer and energy hopping are unavailable; item, fluid, gas, mana,
+essentia, AE2, OpenComputers, Project Red, PneumaticCraft and IC2 EU support still work.
 
 ## Building
 
@@ -75,6 +101,8 @@ the baseline recorded in `addon.gradle.kts`.
 ./gradlew check              # tests, coverage verification and format checks
 ```
 
+See [docs/MANUAL_TESTING.md](docs/MANUAL_TESTING.md) for the current in-game checks that automation cannot cover.
+
 The in-game harness is a separate, non-shipped `@Mod` in `src/gameTest/java`. It is only put on the classpath by the
 game-test tasks (or by passing `-PgameTest` to a normal run task), so it never reaches the published jar:
 
@@ -92,8 +120,9 @@ crash.
 
 `config/CompactMachines.cfg`, generated on first launch. Every integration has an `enableIntegration*` flag, and
 the notable options are `dimensionId` for the room dimension, `maxDroppedStacks`, `chunkLoadingMode`, `cubeDistance`,
-the per-buffer `capacity*`/`cooldown*` values, `allowEntanglement`, `keepPlayersInsideOfRooms`,
-`allowEnterWithoutPSD`, `allowRespawning`, `adaptBiomes`/`defaultBiome` and the `psdDisplayColor`/
+the per-buffer `capacity*`/`cooldown*` values, `keepPlayersInsideOfRooms`,
+`allowEnterWithoutPSD`, `allowRespawning`, `allowHostileSpawns`, `allowPeacefulSpawns`, `spawnRate`,
+`allowPickupEmptyMachines`, `dimensionTypeId`, `doesWaterVaporize`, `adaptBiomes`/`defaultBiome` and the `psdDisplayColor`/
 `psdResolution*` preview settings.
 
 ## License

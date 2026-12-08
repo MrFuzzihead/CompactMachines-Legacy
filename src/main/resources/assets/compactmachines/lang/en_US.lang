@@ -5,14 +5,17 @@ itemGroup.compactmachines=Compact Machines
 item.compactmachines:psd.name=Personal Shrinking Device
 item.compactmachines:shrinker.name=Atom Shrinking Module
 item.compactmachines:enlarger.name=Atom Enlarging Module
-item.compactmachines:interfaceitem.name=World Resizing Interface
-item.compactmachines:quantumentangler.name=Quantum Entangler
+item.compactmachines:tunneltool.name=Tunnel Tool
 
 # Blocks
 tile.compactmachines:machine.name=Compact Machine
-tile.compactmachines:interface.name=Compact Machine Interface
-tile.compactmachines:interfacedecor.name=Compact Machine Interface (Decorative)
-tile.compactmachines:interfacecreative.name=Compact Machine Interface
+tile.compactmachines:machine.name.0=Tiny Compact Machine
+tile.compactmachines:machine.name.1=Small Compact Machine
+tile.compactmachines:machine.name.2=Compact Machine
+tile.compactmachines:machine.name.3=Large Compact Machine
+tile.compactmachines:machine.name.4=Giant Compact Machine
+tile.compactmachines:machine.name.5=Maximum Compact Machine
+tile.compactmachines:tunnel.name=Compact Machine Tunnel
 tile.compactmachines:innerwall.name=Compact Machine Wall
 tile.compactmachines:innerwalldecor.name=Compact Machine Wall (Decorative)
 tile.compactmachines:innerwallcreative.name=Compact Machine Wall
@@ -20,12 +23,8 @@ tile.compactmachines:resizingcube.name=World Resizing Cube
 
 # Container
 container.cm:machine=Compact Machine
-container.cm:interface=Compact Machine Interface
+container.cm:tunnel=Compact Machine Tunnel
 
-container.cm:hoppingMode.disabled=Disabled
-container.cm:hoppingMode.importing=Importing
-container.cm:hoppingMode.exporting=Exporting
-container.cm:hoppingMode.auto=Auto
 
 # ToolTips
 tooltip.cm:machine.size.zero=Tiny
@@ -35,25 +34,99 @@ tooltip.cm:machine.size.three=Big
 tooltip.cm:machine.size.four=Giant
 tooltip.cm:machine.size.five=Maximum Size
 tooltip.cm:machine.coords=Machine Number
+tooltip.cm:machine.upgraded=Upgraded
+tooltip.cm:machine.usage=Use a Personal Shrinking Device to enter
+tooltip.cm:creative.usage=Creative-only fake block; remove with an Atom Shrinking Module
+tooltip.cm:tunnel.usage=Right-click a room wall to place a tunnel
+tooltip.cm:tunneltool.usage=Converts a room wall into a tunnel
+tooltip.cm:innerwall.usage=Protected room wall
+tooltip.cm:resizingcube.usage=Crafts Compact Machines
+tooltip.cm:psd.usage=Enters machines; opens the guide outside
+tooltip.cm:atom.usage=Crafts the World Resizing Interface
 tooltip.cm:machine.mana=Mana
 tooltip.cm:machine.unknownaspect=Unknown Aspect
+
+# Waila
+waila.cm.room=Room
+waila.cm.side=Side
+waila.cm.size=Size
+waila.cm.owner=Owner
+waila.cm.locked=Locked
+waila.cm.upgraded=Upgraded
+waila.cm.mode=Mode
 
 # Dimension Travelling
 loading.cm:enter=Shrinking to machine size. Ffffflllp.
 loading.cm:leave=Expanding to normal size. Ffffflllp.
 
 # Chat messages
-msg.message_machine_already_in_use.txt=Can not entangle: Machine is already in use.
-msg.message_machine_not_upgraded.txt=Can not entangle: Machine is not upgraded.
-msg.message_machine_invalid_size.txt=Can not entangle: Machine has not the right size.
-msg.message_quantum_entanglement_disabled.txt=Quantum Entanglement is disabled, sorry!
-msg.message_machine_not_in_use.txt=Can not entangle: Machine has never been used before.
 msg.message_spawnpoint_set.txt=Spawnpoint set to your current location.
+msg.message_machine_access_denied=You do not have access to this Compact Machine room.
+hint.cm.cant_sleep_here=You cannot sleep inside a Compact Machine.
 
-# IGW Mod Pages
-igwpage.basics=Introduction
+# PSD Guide
+guide.cm:page.intro=Getting Started
+guide.cm:intro=Compact Machines adds small rooms inside single blocks.\n\nRight-click a Compact Machine with a Personal Shrinking Device to enter or leave its room. Each side has a buffer for items, fluids, gas and RF, accessible through the wall interfaces.\n\nUse the buttons below to browse the guide.
+gui.cm:psd.close=Close
+
+# NEI Information Pages
+nei.compactmachines.machine.0=Compact Machine: Tiny (3x3x3)\nA single block containing a 3x3x3 room.\n\nRight-click with a Personal Shrinking Device to enter or leave. Wall interfaces expose the side buffers.\n\nUpgrade with a Nether Star before moving it; unupgraded machines may lose their contents. Chunk loading follows the server config.
+nei.compactmachines.machine.1=Compact Machine: Small (5x5x5)\nA single block containing a 5x5x5 room.\n\nRight-click with a Personal Shrinking Device to enter or leave. Wall interfaces expose the side buffers.\n\nUpgrade with a Nether Star before moving it; unupgraded machines may lose their contents. Chunk loading follows the server config.
+nei.compactmachines.machine.2=Compact Machine: Normal size (7x7x7)\nA single block containing a 7x7x7 room.\n\nRight-click with a Personal Shrinking Device to enter or leave. Wall interfaces expose the side buffers.\n\nUpgrade with a Nether Star before moving it; unupgraded machines may lose their contents. Chunk loading follows the server config.
+nei.compactmachines.machine.3=Compact Machine: Big (9x9x9)\nA single block containing a 9x9x9 room.\n\nRight-click with a Personal Shrinking Device to enter or leave. Wall interfaces expose the side buffers.\n\nUpgrade with a Nether Star before moving it; unupgraded machines may lose their contents. Chunk loading follows the server config.
+nei.compactmachines.machine.4=Compact Machine: Giant (11x11x11)\nA single block containing an 11x11x11 room.\n\nRight-click with a Personal Shrinking Device to enter or leave. Wall interfaces expose the side buffers.\n\nUpgrade with a Nether Star before moving it; unupgraded machines may lose their contents. Chunk loading follows the server config.
+nei.compactmachines.machine.5=Compact Machine: Maximum Size (13x13x13)\nA single block containing a 13x13x13 room.\n\nRight-click with a Personal Shrinking Device to enter or leave. Wall interfaces expose the side buffers.\n\nUpgrade with a Nether Star before moving it; unupgraded machines may lose their contents. Chunk loading follows the server config.
+nei.compactmachines.tunnel=Compact Machine Tunnel\nA wall port placed on any inner-wall block. It shares the room-side item, fluid, RF and gas buffers with the matching face. Right-click the Tunnel Tool on a tunnel while sneaking to remove it.\n
+nei.compactmachines.wall=Compact Machine Wall\nThe protected wall of a room. It cannot be placed or broken normally. Decorative and creative variants are available for building. Interfaces replace wall blocks on each side.
+nei.compactmachines.resizingcube=World Resizing Cube\nCrafting component only. Surround it with wood, iron, gold, obsidian, diamond, or a nether star to craft the matching Compact Machine size.
+nei.compactmachines.psd=Personal Shrinking Device\nRight-click a Compact Machine to enter or leave its room. Sneak-right-click inside a room to set your spawn point there.\n\nDo not lose it while inside a room.
+nei.compactmachines.atom=Atom Shrinking / Enlarging Module\nCrafting component only. One Shrinking and one Enlarging Module are required to craft a World Resizing Interface.
 
 # Commands
 command.cm.setCMCoords.usage=/setCMCoords <room-id>
 command.cm.setCMCoords.noblock=You need to hold a CM block in your hand to use this command.
+command.cm.setCMCoords.playeronly=This command must be run by a player.
+command.cm.setCMCoords.noroom=That room does not exist.
 command.cm.setCMCoords.success=Successfully updated CM block.
+command.cm.machines.usage=/compactmachines <list|info|view|tp|lock|allowlist|give>
+command.cm.machines.playeronly=This command must be run by a player.
+command.cm.machines.unavailable=Compact Machines room data is not loaded yet.
+command.cm.machines.noaccess=You do not have access to that room.
+command.cm.machines.noroom=Room %s does not exist.
+command.cm.machines.invalidroom=Invalid room id: %s
+command.cm.machines.notowner=Only the room owner or an operator can do that.
+command.cm.machines.invalidboolean=Expected true/false, got %s
+command.cm.machines.list.header=Compact Machines rooms: %s
+command.cm.machines.list.entry=#%s  size %s  owner %s  (%s)
+command.cm.machines.info=Room #%s: size %s, origin %s/%s/%s, owner %s, %s
+command.cm.machines.locked=Locked room #%s
+command.cm.machines.unlocked=Unlocked room #%s
+command.cm.machines.allowlist.usage=/compactmachines allowlist <room-id> <add|remove> <player>
+command.cm.machines.allowlist.entry=Allowlisted: %s
+command.cm.machines.allowlist.added=Added %s to room #%s.
+command.cm.machines.allowlist.removed=Removed %s from room #%s.
+command.cm.machines.playernotfound=Player %s is not online.
+command.cm.machines.give=Gave a machine for room #%s.
+command.cm.machines.nameempty=Enter a player name.
+gui.cm:machine.access.button=Access
+gui.cm:machine.preview.button=Preview
+gui.cm:machine.preview.open=Preview
+gui.cm:machine.preview.done=Done
+gui.cm:machine.preview.refresh=Refresh
+gui.cm:machine.preview.loading=Loading...
+gui.cm:machine.preview.none=No preview available
+gui.cm:machine.preview.title=Room Preview (top)
+gui.cm:machine.preview.empty=Empty
+gui.cm:machine.preview.layer=Layer
+gui.cm:machine.access.title=Room Access
+gui.cm:machine.access.owner=Owner:
+gui.cm:machine.access.locked=Locked
+gui.cm:machine.access.open=Open
+gui.cm:machine.access.lock=Lock
+gui.cm:machine.access.unlock=Unlock
+gui.cm:machine.access.done=Done
+gui.cm:machine.access.allowlist=Allowlist
+gui.cm:machine.access.empty=(empty)
+gui.cm:machine.access.noroom=This machine does not have a room yet.
+gui.cm:machine.access.playernotfound=That player is not online.
+msg.message_machine_already_in_use.txt=Can not link: that room already has a Compact Machine.

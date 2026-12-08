@@ -11,6 +11,7 @@ public class BlockInnerWallDecorative extends BlockCM {
         this.setBlockTextureName(Names.Blocks.INNERWALL);
         this.setHardness(8.0F);
         this.setResistance(20.0F);
+        this.setLightOpacity(1);
         this.setCreativeTab(CreativeTabCM.CM_TAB);
     }
 

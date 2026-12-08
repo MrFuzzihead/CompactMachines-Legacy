@@ -280,13 +280,26 @@ public class ItemHelper {
      * NBT item loading function with support for stack sizes > 32K
      */
     public static void readItemStacksFromTag(ItemStack[] items, NBTTagList tagList) {
+        if (items == null || tagList == null) {
+            return;
+        }
+
         for (int i = 0; i < tagList.tagCount(); i++) {
             NBTTagCompound tag = tagList.getCompoundTagAt(i);
-            int b = tag.getShort("Slot");
-            items[b] = ItemStack.loadItemStackFromNBT(tag);
-            if (tag.hasKey("Quantity")) {
-                items[b].stackSize = ((NBTBase.NBTPrimitive) tag.getTag("Quantity")).func_150287_d();
+            int slot = tag.getShort("Slot");
+            if (slot < 0 || slot >= items.length) {
+                continue;
             }
+
+            ItemStack stack = ItemStack.loadItemStackFromNBT(tag);
+            if (stack == null) {
+                continue;
+            }
+
+            if (tag.hasKey("Quantity")) {
+                stack.stackSize = ((NBTBase.NBTPrimitive) tag.getTag("Quantity")).func_150287_d();
+            }
+            items[slot] = stack;
         }
     }
 

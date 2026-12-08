@@ -1,15 +1,16 @@
 package org.dave.CompactMachines;
 
 import net.minecraft.init.Items;
-import net.minecraftforge.common.DimensionManager;
 import net.minecraftforge.common.ForgeChunkManager;
 import net.minecraftforge.common.MinecraftForge;
 
+import org.dave.CompactMachines.command.CommandMachines;
 import org.dave.CompactMachines.command.CommandSetCMCoords;
 import org.dave.CompactMachines.handler.CMEventHandler;
 import org.dave.CompactMachines.handler.CMTickHandler;
 import org.dave.CompactMachines.handler.ConfigurationHandler;
 import org.dave.CompactMachines.handler.GuiHandler;
+import org.dave.CompactMachines.handler.ServerThreadExecutor;
 import org.dave.CompactMachines.handler.SharedStorageHandler;
 import org.dave.CompactMachines.handler.SharedStorageHandler.SharedStorageSaveHandler;
 import org.dave.CompactMachines.handler.VillagerHandler;
@@ -18,8 +19,8 @@ import org.dave.CompactMachines.init.ModItems;
 import org.dave.CompactMachines.init.Recipes;
 import org.dave.CompactMachines.machines.EntangleRegistry;
 import org.dave.CompactMachines.machines.MachineSaveData;
+import org.dave.CompactMachines.machines.world.DimensionRegistration;
 import org.dave.CompactMachines.machines.world.MachineWorldChunkloadCallback;
-import org.dave.CompactMachines.machines.world.WorldProviderMachines;
 import org.dave.CompactMachines.network.PacketHandler;
 import org.dave.CompactMachines.proxy.IProxy;
 import org.dave.CompactMachines.reference.Reference;
@@ -42,13 +43,12 @@ import cpw.mods.fml.relauncher.Side;
 
 // Keep in sync with src/main/resources/mcmod.info: FML only reads this string when that file sets
 // "useDependencyInformation": false, otherwise the (empty) requiredMods/dependencies lists there win.
-// CoFH Core is required because TileEntityMachine/TileEntityInterface implement cofh.api.energy.IEnergyHandler
-// without an @Optional.Interface entry and SharedStorageHandler references FluxSharedStorage.class unconditionally.
+// CoFH Core supplies the optional RF API; all CoFH-facing code is guarded by @Optional.Interface and a runtime flag.
 @Mod(
     modid = Reference.MOD_ID,
     name = Reference.MOD_NAME,
     version = Reference.VERSION,
-    dependencies = "required-after:CoFHCore;after:appliedenergistics2;after:ProjRed|Transmission;after:OpenComputers;after:Waila;after:Botania;after:LookingGlass;after:Thaumcraft;after:PneumaticCraft;after:Mekanism;after:IGWMod;",
+    dependencies = "after:CoFHCore;after:IC2;after:appliedenergistics2;after:ProjRed|Transmission;after:OpenComputers;after:Waila;after:Botania;after:LookingGlass;after:Thaumcraft;after:PneumaticCraft;after:Mekanism;",
     guiFactory = "org.dave.CompactMachines.client.CMGuiFactory")
 public class CompactMachines {
 
@@ -66,27 +66,21 @@ public class CompactMachines {
         entangleRegistry.clear();
         SharedStorageHandler.reloadStorageHandler(false);
 
-        // Locally hosted servers, i.e. clients register their dimension here.
-        if (event.getSide() == Side.CLIENT) {
-            LogHelper.info("Registering dimension " + ConfigurationHandler.dimensionId + " on client side");
-            DimensionManager.registerProviderType(ConfigurationHandler.dimensionId, WorldProviderMachines.class, true);
-            DimensionManager.registerDimension(ConfigurationHandler.dimensionId, ConfigurationHandler.dimensionId);
-        }
+        // The dedicated server may already have registered during pre-init; integrated servers register here.
+        // ensureServerDimension is idempotent and picks/persists a free id if the configured id is -1 or invalid.
+        DimensionRegistration.ensureServerDimension();
     }
 
     @Mod.EventHandler
     public void postServerEnd(FMLServerStoppedEvent event) {
-        // Locally hosted servers, i.e. clients need to unregister dimensions they've loaded.
-        if (event.getSide() == Side.CLIENT) {
-            LogHelper.info("Unregistering dimension " + ConfigurationHandler.dimensionId + " on client side");
-            DimensionManager.unregisterProviderType(ConfigurationHandler.dimensionId);
-            DimensionManager.unregisterDimension(ConfigurationHandler.dimensionId);
-        }
+        ServerThreadExecutor.clear();
+        DimensionRegistration.unregister();
     }
 
     @Mod.EventHandler
     public void onServerStarting(FMLServerStartingEvent event) {
         event.registerServerCommand(new CommandSetCMCoords());
+        event.registerServerCommand(new CommandMachines());
     }
 
     @Mod.EventHandler
@@ -96,6 +90,8 @@ public class CompactMachines {
             .bus()
             .register(new ConfigurationHandler());
 
+        Reference.COFH_AVAILABLE = Loader.isModLoaded("CoFHCore");
+        Reference.IC2_AVAILABLE = Loader.isModLoaded("IC2");
         Reference.AE_AVAILABLE = Loader.isModLoaded("appliedenergistics2");
         Reference.PR_AVAILABLE = Loader.isModLoaded("ProjRed|Transmission");
         Reference.OC_AVAILABLE = Loader.isModLoaded("OpenComputers");
@@ -104,14 +100,10 @@ public class CompactMachines {
         Reference.THAUMCRAFT_AVAILABLE = Loader.isModLoaded("Thaumcraft");
         Reference.PNEUMATICCRAFT_AVAILABLE = Loader.isModLoaded("PneumaticCraft");
 
-        // Insist on keeping an already registered dimension by registering in pre-init.
-        if (ConfigurationHandler.dimensionId != -1) {
-            if (event.getSide() == Side.SERVER) {
-                LogHelper.info("Registering dimension " + ConfigurationHandler.dimensionId + " on server side");
-                DimensionManager
-                    .registerProviderType(ConfigurationHandler.dimensionId, WorldProviderMachines.class, true);
-                DimensionManager.registerDimension(ConfigurationHandler.dimensionId, ConfigurationHandler.dimensionId);
-            }
+        // A dedicated server registers in pre-init so other mods can see the dimension during late loading. An
+        // integrated server cannot register here because this is the physical client; preServerStart handles it.
+        if (event.getSide() == Side.SERVER) {
+            DimensionRegistration.ensureServerDimension();
         }
 
         ModItems.init();
@@ -161,25 +153,12 @@ public class CompactMachines {
         Recipes.init();
 
         if (Loader.isModLoaded("Waila")) {
-            FMLInterModComms.sendMessage(
-                "Waila",
-                "register",
-                "org.dave.CompactMachines.handler.waila.BlockHandler.callbackRegister");
+            FMLInterModComms.sendMessage("Waila", "register", Reference.WAILA_CALLBACK);
         }
     }
 
     @Mod.EventHandler
     public void postInit(FMLPostInitializationEvent event) {
-        if (ConfigurationHandler.dimensionId == -1) {
-            int dimensionId = DimensionManager.getNextFreeDimId();
-            LogHelper.info("Using dimension " + dimensionId + " as machine dimension.");
-            ConfigurationHandler.dimensionId = dimensionId;
-            ConfigurationHandler.saveConfiguration();
-
-            DimensionManager.registerProviderType(ConfigurationHandler.dimensionId, WorldProviderMachines.class, true);
-            DimensionManager.registerDimension(ConfigurationHandler.dimensionId, ConfigurationHandler.dimensionId);
-        }
-
         Reference.upgradeItem = GameData.getItemRegistry()
             .getObject(ConfigurationHandler.upgradeItem);
         if (Reference.upgradeItem == null) {
