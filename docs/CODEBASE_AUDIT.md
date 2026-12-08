@@ -1429,7 +1429,7 @@ P3 item, not another incremental preview slice.
 | Field projector / miniaturisation | Deferred | Non-functional nice-to-have; JSON multiblock recipes, multiblock crafting and projector config deferred with it. | L |
 | Tunnel cross-face rotation | Intentionally not planned | Current tunnels are physical-face based and redstone tunnels are mapped per face. Revisit only if a concrete need appears. | M |
 | Tunnel multiplicity decision | Open design question | Normal tunnels currently allow multiple ports per face sharing one buffer/mode; CM3 maps one tunnel per side. | S/M |
-| GUI buffer presentation | Deferred polish | The machine/interface GUI still draws type gauges over item slots; separate gauges or a dedicated side-buffer panel would be clearer. | S/M |
+| GUI buffer presentation | Complete | The machine GUI now contains only the player inventory; legacy side-buffer slots and type gauges were removed. | S/M |
 
 ### Spike: passthrough tunnel architecture
 
@@ -1604,13 +1604,14 @@ OpenComputers, Project Red, Mekanism gas, Botania, Thaumcraft and PneumaticCraft
 - **Complete:** direct RF passthrough on wall tunnels and machine faces. `IEnergyHandler` access resolves the same wall link, including stored/capacity queries. Legacy machine/tunnel RF buffers are no longer used or displayed in the GUI.
 - **Complete:** direct EU passthrough on wall tunnels and machine faces. `IEnergySink` and `IEnergySource` methods resolve the same wall link, including demand, offer, tier and transfer operations. Cable-to-cable links use directional EU handoffs because IC2 cables expose no endpoint injection API; energy received from the outside is offered only to the inside and vice versa, avoiding same-grid recirculation. The machine face resolves either direction reported by the IC2 energy net.
 - **Complete:** EnderIO power conduits use `IEnergyHandler`; BuildCraft kinesis pipes use a dedicated power-transport sink adapter because conductive pipe tiles expose an empty `IEnergyHandler` facade. Both use the same direct RF route.
-- **Complete:** legacy interface blocks, decorative/creative variants, interface item, recipes, GUI, hopping-mode network/UI, preset-interface migration, and item/fluid/RF/EU shared buffers removed. Tunnels are standalone tiles. Optional gas/Thaumcraft auto-transfer storages remain until their dedicated adapters are migrated.
+- **Complete:** legacy interface blocks, decorative/creative variants, interface item, recipes, GUI, hopping-mode network/UI, preset-interface migration, and item/fluid/RF/EU shared buffers removed. Tunnels are standalone tiles. The Thaumcraft auto-transfer storage remains until its dedicated adapter is migrated; the gas storage path was removed with the direct Mekanism adapter.
 - **Complete:** AE2 tunnel grid nodes are back on the standalone tunnel, using the existing `AESharedStorage`/`CMGridBlock` bridge to the matching machine face. Grid nodes are world-accessible so adjacent smart cables connect, all machine faces share one grid, and pending bridge links retry as nodes appear.
 - **Automated tunnel coverage:** all six wall faces, tunnel/machine side translation, item/fluid/RF/EU direct endpoints, IC2 cable handoff, AE2 node/cable/controller-chest bridge, AE2 node cleanup, Thermal Dynamics item-duct connection, BuildCraft item/fluid/power pipe endpoints, and link persistence/removal. Remaining gaps are EnderIO in-game coverage, full BuildCraft transfer loops, chunk-unload/reload, multiple machines, and optional adapters not yet implemented.
 - **Complete:** redstone is part of the universal tunnel. The separate redstone tunnel block, tile, tool, recipe, item, and legacy link format are removed. Input/output mode is toggled on the universal tunnel and the machine face reads the same room-face link.
 - **Deferred:** ComputerCraft network passthrough. The peripheral-only prototype was removed because it did not merge cable networks. Upstream requirements/options are documented in `../Computercraft-Legacy/docs/CC_NETWORK_BRIDGE.md`.
 - **Complete:** Quantum Entangler and multi-machine rooms removed. One Compact Machine per room is enforced; the room-to-machine registry remains as an internal single-position lookup.
 - **Complete:** direct Mekanism gas passthrough on wall tunnels and machine faces through `IGasHandler`, with no shared gas buffer and a Mekanism-gated game test.
+- **Complete:** machine GUI cleanup. Removed the six legacy side-buffer slots, fluid/gas/RF/aspect gauges, and related container sync; the GUI now exposes only the player inventory plus machine controls.
 - **Next:** the remaining optional-mod adapters (Botania, Thaumcraft, ProjectRed bundled redstone, PneumaticCraft, OpenComputers).
 
 #### Open decisions
