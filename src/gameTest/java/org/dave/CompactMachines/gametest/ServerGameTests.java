@@ -651,6 +651,7 @@ public final class ServerGameTests {
         checkBotania(tunnel);
         checkProjectRed(tunnel);
         checkPneumaticCraft(tunnel);
+        checkThaumcraft(tunnel);
 
         EntityPlayerMP player = new EntityPlayerMP(
             MinecraftServer.getServer(),
@@ -1408,6 +1409,26 @@ public final class ServerGameTests {
                     MACHINE_Z);
         } catch (ReflectiveOperationException e) {
             GameTestSupport.check("the PneumaticCraft game tests ran: " + e, false);
+        }
+    }
+
+    private static void checkThaumcraft(TileEntityTunnel tunnel) {
+        if (!Reference.THAUMCRAFT_AVAILABLE) {
+            return;
+        }
+        try {
+            Class.forName("org.dave.CompactMachines.gametest.ThaumcraftGameTests")
+                .getMethod("check", TileEntityTunnel.class, WorldServer.class, int.class, int.class, int.class)
+                .invoke(
+                    null,
+                    tunnel,
+                    MinecraftServer.getServer()
+                        .worldServerForDimension(0),
+                    MACHINE_X,
+                    MACHINE_Y,
+                    MACHINE_Z);
+        } catch (ReflectiveOperationException e) {
+            GameTestSupport.check("the Thaumcraft game tests ran: " + e, false);
         }
     }
 

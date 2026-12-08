@@ -3,7 +3,6 @@ package org.dave.CompactMachines.tileentity;
 import net.minecraftforge.common.util.ForgeDirection;
 
 import org.dave.CompactMachines.handler.ConfigurationHandler;
-import org.dave.CompactMachines.integration.thaumcraft.ThaumcraftSharedStorage;
 import org.junit.After;
 import org.junit.Assert;
 import org.junit.Before;
@@ -44,26 +43,9 @@ public class IntegrationDelegateTest {
         machine.coords = 0;
         MachineIntegrationDelegate delegate = new MachineIntegrationDelegate(machine);
 
-        Assert.assertNull(delegate.getSuctionType(ForgeDirection.UP));
-        Assert.assertEquals(Integer.MAX_VALUE, delegate.getMinimumSuction());
         Assert.assertNull(delegate.getGridNode(ForgeDirection.UP));
+        Assert.assertFalse(new MachineEssentiaProxy(machine).isConnectable(ForgeDirection.UP));
+        Assert.assertNull(new MachineEssentiaProxy(machine).getSuctionType(ForgeDirection.UP));
+        Assert.assertEquals(Integer.MAX_VALUE, new MachineEssentiaProxy(machine).getMinimumSuction());
     }
-
-    @Test
-    public void enabledMachineIntegrationsForwardToTheirStorages() {
-        ConfigurationHandler.enableIntegrationThaumcraft = true;
-
-        TileEntityMachine machine = Mockito.mock(TileEntityMachine.class);
-        machine.coords = 0;
-        ThaumcraftSharedStorage thaumcraft = Mockito.mock(ThaumcraftSharedStorage.class);
-        Mockito.when(machine.getStorageThaumcraft(Mockito.anyInt()))
-            .thenReturn(thaumcraft);
-        Mockito.when(thaumcraft.isConnectable(ForgeDirection.UP))
-            .thenReturn(true);
-
-        MachineIntegrationDelegate delegate = new MachineIntegrationDelegate(machine);
-
-        Assert.assertTrue(delegate.isConnectable(ForgeDirection.UP));
-    }
-
 }

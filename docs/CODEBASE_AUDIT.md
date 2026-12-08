@@ -526,7 +526,7 @@ actually has an essentia amount to draw. The same GUI classes also import Mekani
 unconditionally, which remains a separate integration-boundary issue.
 
 Also add null guards for `fluid`, `gasStack.getGas()`, `aspect`, and clamp/guard
-`capacityFluid`/`capacityGas`/`capacityRF`/`capacityEssentia` before division (currently a
+`capacityFluid`/`capacityGas`/`capacityRF` before division (currently a
 config/runtime change to zero can throw `ArithmeticException` while drawing).
 
 #### H6. Container sync floods the network
@@ -548,8 +548,8 @@ rate. This is a large, easy performance win and removes magic progress-bar ids (
 `false` but is not consulted. A modified client can keep a container open at any distance. Implement a
 real distance/validity check (and use it for both containers).
 
-`MessageConfiguration` does not sync `capacityEssentia`, so a client with a non-default essentia
-capacity draws the tank against the wrong scale. Send the full relevant config snapshot and a version.
+`MessageConfiguration` does not sync every client-relevant capacity, so a client with a non-default
+value can draw a gauge against the wrong scale. Send the full relevant config snapshot and a version.
 
 #### H7. Chunk ticket allocation can force chunks it never records
 
@@ -604,7 +604,7 @@ Fix: allocate/record first, generate in a `try/catch`, roll back both `machine.c
   `>> 4`, `setCubeBiome` only touches a 16×16 chunk, and rooms can straddle chunks. Enforce
   `cubeDistance % 16 == 0`.
 - Capacities can be `0`. The GUI divides by `capacityFluid`, `capacityGas`, `capacityRF` and
-  `capacityEssentia` when the corresponding amount is nonzero; a config change from nonzero to zero
+  the corresponding capacity when the amount is nonzero; a config change from nonzero to zero
   can crash an open GUI (see H5).
 - `psdDisplayColor` channels accept `Integer.MAX_VALUE`; clamp each to `0..255`.
 - `maxDroppedStacks` is documented/implemented as `-1 = unlimited`, but the config range starts at 0,
@@ -683,9 +683,7 @@ then `tank.draw(received, true)`).
 |---|---|---|---|
 | M1 | `BotaniaSharedStorage.recieveMana` can go negative or exceed capacity | `BotaniaSharedStorage.java:53-57` | Clamp to `[0, capacityMana]`; handle negative input. |
 | M2 | `FluxSharedStorage` accepts negative received/extracted energy when stored > capacity | `FluxSharedStorage.java:43-65` | Clamp capacity delta to `>= 0`; clamp loaded energy. |
-| M3 | Thaumcraft suction logic is effectively always 48 | `ThaumcraftSharedStorage.java:111-116` | Use `aspectAmount < capacityEssentia`; clamp add/take amounts; handle negative amounts. |
-| M4 | Thaumcraft static aspect maps are lazily initialised without synchronisation | `ThaumcraftSharedStorage.java:26-47` | Initialise once in a static block or a synchronized helper; handle unknown aspects. |
-| M5 | `setHoppingMode` is a no-op for Thaumcraft, so the GUI mode lies | `ThaumcraftSharedStorage.java:73` | Either support the mode or hide/disable the control for this type. |
+| M3 | *Resolved by direct essentia passthrough:* the legacy Thaumcraft buffer and its suction/hop logic were removed. | `IEssentiaTransport` proxy on tunnels/machine faces | Covered by `ThaumcraftGameTests`. |
 | M6 | AE interface nodes are never destroyed | `TileEntityInterface.java:160-178`, `AESharedStorage.java` | Add `destroyInterfaceNode` and call it from `deinitialize`; null the field so revalidation recreates it. |
 | M7 | PneumaticCraft interface connections are not rebuilt on chunk reload | `TileEntityInterface.java:238-278`, `PneumaticCraftSharedStorage.java:135-150` | On validation, scan the inside neighbour and call `connectAirHandler`; the machine side already does a neighbour scan in `initialize`. |
 | M8 | PneumaticCraft `getInterfaceAirHandler` marks the storage dirty on every read | `PneumaticCraftSharedStorage.java:73-80` | Remove `setDirty()` from the getter; dirty only on actual air-handler mutation. |
@@ -923,7 +921,7 @@ public interface Integration {
 ```
 Keep `@Optional.Interface` on the tile where 1.7.10 requires it, but move *bodies* into delegates so
 optional-mod classes are only loaded when the delegate is used. This makes the core tile testable
-without AE/OC/Mekanism/Thaumcraft/PneumaticCraft.
+without AE/OC/Mekanism/Thaumcraft/PneumaticCraft; the no-Thaumcraft path is also boot-tested.
 
 ### 5.5 Container/network sync
 
@@ -1238,7 +1236,7 @@ floor only once the optional-integration surface is excluded or mocked.
   guard.
 - `dimensionId`/`cubeDistance` need restart/world warnings.
 - `MessageConfiguration` should send a versioned snapshot of all client-relevant values; currently it
-  omits `capacityEssentia` and most flags.
+  omits several capacity values and most flags.
 
 ### 10.2 Optional-mod compatibility
 
@@ -1604,7 +1602,7 @@ OpenComputers, Project Red, Mekanism gas, Botania, Thaumcraft and PneumaticCraft
 - **Complete:** direct RF passthrough on wall tunnels and machine faces. `IEnergyHandler` access resolves the same wall link, including stored/capacity queries. Legacy machine/tunnel RF buffers are no longer used or displayed in the GUI.
 - **Complete:** direct EU passthrough on wall tunnels and machine faces. `IEnergySink` and `IEnergySource` methods resolve the same wall link, including demand, offer, tier and transfer operations. Cable-to-cable links use directional EU handoffs because IC2 cables expose no endpoint injection API; energy received from the outside is offered only to the inside and vice versa, avoiding same-grid recirculation. The machine face resolves either direction reported by the IC2 energy net.
 - **Complete:** EnderIO power conduits use `IEnergyHandler`; BuildCraft kinesis pipes use a dedicated power-transport sink adapter because conductive pipe tiles expose an empty `IEnergyHandler` facade. Both use the same direct RF route.
-- **Complete:** legacy interface blocks, decorative/creative variants, interface item, recipes, GUI, hopping-mode network/UI, preset-interface migration, and item/fluid/RF/EU shared buffers removed. Tunnels are standalone tiles. The Thaumcraft auto-transfer storage remains until its dedicated adapter is migrated; the gas storage path was removed with the direct Mekanism adapter.
+- **Complete:** legacy interface blocks, decorative/creative variants, interface item, recipes, GUI, hopping-mode network/UI, preset-interface migration, and item/fluid/RF/EU shared buffers removed. Tunnels are standalone tiles. The gas storage path was removed with the direct Mekanism adapter, and the Thaumcraft auto-transfer storage was removed with the direct essentia adapter.
 - **Complete:** AE2 tunnel grid nodes are back on the standalone tunnel, using the existing `AESharedStorage`/`CMGridBlock` bridge to the matching machine face. Grid nodes are world-accessible so adjacent smart cables connect, all machine faces share one grid, and pending bridge links retry as nodes appear.
 - **Automated tunnel coverage:** all six wall faces, tunnel/machine side translation, item/fluid/RF/EU direct endpoints, IC2 cable handoff, AE2 node/cable/controller-chest bridge, AE2 node cleanup, Thermal Dynamics item-duct connection, BuildCraft item/fluid/power pipe endpoints, and link persistence/removal. Remaining gaps are EnderIO in-game coverage, full BuildCraft transfer loops, chunk-unload/reload, multiple machines, and optional adapters not yet implemented.
 - **Complete:** redstone is part of the universal tunnel. The separate redstone tunnel block, tile, tool, recipe, item, and legacy link format are removed. Input/output mode is toggled on the universal tunnel and the machine face reads the same room-face link.
@@ -1615,8 +1613,8 @@ OpenComputers, Project Red, Mekanism gas, Botania, Thaumcraft and PneumaticCraft
 - **Complete:** direct Botania mana passthrough via `IManaPool` on tunnels and machine faces, with the shared mana buffer removed and Botania-gated game coverage.
 - **Complete:** direct ProjectRed bundled-redstone passthrough via `IBundledTile` on tunnels and machine faces, with the shared bundled-redstone buffer removed and ProjectRed-gated game coverage.
 - **Complete:** direct PneumaticCraft air passthrough via `ISidedPneumaticMachine`/`IAirHandler` on tunnels and machine faces, with the shared air-handler buffer removed and PneumaticCraft-gated game coverage.
-- **Complete:** direct PneumaticCraft air passthrough via `ISidedPneumaticMachine`/`IAirHandler` on tunnels and machine faces, with the shared air-handler buffer removed and PneumaticCraft-gated game coverage.
-- **Next:** the remaining optional-mod adapters (Thaumcraft essentia, OpenComputers).
+- **Complete:** direct Thaumcraft essentia passthrough via `IEssentiaTransport` on tunnels and machine faces, with the shared essentia buffer removed. Thaumcraft and Baubles are dev runtime dependencies, and Thaumcraft-gated game coverage exercises add/take/suction/side routing in-game.
+- **Next:** the remaining optional-mod adapter, OpenComputers; it needs the same network-level design spike as ComputerCraft.
 
 #### Open decisions
 

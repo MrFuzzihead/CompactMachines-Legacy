@@ -32,6 +32,7 @@ import mrtjp.projectred.api.IBundledEmitter;
 import pneumaticCraft.api.tileentity.IAirHandler;
 import pneumaticCraft.api.tileentity.IPneumaticMachine;
 import pneumaticCraft.api.tileentity.ISidedPneumaticMachine;
+import thaumcraft.api.aspects.IEssentiaTransport;
 import vazkii.botania.api.mana.IManaBlock;
 
 /**
@@ -128,6 +129,16 @@ public final class TunnelLinkResolver {
             return ((ISidedPneumaticMachine) tile).getAirHandler(side);
         }
         return null;
+    }
+
+    public static IEssentiaTransport getInsideEssentiaTransport(TileEntityMachine machine, int side) {
+        TileEntity inside = getInsideTile(machine, side);
+        return inside instanceof IEssentiaTransport ? (IEssentiaTransport) inside : null;
+    }
+
+    public static IEssentiaTransport getOutsideEssentiaTransport(TileEntityTunnel tunnel) {
+        TileEntity outside = getOutsideTile(tunnel);
+        return outside instanceof IEssentiaTransport ? (IEssentiaTransport) outside : null;
     }
 
     public static IManaBlock getInsideManaBlock(TileEntityMachine machine, int side) {

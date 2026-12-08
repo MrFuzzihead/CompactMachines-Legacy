@@ -28,7 +28,6 @@ import org.dave.CompactMachines.integration.AbstractBufferedStorage;
 import org.dave.CompactMachines.integration.AbstractSharedStorage;
 import org.dave.CompactMachines.integration.appeng.AESharedStorage;
 import org.dave.CompactMachines.integration.opencomputers.OpenComputersSharedStorage;
-import org.dave.CompactMachines.integration.thaumcraft.ThaumcraftSharedStorage;
 import org.dave.CompactMachines.reference.Reference;
 import org.dave.CompactMachines.utility.LogHelper;
 
@@ -96,10 +95,6 @@ public class SharedStorageHandler {
 
         if (Reference.OC_AVAILABLE) {
             registerModInteraction("OpenComputers", OpenComputersSharedStorage::new);
-        }
-
-        if (Reference.THAUMCRAFT_AVAILABLE) {
-            registerHoppingInteraction("thaumcraft", ThaumcraftSharedStorage::new);
         }
 
     }

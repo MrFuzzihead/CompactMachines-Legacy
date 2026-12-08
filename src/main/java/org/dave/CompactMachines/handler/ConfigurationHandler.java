@@ -24,13 +24,11 @@ public class ConfigurationHandler {
     public static int capacityFluid;
     public static int capacityGas;
     public static int capacityMana;
-    public static int capacityEssentia;
     public static int cooldownRF;
     public static int cooldownEU;
     public static int cooldownItems;
     public static int cooldownFluid;
     public static int cooldownGas;
-    public static int cooldownEssentia;
     public static String upgradeItem;
     public static boolean keepPlayersInsideOfRooms;
     public static int villagerId;
@@ -188,14 +186,6 @@ public class ConfigurationHandler {
             0,
             Integer.MAX_VALUE,
             "Number of ticks between each import/export action for Gases, i.e. 0 => 1024 units per tick");
-        cooldownEssentia = configuration.getInt(
-            "cooldownEssentia",
-            "CompactMachines",
-            0,
-            0,
-            Integer.MAX_VALUE,
-            "Number of ticks between each import/export action for Essentia, i.e. 0 => 1 Essentia per tick");
-
         capacityRF = configuration.getInt(
             "capacityRF",
             "CompactMachines",
@@ -231,14 +221,6 @@ public class ConfigurationHandler {
             1,
             Integer.MAX_VALUE,
             "Maximum amount of Botania Mana a CM buffer can hold.");
-        capacityEssentia = configuration.getInt(
-            "capacityEssentia",
-            "CompactMachines",
-            64,
-            1,
-            Integer.MAX_VALUE,
-            "Maximum amount of Thaumcraft Essentia a CM buffer can hold.");
-
         int red = configuration.getInt("psdDisplayColor.red", "Rendering", 0x27, 0, 255, "Font color for the PSD");
         int green = configuration.getInt("psdDisplayColor.green", "Rendering", 0xEB, 0, 255, "");
         int blue = configuration.getInt("psdDisplayColor.blue", "Rendering", 0xF5, 0, 255, "");
@@ -353,7 +335,6 @@ public class ConfigurationHandler {
         capacityFluid = validateCapacity("capacityFluid", capacityFluid, 1000);
         capacityGas = validateCapacity("capacityGas", capacityGas, 1024);
         capacityMana = validateCapacity("capacityMana", capacityMana, 10000);
-        capacityEssentia = validateCapacity("capacityEssentia", capacityEssentia, 64);
 
         if (maxDroppedStacks < -1) {
             maxDroppedStacks = -1;

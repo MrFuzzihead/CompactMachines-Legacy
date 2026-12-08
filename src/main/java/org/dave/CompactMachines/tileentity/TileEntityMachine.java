@@ -28,7 +28,6 @@ import org.dave.CompactMachines.integration.appeng.AESharedStorage;
 import org.dave.CompactMachines.integration.appeng.CMGridBlock;
 import org.dave.CompactMachines.integration.ic2.IC2EnergyHelper;
 import org.dave.CompactMachines.integration.opencomputers.OpenComputersSharedStorage;
-import org.dave.CompactMachines.integration.thaumcraft.ThaumcraftSharedStorage;
 import org.dave.CompactMachines.machines.tools.ChunkLoadingTools;
 import org.dave.CompactMachines.reference.Names;
 import org.dave.CompactMachines.reference.Reference;
@@ -103,6 +102,7 @@ public class TileEntityMachine extends TileEntityCM implements ISidedInventory, 
     private final MachineGasProxy gasProxy = new MachineGasProxy(this);
     private final MachineManaProxy manaProxy = new MachineManaProxy(this);
     private final MachineBundledProxy bundledProxy = new MachineBundledProxy(this);
+    private MachineEssentiaProxy essentiaProxy;
 
     public static final int INVENTORY_SIZE = 6;
 
@@ -211,6 +211,13 @@ public class TileEntityMachine extends TileEntityCM implements ISidedInventory, 
         return euProxy.getSourceTier();
     }
 
+    private MachineEssentiaProxy essentiaProxy() {
+        if (essentiaProxy == null) {
+            essentiaProxy = new MachineEssentiaProxy(this);
+        }
+        return essentiaProxy;
+    }
+
     public AESharedStorage getStorageAE(int side) {
         if (coords < 0 || side < 0 || side >= 6) {
             return null;
@@ -226,10 +233,6 @@ public class TileEntityMachine extends TileEntityCM implements ISidedInventory, 
 
     public OpenComputersSharedStorage getStorageOC(int side) {
         return (OpenComputersSharedStorage) getStorageForSide(side, "OpenComputers");
-    }
-
-    public ThaumcraftSharedStorage getStorageThaumcraft(int side) {
-        return (ThaumcraftSharedStorage) getStorageForSide(side, "thaumcraft");
     }
 
     @Override
@@ -687,73 +690,73 @@ public class TileEntityMachine extends TileEntityCM implements ISidedInventory, 
     @Override
     @Optional.Method(modid = "Thaumcraft")
     public boolean isConnectable(ForgeDirection face) {
-        return integrations.isConnectable(face);
+        return essentiaProxy().isConnectable(face);
     }
 
     @Override
     @Optional.Method(modid = "Thaumcraft")
     public boolean canInputFrom(ForgeDirection face) {
-        return integrations.canInputFrom(face);
+        return essentiaProxy().canInputFrom(face);
     }
 
     @Override
     @Optional.Method(modid = "Thaumcraft")
     public boolean canOutputTo(ForgeDirection face) {
-        return integrations.canOutputTo(face);
+        return essentiaProxy().canOutputTo(face);
     }
 
     @Override
     @Optional.Method(modid = "Thaumcraft")
     public void setSuction(Aspect aspect, int amount) {
-        integrations.setSuction(aspect, amount);
+        essentiaProxy().setSuction(aspect, amount);
     }
 
     @Override
     @Optional.Method(modid = "Thaumcraft")
     public Aspect getSuctionType(ForgeDirection face) {
-        return integrations.getSuctionType(face);
+        return essentiaProxy().getSuctionType(face);
     }
 
     @Override
     @Optional.Method(modid = "Thaumcraft")
     public int getSuctionAmount(ForgeDirection face) {
-        return integrations.getSuctionAmount(face);
+        return essentiaProxy().getSuctionAmount(face);
     }
 
     @Override
     @Optional.Method(modid = "Thaumcraft")
     public int takeEssentia(Aspect aspect, int amount, ForgeDirection face) {
-        return integrations.takeEssentia(aspect, amount, face);
+        return essentiaProxy().takeEssentia(aspect, amount, face);
     }
 
     @Override
     @Optional.Method(modid = "Thaumcraft")
     public int addEssentia(Aspect aspect, int amount, ForgeDirection face) {
-        return integrations.addEssentia(aspect, amount, face);
+        return essentiaProxy().addEssentia(aspect, amount, face);
     }
 
     @Override
     @Optional.Method(modid = "Thaumcraft")
     public Aspect getEssentiaType(ForgeDirection face) {
-        return integrations.getEssentiaType(face);
+        return essentiaProxy().getEssentiaType(face);
     }
 
     @Override
     @Optional.Method(modid = "Thaumcraft")
     public int getEssentiaAmount(ForgeDirection face) {
-        return integrations.getEssentiaAmount(face);
+        return essentiaProxy().getEssentiaAmount(face);
     }
 
     @Override
     @Optional.Method(modid = "Thaumcraft")
     public int getMinimumSuction() {
-        return integrations.getMinimumSuction();
+        return essentiaProxy().getMinimumSuction();
     }
 
     @Override
     @Optional.Method(modid = "Thaumcraft")
     public boolean renderExtendedTube() {
-        return integrations.renderExtendedTube();
+        return essentiaProxy().renderExtendedTube();
     }
 
     @Override

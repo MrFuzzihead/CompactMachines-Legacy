@@ -6,7 +6,6 @@ import org.dave.CompactMachines.handler.ConfigurationHandler;
 import org.dave.CompactMachines.integration.appeng.AESharedStorage;
 import org.dave.CompactMachines.integration.appeng.CMGridBlock;
 import org.dave.CompactMachines.integration.opencomputers.OpenComputersSharedStorage;
-import org.dave.CompactMachines.integration.thaumcraft.ThaumcraftSharedStorage;
 import org.dave.CompactMachines.reference.Reference;
 
 import appeng.api.AEApi;
@@ -14,7 +13,6 @@ import appeng.api.networking.IGridNode;
 import appeng.api.util.AECableType;
 import cpw.mods.fml.common.Optional;
 import li.cil.oc.api.network.Node;
-import thaumcraft.api.aspects.Aspect;
 
 /**
  * Optional-mod integration half of {@link TileEntityMachine}. The tile remains the public facade required by
@@ -169,107 +167,4 @@ public final class MachineIntegrationDelegate {
     public boolean canConnect(ForgeDirection side) {
         return machine.coords >= 0 && ConfigurationHandler.enableIntegrationOpenComputers;
     }
-
-    @Optional.Method(modid = "Thaumcraft")
-    public boolean isConnectable(ForgeDirection face) {
-        if (!ConfigurationHandler.enableIntegrationThaumcraft || machine.coords < 0) {
-            return false;
-        }
-        ThaumcraftSharedStorage storage = machine.getStorageThaumcraft(face.ordinal());
-        return storage != null && storage.isConnectable(face);
-    }
-
-    @Optional.Method(modid = "Thaumcraft")
-    public boolean canInputFrom(ForgeDirection face) {
-        if (!ConfigurationHandler.enableIntegrationThaumcraft || machine.coords < 0) {
-            return false;
-        }
-        ThaumcraftSharedStorage storage = machine.getStorageThaumcraft(face.ordinal());
-        return storage != null && storage.canInputFrom(face);
-    }
-
-    @Optional.Method(modid = "Thaumcraft")
-    public boolean canOutputTo(ForgeDirection face) {
-        if (!ConfigurationHandler.enableIntegrationThaumcraft || machine.coords < 0) {
-            return false;
-        }
-        ThaumcraftSharedStorage storage = machine.getStorageThaumcraft(face.ordinal());
-        return storage != null && storage.canOutputTo(face);
-    }
-
-    @Optional.Method(modid = "Thaumcraft")
-    public void setSuction(Aspect aspect, int amount) {}
-
-    @Optional.Method(modid = "Thaumcraft")
-    public Aspect getSuctionType(ForgeDirection face) {
-        if (!ConfigurationHandler.enableIntegrationThaumcraft || machine.coords < 0) {
-            return null;
-        }
-        ThaumcraftSharedStorage storage = machine.getStorageThaumcraft(face.ordinal());
-        return storage == null ? null : storage.getSuctionType(face);
-    }
-
-    @Optional.Method(modid = "Thaumcraft")
-    public int getSuctionAmount(ForgeDirection face) {
-        if (!ConfigurationHandler.enableIntegrationThaumcraft || machine.coords < 0) {
-            return 0;
-        }
-        ThaumcraftSharedStorage storage = machine.getStorageThaumcraft(face.ordinal());
-        return storage == null ? 0 : storage.getSuctionAmount(face);
-    }
-
-    @Optional.Method(modid = "Thaumcraft")
-    public int takeEssentia(Aspect aspect, int amount, ForgeDirection face) {
-        if (!ConfigurationHandler.enableIntegrationThaumcraft || machine.coords < 0) {
-            return 0;
-        }
-        ThaumcraftSharedStorage storage = machine.getStorageThaumcraft(face.ordinal());
-        return storage == null ? 0 : storage.takeEssentia(aspect, amount, face);
-    }
-
-    @Optional.Method(modid = "Thaumcraft")
-    public int addEssentia(Aspect aspect, int amount, ForgeDirection face) {
-        if (!ConfigurationHandler.enableIntegrationThaumcraft || machine.coords < 0) {
-            return 0;
-        }
-        ThaumcraftSharedStorage storage = machine.getStorageThaumcraft(face.ordinal());
-        return storage == null ? 0 : storage.addEssentia(aspect, amount, face);
-    }
-
-    @Optional.Method(modid = "Thaumcraft")
-    public Aspect getEssentiaType(ForgeDirection face) {
-        if (!ConfigurationHandler.enableIntegrationThaumcraft || machine.coords < 0) {
-            return null;
-        }
-        ThaumcraftSharedStorage storage = machine.getStorageThaumcraft(face.ordinal());
-        return storage == null ? null : storage.getEssentiaType(face);
-    }
-
-    @Optional.Method(modid = "Thaumcraft")
-    public int getEssentiaAmount(ForgeDirection face) {
-        if (!ConfigurationHandler.enableIntegrationThaumcraft || machine.coords < 0) {
-            return 0;
-        }
-        ThaumcraftSharedStorage storage = machine.getStorageThaumcraft(face.ordinal());
-        return storage == null ? 0 : storage.getEssentiaAmount(face);
-    }
-
-    @Optional.Method(modid = "Thaumcraft")
-    public int getMinimumSuction() {
-        if (!ConfigurationHandler.enableIntegrationThaumcraft || machine.coords < 0) {
-            return Integer.MAX_VALUE;
-        }
-        ThaumcraftSharedStorage storage = machine.getStorageThaumcraft(0);
-        return storage == null ? Integer.MAX_VALUE : storage.getMinimumSuction();
-    }
-
-    @Optional.Method(modid = "Thaumcraft")
-    public boolean renderExtendedTube() {
-        if (!ConfigurationHandler.enableIntegrationThaumcraft || machine.coords < 0) {
-            return false;
-        }
-        ThaumcraftSharedStorage storage = machine.getStorageThaumcraft(0);
-        return storage != null && storage.renderExtendedTube();
-    }
-
 }

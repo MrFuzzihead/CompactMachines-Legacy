@@ -40,6 +40,8 @@ import mrtjp.projectred.api.IBundledTile;
 import pneumaticCraft.api.tileentity.IAirHandler;
 import pneumaticCraft.api.tileentity.IManoMeasurable;
 import pneumaticCraft.api.tileentity.ISidedPneumaticMachine;
+import thaumcraft.api.aspects.Aspect;
+import thaumcraft.api.aspects.IEssentiaTransport;
 import vazkii.botania.api.mana.IManaBlock;
 import vazkii.botania.api.mana.IManaPool;
 import vazkii.botania.api.mana.IManaReceiver;
@@ -54,10 +56,11 @@ import vazkii.botania.api.mana.IManaReceiver;
     @Optional.Interface(iface = "vazkii.botania.api.mana.IManaPool", modid = "Botania"),
     @Optional.Interface(iface = "mrtjp.projectred.api.IBundledTile", modid = "ProjRed|Transmission"),
     @Optional.Interface(iface = "pneumaticCraft.api.tileentity.ISidedPneumaticMachine", modid = "PneumaticCraft"),
-    @Optional.Interface(iface = "pneumaticCraft.api.tileentity.IManoMeasurable", modid = "PneumaticCraft") })
+    @Optional.Interface(iface = "pneumaticCraft.api.tileentity.IManoMeasurable", modid = "PneumaticCraft"),
+    @Optional.Interface(iface = "thaumcraft.api.aspects.IEssentiaTransport", modid = "Thaumcraft") })
 public class TileEntityTunnel extends TileEntityCM
     implements ISidedInventory, IFluidHandler, IEnergyHandler, IEnergySink, IEnergySource, IGridHost, IGasHandler,
-    ITubeConnection, IManaPool, IBundledTile, ISidedPneumaticMachine, IManoMeasurable {
+    ITubeConnection, IManaPool, IBundledTile, ISidedPneumaticMachine, IManoMeasurable, IEssentiaTransport {
 
     public int coords = -1;
     public int side = -1;
@@ -388,6 +391,128 @@ public class TileEntityTunnel extends TileEntityCM
     @Override
     public boolean canConnectBundled(int side) {
         return hasRoom() && ConfigurationHandler.enableIntegrationProjectRed;
+    }
+
+    @Optional.Method(modid = "Thaumcraft")
+    @Override
+    public boolean isConnectable(ForgeDirection face) {
+        if (!hasRoom() || !ConfigurationHandler.enableIntegrationThaumcraft) {
+            return false;
+        }
+        IEssentiaTransport transport = TunnelLinkResolver.getOutsideEssentiaTransport(this);
+        return transport != null && transport.isConnectable(outsideAccessSide());
+    }
+
+    @Optional.Method(modid = "Thaumcraft")
+    @Override
+    public boolean canInputFrom(ForgeDirection face) {
+        if (!hasRoom() || !ConfigurationHandler.enableIntegrationThaumcraft) {
+            return false;
+        }
+        IEssentiaTransport transport = TunnelLinkResolver.getOutsideEssentiaTransport(this);
+        return transport != null && transport.canInputFrom(outsideAccessSide());
+    }
+
+    @Optional.Method(modid = "Thaumcraft")
+    @Override
+    public boolean canOutputTo(ForgeDirection face) {
+        if (!hasRoom() || !ConfigurationHandler.enableIntegrationThaumcraft) {
+            return false;
+        }
+        IEssentiaTransport transport = TunnelLinkResolver.getOutsideEssentiaTransport(this);
+        return transport != null && transport.canOutputTo(outsideAccessSide());
+    }
+
+    @Optional.Method(modid = "Thaumcraft")
+    @Override
+    public void setSuction(Aspect aspect, int amount) {
+        if (!hasRoom() || !ConfigurationHandler.enableIntegrationThaumcraft) {
+            return;
+        }
+        IEssentiaTransport transport = TunnelLinkResolver.getOutsideEssentiaTransport(this);
+        if (transport != null) {
+            transport.setSuction(aspect, amount);
+        }
+    }
+
+    @Optional.Method(modid = "Thaumcraft")
+    @Override
+    public Aspect getSuctionType(ForgeDirection face) {
+        if (!hasRoom() || !ConfigurationHandler.enableIntegrationThaumcraft) {
+            return null;
+        }
+        IEssentiaTransport transport = TunnelLinkResolver.getOutsideEssentiaTransport(this);
+        return transport == null ? null : transport.getSuctionType(outsideAccessSide());
+    }
+
+    @Optional.Method(modid = "Thaumcraft")
+    @Override
+    public int getSuctionAmount(ForgeDirection face) {
+        if (!hasRoom() || !ConfigurationHandler.enableIntegrationThaumcraft) {
+            return 0;
+        }
+        IEssentiaTransport transport = TunnelLinkResolver.getOutsideEssentiaTransport(this);
+        return transport == null ? 0 : transport.getSuctionAmount(outsideAccessSide());
+    }
+
+    @Optional.Method(modid = "Thaumcraft")
+    @Override
+    public int takeEssentia(Aspect aspect, int amount, ForgeDirection face) {
+        if (!hasRoom() || !ConfigurationHandler.enableIntegrationThaumcraft) {
+            return 0;
+        }
+        IEssentiaTransport transport = TunnelLinkResolver.getOutsideEssentiaTransport(this);
+        return transport == null ? 0 : transport.takeEssentia(aspect, amount, outsideAccessSide());
+    }
+
+    @Optional.Method(modid = "Thaumcraft")
+    @Override
+    public int addEssentia(Aspect aspect, int amount, ForgeDirection face) {
+        if (!hasRoom() || !ConfigurationHandler.enableIntegrationThaumcraft) {
+            return 0;
+        }
+        IEssentiaTransport transport = TunnelLinkResolver.getOutsideEssentiaTransport(this);
+        return transport == null ? 0 : transport.addEssentia(aspect, amount, outsideAccessSide());
+    }
+
+    @Optional.Method(modid = "Thaumcraft")
+    @Override
+    public Aspect getEssentiaType(ForgeDirection face) {
+        if (!hasRoom() || !ConfigurationHandler.enableIntegrationThaumcraft) {
+            return null;
+        }
+        IEssentiaTransport transport = TunnelLinkResolver.getOutsideEssentiaTransport(this);
+        return transport == null ? null : transport.getEssentiaType(outsideAccessSide());
+    }
+
+    @Optional.Method(modid = "Thaumcraft")
+    @Override
+    public int getEssentiaAmount(ForgeDirection face) {
+        if (!hasRoom() || !ConfigurationHandler.enableIntegrationThaumcraft) {
+            return 0;
+        }
+        IEssentiaTransport transport = TunnelLinkResolver.getOutsideEssentiaTransport(this);
+        return transport == null ? 0 : transport.getEssentiaAmount(outsideAccessSide());
+    }
+
+    @Optional.Method(modid = "Thaumcraft")
+    @Override
+    public int getMinimumSuction() {
+        if (!hasRoom() || !ConfigurationHandler.enableIntegrationThaumcraft) {
+            return Integer.MAX_VALUE;
+        }
+        IEssentiaTransport transport = TunnelLinkResolver.getOutsideEssentiaTransport(this);
+        return transport == null ? Integer.MAX_VALUE : transport.getMinimumSuction();
+    }
+
+    @Optional.Method(modid = "Thaumcraft")
+    @Override
+    public boolean renderExtendedTube() {
+        if (!hasRoom() || !ConfigurationHandler.enableIntegrationThaumcraft) {
+            return false;
+        }
+        IEssentiaTransport transport = TunnelLinkResolver.getOutsideEssentiaTransport(this);
+        return transport != null && transport.renderExtendedTube();
     }
 
     @Optional.Method(modid = "PneumaticCraft")
