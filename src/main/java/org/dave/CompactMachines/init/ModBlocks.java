@@ -25,7 +25,7 @@ public class ModBlocks {
 
     public static void init() {
         GameRegistry.registerBlock(machine, ItemBlockMachine.class, Names.Blocks.MACHINE);
-        GameRegistry.registerBlock(tunnel, Names.Blocks.TUNNEL);
+        GameRegistry.registerBlock(tunnel, null, Names.Blocks.TUNNEL);
         GameRegistry.registerBlock(innerwall, Names.Blocks.INNERWALL);
         GameRegistry.registerBlock(innerwalldecor, Names.Blocks.INNERWALL_DECORATIVE);
         GameRegistry.registerBlock(resizingcube, Names.Blocks.RESIZINGCUBE);

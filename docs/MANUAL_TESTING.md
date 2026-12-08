@@ -1,12 +1,12 @@
 # Manual In-Game Testing
 
-**Last updated:** optional CoFH batch (`1f021737`)
+**Last updated:** tunnel block-item and documentation pass
 **Purpose:** track only checks that are not covered by `check`, `gameTestServer`, or `gameTestClient`.
 
 Automated status for this revision:
 
-- `gameTestServer`: 118/118
-- `gameTestClient`: 67/67
+- `gameTestServer`: 304/304
+- `gameTestClient`: 59/59
 - `./gradlew check`: passing
 
 Rewrite this file for the next batch after the pending checks are validated.
@@ -54,13 +54,13 @@ Rewrite this file for the next batch after the pending checks are validated.
 
 ### 4. Tunnel wall ports
 
-**Setup:** Craft/use the Tunnel Tool; have a Compact Machine room with an interface and an inner wall.
+**Setup:** Craft a Tunnel item; have a Compact Machine room with an inner wall.
 
-- [ ] Right-click an interface with the Tunnel Tool; it is rejected and remains an interface.
+- [ ] Right-click an inner wall with the Tunnel item; it becomes a tunnel and the item is consumed.
 - [ ] Right-click an inner wall block on a room boundary; it becomes a tunnel with the correct room/side.
-- [ ] Sneak-right-click a tunnel with the Tunnel Tool to remove it.
-- [ ] Removing an interface tunnel restores the interface; removing a wall tunnel restores the inner wall.
-- [ ] A normal right-click on a tunnel with the Tunnel Tool does not remove it.
+- [ ] Sneak-right-click a tunnel barehanded; it is removed, restored to the wall, and returns one Tunnel item.
+- [ ] Removing a tunnel restores its original wall or decorative wall block.
+- [ ] A normal left-click, or a sneak-left-click while holding an item, does not remove it. Sneak-left-click barehanded also removes it.
 - [ ] The tunnel has no GUI and directly proxies items, fluids, RF, and EU to the matching machine face.
 - [ ] The tunnel survives save/load with the same room and side.
 - [ ] A tunnel cannot be placed on a non-room block.
@@ -75,7 +75,7 @@ Rewrite this file for the next batch after the pending checks are validated.
 - [ ] Input mode: outside redstone appears on the inside tunnel face.
 - [ ] Output mode: inside redstone powers the matching outside machine face.
 - [ ] Only one universal tunnel can be mapped to a given face.
-- [ ] Sneak-right-click with the normal tunnel tool removes it and restores the wall.
+- [ ] Sneak-right-click or sneak-left-click barehanded removes it and restores the wall.
 - [ ] The tunnel survives save/load with its room, side and redstone mode.
 
 ### 5. Spatial-grid migration
@@ -83,11 +83,18 @@ Rewrite this file for the next batch after the pending checks are validated.
 **Setup:** Use a copy of an existing world with rooms created before the spatial-grid change.
 
 - [ ] Existing rooms load at their old positions and remain enterable.
-- [ ] Existing interfaces, teleporting, chunk loading and spawn points still work.
+- [ ] Existing tunnels, teleporting, chunk loading and spawn points still work.
 - [ ] Create several new rooms; they do not overlap existing rooms.
 - [ ] Remove a room and create another; the freed grid slot is reused.
 - [ ] Multiplayer client sees newly created rooms in the correct positions.
 - [ ] NBT/save reload preserves the new positions.
+
+### 5b. Machine renaming
+
+- [ ] Open a machine GUI as its owner; the Machine Name field shows the current name.
+- [ ] Enter a new name and click Rename; the GUI title, Waila and dropped item use the new name.
+- [ ] Clearing the field restores the default machine name.
+- [ ] A non-owner/non-operator cannot rename the machine.
 
 ### 6. Access screen and `/compactmachines view`
 
@@ -99,27 +106,27 @@ Rewrite this file for the next batch after the pending checks are validated.
 ### 7. CoFH Core absent/present
 
 - [ ] Remove CoFH Core from the runtime `mods` folder; the game boots and a machine can be placed/entered.
-- [ ] The machine GUI opens without an RF crash and reports no legacy RF buffer.
+- [ ] The machine GUI opens without an RF crash and shows no legacy RF gauge.
 - [ ] Item, fluid, gas, AE2/OC/PR/Botania/Thaumcraft/PneumaticCraft paths still work without CoFH.
-- [ ] Add CoFH Core back; RF buffers and energy hopping work again.
+- [ ] Add CoFH Core back; RF passthrough works again.
 
 ### 7b. IC2 EU path
 
 - [ ] Connect an IC2 cable to the outside machine face and an IC2 sink inside the room.
 - [ ] In Auto mode, EU flows in/out according to the source side.
-- [ ] Import/Export modes force the correct direction and the EU buffer persists.
+- [ ] Import/Export modes force the correct direction and EU transfer persists across reload.
 - [ ] Removing IC2 from the runtime does not prevent the game from booting.
 
 ### 8. Optional-mod runtime paths
 
 Test with the actual mods loaded, not only compiled stubs:
 
-- [ ] AE2: machine/interface/tunnel node teardown and reconnect after chunk reload.
+- [ ] AE2: machine/tunnel node teardown and reconnect after chunk reload.
 - [ ] OpenComputers: node lifecycle and component access.
 - [ ] PneumaticCraft: pressure connections recover after reload.
 - [ ] Thaumcraft: suction and essentia import/export.
-- [ ] Botania: mana buffer and hopping.
-- [ ] Project Red: bundled signals through interfaces/tunnels.
+- [ ] Botania: mana passthrough.
+- [ ] Project Red: bundled signals through tunnels.
 
 ---
 
@@ -132,6 +139,6 @@ Do not re-test unless doing a regression pass:
 - Machine GUI Access button placement and basic access commands.
 - Per-size machine names/tooltips.
 - Upgraded machine pickup/placement and upgraded icon.
-- Square buffer-slot textures and tooltip bounds.
+- Machine GUI layout and tunnel texture/tooltip bounds.
 - Machine initialization without optional integrations.
 - Sleep rejection when respawning is disabled.

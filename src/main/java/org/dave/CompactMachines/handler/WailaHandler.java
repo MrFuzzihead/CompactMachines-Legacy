@@ -18,6 +18,7 @@ import net.minecraftforge.common.util.ForgeDirection;
 
 import org.dave.CompactMachines.CompactMachines;
 import org.dave.CompactMachines.init.ModBlocks;
+import org.dave.CompactMachines.init.ModItems;
 import org.dave.CompactMachines.machines.MachineSaveData;
 import org.dave.CompactMachines.tileentity.TileEntityMachine;
 import org.dave.CompactMachines.tileentity.TileEntityTunnel;
@@ -35,13 +36,16 @@ public class WailaHandler implements IWailaDataProvider {
         registrar.registerHeadProvider(instance, ModBlocks.machine.getClass());
         registrar.registerBodyProvider(instance, ModBlocks.machine.getClass());
         registrar.registerNBTProvider(instance, ModBlocks.machine.getClass());
+        registrar.registerHeadProvider(instance, ModBlocks.tunnel.getClass());
         registrar.registerBodyProvider(instance, ModBlocks.tunnel.getClass());
         registrar.registerNBTProvider(instance, ModBlocks.tunnel.getClass());
     }
 
     @Override
     public ItemStack getWailaStack(IWailaDataAccessor accessor, IWailaConfigHandler config) {
-        return null;
+        return accessor.getTileEntity() instanceof TileEntityTunnel && ModItems.tunnel != null
+            ? new ItemStack(ModItems.tunnel)
+            : null;
     }
 
     @Override
@@ -58,6 +62,15 @@ public class WailaHandler implements IWailaDataProvider {
                         "tile.compactmachines:machine.name") + RESET + YELLOW + " #" + machine.coords + RESET);
                 return head;
             }
+        }
+
+        if (te instanceof TileEntityTunnel) {
+            TileEntityTunnel tunnel = (TileEntityTunnel) te;
+            List<String> head = new ArrayList<String>();
+            String name = tunnel.hasCustomName() ? tunnel.getCustomName()
+                : StatCollector.translateToLocal("tile.compactmachines:tunnel.name");
+            head.add(WHITE + name + RESET);
+            return head;
         }
 
         return currenttip;

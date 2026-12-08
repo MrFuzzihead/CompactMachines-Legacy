@@ -17,6 +17,10 @@
 > `BlockJar.iconLiquid` field. No mixin accessor was needed. The findings below describe the original
 > revision unless marked as resolved.
 >
+> **Current player documentation:** the README, PSD guide, NEI pages and item tooltips describe the passthrough-tunnel
+> design. The audit sections below are historical notes from earlier architecture slices; use the in-game guide as the
+> current player-facing reference.
+>
 > **Critical batch status (branch `fix/critical-batch-1`):** C1-C7 are addressed: idempotent
 > server/client dimension registration with full-int ids (EndlessIDs compatible), side-safe chunk-unload
 > cleanup, fixed ticket reload/break-order release, guarded room-`-1`/side storage access, validated and
@@ -100,7 +104,7 @@
 > item; repositionable tunnels and the larger wall-port system remain P3 work.
 >
 > **P3 tunnel slice status (branch `feat/tunnels`):** added a tunnel block/tile that subclasses the existing
-> interface tile, a tunnel tool that creates wall-only tunnels, removal, shared room-side storage, textures,
+> interface tile, a tunnel item that creates wall-only tunnels, removal, shared room-side storage, textures,
 > recipes and tooltips. Tunnel placement is physical-face based; interfaces cannot be converted. A separate
 > universal tunnel now bridges input and output redstone signals through one mapped face. Rotation/repositioning
 > across faces and the larger wall-port system remain.
@@ -1104,13 +1108,13 @@ codebase, not a commitment.
 | Feature | 1.7.10 current | 1.12.x / CM3 | Backport priority | Effort |
 |---|---|---|---|---|
 | Machine sizes | Six metadata values; generic name; `getBoxSize` if-chain | `EnumMachineSize` with names/dimensions; per-size names/models | P2 (polish) | S |
-| Tunnels / wall ports | Six fixed interface blocks; every side is always connected | `BlockTunnel`, universal tunnel tool, up to six configurable tunnels per machine, side rotation, tunnel mapping in saved data | **P1** | M/L |
+| Tunnels / wall ports | Six fixed interface blocks; every side is always connected | `BlockTunnel` item, up to six configurable tunnels per machine, side rotation, tunnel mapping in saved data | **P1** | M/L |
 | Wall breakable/decorative | Inner wall unbreakable except creative+shrinker; decorative block separate | `BlockWall`, `BlockWallBreakable`, wall states | P2 | S |
 | Miniaturisation / field projector | None; rooms are always empty cubes | `BlockFieldProjector`, `TileEntityFieldProjector`, `MultiblockRecipes`, JSON multiblock recipes, hologram, particles | Deferred (non-functional nice-to-have) | L |
 | Room schemas/templates | None | `schema` package: JSON `Schema`, `BlockInformation`, registry, commands | P3 (admin/tooling; not player-facing without projector) | M/L |
 | Multiblock crafting | None | Field projector + `MultiblockRecipe` + `ShapedOreReturnableRecipe` + JEI category | Deferred (depends on projector) | L |
 | Machine ownership/access | None; any player can enter/break any machine | `TileEntityMachine.owner`, `playerWhiteList`, `locked`, whitelist GUI, whitelist toggle message, `isAllowedToEnter` | **P1 (security)** | M |
-| Machine naming GUI | Only item display name via anvil/NBT | `GuiMachine` name widget + `MessageSetMachineName` | P2 | S/M |
+| Machine naming GUI | Implemented in this branch | `GuiMachine` name widget + `MessageSetMachineName` | Complete | S/M |
 | PSD in-game guide | Outside the machine dimension, PSD does nothing | `GuiPSDScreen`, `Pages`, `MessageDocumentation`, clipboard messages | P2 | M |
 | Live machine preview | Top-down block snapshot in the machine GUI | `GuiMachine` + `WidgetMachinePreview`, `WorldClone`, `MessageMachineChunk`, `MessageMachineContent`, render-entity/tile config | P3 (first slice: top-down snapshot) | L |
 | Machine IDs/spatial grid | Linear `coord*cubeDistance`, `coords` stored on item/TE | `WorldSavedDataMachines.machineGrid`, `machinePositions`, ids, `getMachineIdFromBoxPos`, teleport to machine block | P2 | M |
@@ -1458,7 +1462,7 @@ RoomFaceLink {
 }
 ```
 
-Persist links in `MachineSaveData` (or a dedicated `RoomTunnelData`). The link is created when the Tunnel Tool places a tunnel and removed when the tunnel is removed.
+Persist links in `MachineSaveData` (or a dedicated `RoomTunnelData`). The link is created when the tunnel item places a tunnel and removed when the tunnel is removed.
 
 **Multi-machine note:** This fork now enforces one overworld machine per room. Tunnels therefore have one unambiguous outside machine face. The old multi-machine alternatives were:
 
@@ -1593,7 +1597,7 @@ OpenComputers, Project Red, Mekanism gas, Botania, Thaumcraft and PneumaticCraft
 
 #### Implementation status
 
-- **Complete:** one-tunnel-per-face persistence in `MachineSaveData`, duplicate rejection in `ItemTunnelTool`, and link cleanup on tunnel removal or room deletion.
+- **Complete:** one-tunnel-per-face persistence in `MachineSaveData`, duplicate rejection in `TunnelTools`, and link cleanup on tunnel removal or room deletion.
 - **Complete:** newly generated rooms are plain inner walls; they no longer contain the six preset interface blocks or interface tile entities.
 - **Complete:** direct item passthrough on wall tunnels and compact-machine faces. Both sides resolve the same wall link; machine faces use encoded sided slots so pipes reach the full adjacent inside inventory. Existing tunnels without persisted links are backfilled by scanning the room wall. No item buffer or item hopping is used on this path.
 - **Complete:** Thermal Dynamics item-duct compatibility. Ducts are not `IInventory`; they are exposed as a one-slot insertion endpoint through `IItemDuct`, and tunnel/machine faces keep a discoverable slot so duct caches connect before the opposite endpoint exists. EnderIO item conduits use the same `IItemDuct` surface. BuildCraft item pipes use `IPipeTile`/`IInjectable` and have a separate optional insertion adapter.

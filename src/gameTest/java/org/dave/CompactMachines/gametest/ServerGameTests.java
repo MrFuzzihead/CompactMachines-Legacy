@@ -23,6 +23,7 @@ import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.AxisAlignedBB;
 import net.minecraft.util.ChunkCoordinates;
 import net.minecraft.util.Vec3;
+import net.minecraft.world.World;
 import net.minecraft.world.WorldServer;
 import net.minecraftforge.common.DimensionManager;
 import net.minecraftforge.common.util.ForgeDirection;
@@ -47,12 +48,13 @@ import org.dave.CompactMachines.integration.ic2.IC2EnergyHelper;
 import org.dave.CompactMachines.integration.item.BuildCraftPowerIntegration;
 import org.dave.CompactMachines.integration.item.ItemPipeIntegration;
 import org.dave.CompactMachines.item.ItemBlockMachine;
-import org.dave.CompactMachines.item.ItemTunnelTool;
+import org.dave.CompactMachines.item.ItemTunnel;
 import org.dave.CompactMachines.machines.EntangleRegistry;
 import org.dave.CompactMachines.machines.MachineSaveData;
 import org.dave.CompactMachines.machines.tools.ChunkLoadingTools;
 import org.dave.CompactMachines.machines.tools.CubeTools;
 import org.dave.CompactMachines.machines.world.WorldProviderMachines;
+import org.dave.CompactMachines.network.MachineNameService;
 import org.dave.CompactMachines.reference.Reference;
 import org.dave.CompactMachines.tileentity.TileEntityMachine;
 import org.dave.CompactMachines.tileentity.TileEntityTunnel;
@@ -132,7 +134,7 @@ public final class ServerGameTests {
                     .startsWith(Reference.MOD_ID.toLowerCase() + ":"));
         }
 
-        Item[] items = { ModItems.psd, ModItems.shrinker, ModItems.enlarger, ModItems.tunneltool };
+        Item[] items = { ModItems.psd, ModItems.shrinker, ModItems.enlarger, ModItems.tunnel };
         for (Item item : items) {
             String name = item == null ? null
                 : GameData.getItemRegistry()
@@ -150,6 +152,7 @@ public final class ServerGameTests {
         GameTestSupport.check(
             "machine item is an ItemBlockMachine",
             Item.getItemFromBlock(ModBlocks.machine) instanceof ItemBlockMachine);
+        GameTestSupport.check("tunnel item is an ItemTunnel", ModItems.tunnel instanceof ItemTunnel);
         GameTestSupport.check("the core machine wall is protected", ModBlocks.innerwall instanceof BlockProtected);
         GameTestSupport
             .check("the decorative machine wall is breakable", !(ModBlocks.innerwalldecor instanceof BlockProtected));
@@ -328,9 +331,8 @@ public final class ServerGameTests {
             int y = (int) wall.yCoord;
             int z = (int) wall.zCoord;
 
-            boolean placed = new ItemTunnelTool()
-                .onItemUse(new ItemStack(ModItems.tunneltool), null, machineWorld, x, y, z, 0, 0.5F, 0.5F, 0.5F);
-            GameTestSupport.check("the tunnel tool places a tunnel on the " + direction + " face", placed);
+            boolean placed = placeTunnel(machineWorld, x, y, z, null);
+            GameTestSupport.check("the tunnel item places a tunnel on the " + direction + " face", placed);
             TileEntity tunnelTile = machineWorld.getTileEntity(x, y, z);
             GameTestSupport
                 .check("the " + direction + " face has a tunnel tile", tunnelTile instanceof TileEntityTunnel);
@@ -387,8 +389,7 @@ public final class ServerGameTests {
             player.dimension = ConfigurationHandler.dimensionId;
             player.setSneaking(true);
             player.setPosition(x + 0.5D, y, z + interior.offsetZ + 0.5D);
-            boolean removed = new ItemTunnelTool()
-                .onItemUse(new ItemStack(ModItems.tunneltool), player, machineWorld, x, y, z, 0, 0.5F, 0.5F, 0.5F);
+            boolean removed = removeTunnel(machineWorld, x, y, z, player);
             GameTestSupport.check("the " + direction + " tunnel can be removed", removed);
             GameTestSupport
                 .check("the " + direction + " wall is restored", machineWorld.getBlock(x, y, z) == ModBlocks.innerwall);
@@ -413,9 +414,16 @@ public final class ServerGameTests {
         GameTestSupport.check(
             "the north wall is available for the tunnel check",
             machineWorld.getBlock(x, y, z) == ModBlocks.innerwall);
-        boolean converted = new ItemTunnelTool()
-            .onItemUse(new ItemStack(ModItems.tunneltool), null, machineWorld, x, y, z, 0, 0.5F, 0.5F, 0.5F);
-        GameTestSupport.check("the tunnel tool converts an inner wall", converted);
+        EntityPlayerMP placer = new EntityPlayerMP(
+            MinecraftServer.getServer(),
+            machineWorld,
+            new GameProfile(UUID.randomUUID(), "cm-gametest-tunnel-place"),
+            new ItemInWorldManager(machineWorld));
+        placer.dimension = ConfigurationHandler.dimensionId;
+        ItemStack tunnelStack = new ItemStack(ModBlocks.tunnel, 2);
+        boolean converted = ModItems.tunnel.onItemUse(tunnelStack, placer, machineWorld, x, y, z, 0, 0.5F, 0.5F, 0.5F);
+        GameTestSupport.check("the tunnel item converts an inner wall", converted);
+        GameTestSupport.check("placing a tunnel consumes one tunnel item", tunnelStack.stackSize == 1);
         GameTestSupport
             .check("the converted wall block is a tunnel", machineWorld.getBlock(x, y, z) == ModBlocks.tunnel);
 
@@ -432,9 +440,19 @@ public final class ServerGameTests {
             "the wall tunnel is mapped to its room face",
             CompactMachines.instance.machineHandler.getTunnel(machineCoords, ForgeDirection.NORTH.ordinal()) != null);
 
-        boolean duplicate = new ItemTunnelTool()
-            .onItemUse(new ItemStack(ModItems.tunneltool), null, machineWorld, x, y, z, 0, 0.5F, 0.5F, 0.5F);
+        boolean duplicate = placeTunnel(machineWorld, x, y, z, null);
         GameTestSupport.check("a second tunnel on the same face is rejected", !duplicate);
+
+        ModBlocks.tunnel.onBlockClicked(machineWorld, x, y, z, placer);
+        GameTestSupport
+            .check("a normal left-click does not remove a tunnel", machineWorld.getBlock(x, y, z) == ModBlocks.tunnel);
+        placer.setSneaking(true);
+        placer.inventory.mainInventory[0] = new ItemStack(Items.apple);
+        ModBlocks.tunnel.onBlockClicked(machineWorld, x, y, z, placer);
+        GameTestSupport.check(
+            "sneak-left-click while holding an item does not remove a tunnel",
+            machineWorld.getBlock(x, y, z) == ModBlocks.tunnel);
+        placer.inventory.mainInventory[0] = null;
 
         WorldServer overworld = MinecraftServer.getServer()
             .worldServerForDimension(0);
@@ -664,12 +682,16 @@ public final class ServerGameTests {
         // Simulate a legacy tunnel whose tile entity was lost. Removal must still work from the tunnel block alone.
         machineWorld.removeTileEntity(x, y, z);
         player.setSneaking(true);
-        boolean removed = new ItemTunnelTool()
-            .onItemUse(new ItemStack(ModItems.tunneltool), player, machineWorld, x, y, z, 0, 0.5F, 0.5F, 0.5F);
+        player.inventory.mainInventory[9] = new ItemStack(ModItems.tunnel, 1);
+        boolean removed = ModBlocks.tunnel.onBlockActivated(machineWorld, x, y, z, player, 0, 0.5F, 0.5F, 0.5F);
         GameTestSupport.check("sneak-right-click removes a tile-less legacy tunnel", removed);
         GameTestSupport.check(
             "the removed wall tunnel restores the inner wall",
             machineWorld.getBlock(x, y, z) == ModBlocks.innerwall);
+        ItemStack returnedTunnel = player.inventory.getStackInSlot(9);
+        GameTestSupport.check(
+            "removing a tunnel adds it to the existing hotbar stack",
+            returnedTunnel != null && returnedTunnel.getItem() == ModItems.tunnel && returnedTunnel.stackSize == 2);
         GameTestSupport.check(
             "removing a wall tunnel clears its room-face link",
             CompactMachines.instance.machineHandler.getTunnel(machineCoords, ForgeDirection.NORTH.ordinal()) == null);
@@ -829,11 +851,21 @@ public final class ServerGameTests {
         data.setRoomOwnerIfAbsent(machineCoords, player);
         data.setLocked(machineCoords, true);
 
+        TileEntityMachine machine = (TileEntityMachine) overworld.getTileEntity(MACHINE_X, MACHINE_Y, MACHINE_Z);
+        MachineNameService.apply(player, machineCoords, "Storage Room");
+        GameTestSupport.check(
+            "the machine owner can rename the machine",
+            machine != null && "Storage Room".equals(machine.getCustomName()));
+
         EntityPlayerMP intruder = new EntityPlayerMP(
             MinecraftServer.getServer(),
             overworld,
             new GameProfile(UUID.randomUUID(), "cm-gametest-intruder"),
             new ItemInWorldManager(overworld));
+        MachineNameService.apply(intruder, machineCoords, "Intruder Name");
+        GameTestSupport.check(
+            "a non-owner cannot rename the machine",
+            machine != null && "Storage Room".equals(machine.getCustomName()));
         boolean denied = ModBlocks.machine.removedByPlayer(overworld, intruder, MACHINE_X, MACHINE_Y, MACHINE_Z, true);
         GameTestSupport.check("a locked room rejects a non-allowlisted breaker", !denied);
         GameTestSupport.check(
@@ -976,9 +1008,8 @@ public final class ServerGameTests {
         int y = 41;
         int z = 0;
 
-        boolean placed = new ItemTunnelTool()
-            .onItemUse(new ItemStack(ModItems.tunneltool), null, machineWorld, x, y, z, 0, 0.5F, 0.5F, 0.5F);
-        GameTestSupport.check("the universal tunnel tool places a redstone-capable tunnel", placed);
+        boolean placed = placeTunnel(machineWorld, x, y, z, null);
+        GameTestSupport.check("the universal tunnel item places a redstone-capable tunnel", placed);
         GameTestSupport
             .check("the universal tunnel block is present", machineWorld.getBlock(x, y, z) == ModBlocks.tunnel);
         TileEntity tile = machineWorld.getTileEntity(x, y, z);
@@ -1021,9 +1052,8 @@ public final class ServerGameTests {
             new GameProfile(UUID.randomUUID(), "cm-gametest-universal-redstone"),
             new ItemInWorldManager(machineWorld));
         player.setSneaking(true);
-        boolean removed = new ItemTunnelTool()
-            .onItemUse(new ItemStack(ModItems.tunneltool), player, machineWorld, x, y, z, 0, 0.5F, 0.5F, 0.5F);
-        GameTestSupport.check("sneak-right-click removes the universal tunnel", removed);
+        boolean removed = removeTunnel(machineWorld, x, y, z, player);
+        GameTestSupport.check("sneak-left-click removes the universal tunnel", removed);
         GameTestSupport.check(
             "removing the universal tunnel restores the wall",
             machineWorld.getBlock(x, y, z) == ModBlocks.innerwall);
@@ -1035,17 +1065,7 @@ public final class ServerGameTests {
         int eastX = baseX + Reference.getBoxSize(MACHINE_META);
         int eastY = 41;
         int eastZ = 1;
-        boolean eastPlaced = new ItemTunnelTool().onItemUse(
-            new ItemStack(ModItems.tunneltool),
-            null,
-            machineWorld,
-            eastX,
-            eastY,
-            eastZ,
-            0,
-            0.5F,
-            0.5F,
-            0.5F);
+        boolean eastPlaced = placeTunnel(machineWorld, eastX, eastY, eastZ, null);
         GameTestSupport.check("the east universal tunnel can be placed", eastPlaced);
         TileEntity eastTile = machineWorld.getTileEntity(eastX, eastY, eastZ);
         if (eastTile instanceof TileEntityTunnel) {
@@ -1643,6 +1663,18 @@ public final class ServerGameTests {
         public FluidTankInfo[] getTankInfo(ForgeDirection from) {
             return new FluidTankInfo[] { tank.getInfo() };
         }
+    }
+
+    private static boolean placeTunnel(World world, int x, int y, int z, EntityPlayer player) {
+        return ModItems.tunnel.onItemUse(new ItemStack(ModItems.tunnel), player, world, x, y, z, 0, 0.5F, 0.5F, 0.5F);
+    }
+
+    private static boolean removeTunnel(World world, int x, int y, int z, EntityPlayer player) {
+        if (world.getBlock(x, y, z) != ModBlocks.tunnel) {
+            return false;
+        }
+        ModBlocks.tunnel.onBlockClicked(world, x, y, z, player);
+        return world.getBlock(x, y, z) != ModBlocks.tunnel;
     }
 
     private static final class TestInventory extends TileEntity implements IInventory, ISidedInventory {

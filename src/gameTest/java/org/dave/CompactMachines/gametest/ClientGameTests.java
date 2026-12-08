@@ -164,9 +164,10 @@ public final class ClientGameTests {
         checkTooltip(new ItemStack(ModBlocks.innerwall), "Protected room wall");
         checkTooltip(new ItemStack(ModBlocks.innerwalldecor), "Protected room wall");
         checkTooltip(new ItemStack(ModBlocks.resizingcube), "Crafts Compact Machines");
+        checkTooltip(new ItemStack(ModItems.tunnel), "Right-click a room wall to place");
         checkTooltip(new ItemStack(ModItems.psd), "Enters machines; opens the guide outside");
-        checkTooltip(new ItemStack(ModItems.shrinker), "Crafts the World Resizing Interface");
-        checkTooltip(new ItemStack(ModItems.enlarger), "Crafts the World Resizing Interface");
+        checkTooltip(new ItemStack(ModItems.shrinker), "Crafting component for Compact Machines");
+        checkTooltip(new ItemStack(ModItems.enlarger), "Crafting component for Compact Machines");
     }
 
     private static void checkTooltip(ItemStack stack, String expected) {
@@ -240,6 +241,9 @@ public final class ClientGameTests {
                 .filter(entry -> entry.equals("registerBodyProvider:class org.dave.CompactMachines.block.BlockTunnel"))
                 .count();
             GameTestSupport.check("Waila registers one common interface body provider", interfaceBodies == 1);
+            GameTestSupport.check(
+                "Waila registers a tunnel head provider",
+                registrations.contains("registerHeadProvider:class org.dave.CompactMachines.block.BlockTunnel"));
             GameTestSupport.check(
                 "Waila registers the machine NBT provider",
                 registrations.contains("registerNBTProvider:class org.dave.CompactMachines.block.BlockMachine"));

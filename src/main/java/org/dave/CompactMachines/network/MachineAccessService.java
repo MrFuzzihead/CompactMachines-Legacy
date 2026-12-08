@@ -116,7 +116,7 @@ public final class MachineAccessService {
         send(player, roomId);
     }
 
-    private static boolean canManage(MachineSaveData data, EntityPlayerMP player, int roomId) {
+    public static boolean canManage(MachineSaveData data, EntityPlayerMP player, int roomId) {
         if (PlayerUtils.isPlayerOpped(player)) {
             return true;
         }

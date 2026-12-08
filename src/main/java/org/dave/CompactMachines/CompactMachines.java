@@ -41,14 +41,13 @@ import cpw.mods.fml.common.network.NetworkRegistry;
 import cpw.mods.fml.common.registry.GameData;
 import cpw.mods.fml.relauncher.Side;
 
-// Keep in sync with src/main/resources/mcmod.info: FML only reads this string when that file sets
-// "useDependencyInformation": false, otherwise the (empty) requiredMods/dependencies lists there win.
-// CoFH Core supplies the optional RF API; all CoFH-facing code is guarded by @Optional.Interface and a runtime flag.
+// Keep in sync with src/main/resources/mcmod.info: FML reads this string when that file sets
+// "useDependencyInformation": false. Every integration is optional, so these are load-order hints only.
 @Mod(
     modid = Reference.MOD_ID,
     name = Reference.MOD_NAME,
     version = Reference.VERSION,
-    dependencies = "after:CoFHCore;after:IC2;after:appliedenergistics2;after:ProjRed|Transmission;after:OpenComputers;after:Waila;after:Botania;after:LookingGlass;after:Thaumcraft;after:PneumaticCraft;after:Mekanism;",
+    dependencies = "after:CoFHCore;after:IC2;after:appliedenergistics2;after:BuildCraft|Transport;after:BuildCraft|Energy;after:ProjRed|Transmission;after:OpenComputers;after:Waila;after:Botania;after:LookingGlass;after:Thaumcraft;after:PneumaticCraft;after:Mekanism;",
     guiFactory = "org.dave.CompactMachines.client.CMGuiFactory")
 public class CompactMachines {
 

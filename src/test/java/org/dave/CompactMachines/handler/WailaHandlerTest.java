@@ -28,6 +28,8 @@ public class WailaHandlerTest {
         WailaHandler.callbackRegister(registrar);
 
         Mockito.verify(registrar)
+            .registerHeadProvider(Mockito.any(IWailaDataProvider.class), Mockito.eq((Class) BlockTunnel.class));
+        Mockito.verify(registrar)
             .registerBodyProvider(Mockito.any(IWailaDataProvider.class), Mockito.eq((Class) BlockTunnel.class));
     }
 
@@ -70,6 +72,21 @@ public class WailaHandlerTest {
 
         Mockito.verify(tooltip)
             .removeEntries("RFEnergyStorage");
+    }
+
+    @Test
+    public void tunnelWailaProvidesAHeader() {
+        TileEntityTunnel tunnel = Mockito.mock(TileEntityTunnel.class);
+        IWailaDataAccessor accessor = Mockito.mock(IWailaDataAccessor.class);
+        Mockito.when(accessor.getTileEntity())
+            .thenReturn(tunnel);
+
+        List<String> lines = new ArrayList<String>();
+        lines = new WailaHandler().getWailaHead(null, lines, accessor, Mockito.mock(IWailaConfigHandler.class));
+        Assert.assertEquals(1, lines.size());
+        Assert.assertFalse(
+            lines.get(0)
+                .contains("Unnamed"));
     }
 
     @Test
