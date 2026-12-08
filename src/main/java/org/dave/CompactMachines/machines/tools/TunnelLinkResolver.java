@@ -29,6 +29,9 @@ import ic2.api.energy.tile.IEnergySink;
 import ic2.api.energy.tile.IEnergySource;
 import mekanism.api.gas.IGasHandler;
 import mrtjp.projectred.api.IBundledEmitter;
+import pneumaticCraft.api.tileentity.IAirHandler;
+import pneumaticCraft.api.tileentity.IPneumaticMachine;
+import pneumaticCraft.api.tileentity.ISidedPneumaticMachine;
 import vazkii.botania.api.mana.IManaBlock;
 
 /**
@@ -104,6 +107,27 @@ public final class TunnelLinkResolver {
                 tunnel.yCoord + direction.offsetY,
                 tunnel.zCoord + direction.offsetZ);
         return inside instanceof IFluidHandler ? (IFluidHandler) inside : null;
+    }
+
+    public static IAirHandler getInsideAirHandler(TileEntityMachine machine, int side) {
+        return airHandler(getInsideTile(machine, side), ForgeDirection.getOrientation(side));
+    }
+
+    public static IAirHandler getOutsideAirHandler(TileEntityTunnel tunnel) {
+        ForgeDirection side = ForgeDirection.getOrientation(tunnel.side)
+            .getOpposite();
+        return airHandler(getOutsideTile(tunnel), side);
+    }
+
+    @SuppressWarnings("deprecation")
+    private static IAirHandler airHandler(TileEntity tile, ForgeDirection side) {
+        if (tile instanceof IPneumaticMachine && ((IPneumaticMachine) tile).isConnectedTo(side)) {
+            return ((IPneumaticMachine) tile).getAirHandler();
+        }
+        if (tile instanceof ISidedPneumaticMachine) {
+            return ((ISidedPneumaticMachine) tile).getAirHandler(side);
+        }
+        return null;
     }
 
     public static IManaBlock getInsideManaBlock(TileEntityMachine machine, int side) {

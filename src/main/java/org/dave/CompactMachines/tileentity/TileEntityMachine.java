@@ -11,7 +11,6 @@ import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.ChunkCoordinates;
 import net.minecraft.util.Vec3;
-import net.minecraft.world.IBlockAccess;
 import net.minecraftforge.common.util.ForgeDirection;
 import net.minecraftforge.fluids.Fluid;
 import net.minecraftforge.fluids.FluidStack;
@@ -29,7 +28,6 @@ import org.dave.CompactMachines.integration.appeng.AESharedStorage;
 import org.dave.CompactMachines.integration.appeng.CMGridBlock;
 import org.dave.CompactMachines.integration.ic2.IC2EnergyHelper;
 import org.dave.CompactMachines.integration.opencomputers.OpenComputersSharedStorage;
-import org.dave.CompactMachines.integration.pneumaticcraft.PneumaticCraftSharedStorage;
 import org.dave.CompactMachines.integration.thaumcraft.ThaumcraftSharedStorage;
 import org.dave.CompactMachines.machines.tools.ChunkLoadingTools;
 import org.dave.CompactMachines.reference.Names;
@@ -234,10 +232,6 @@ public class TileEntityMachine extends TileEntityCM implements ISidedInventory, 
         return (ThaumcraftSharedStorage) getStorageForSide(side, "thaumcraft");
     }
 
-    public PneumaticCraftSharedStorage getStoragePneumaticCraft(int side) {
-        return (PneumaticCraftSharedStorage) getStorageForSide(side, "PneumaticCraft");
-    }
-
     @Override
     public void readFromNBT(NBTTagCompound nbtTagCompound) {
         super.readFromNBT(nbtTagCompound);
@@ -253,11 +247,6 @@ public class TileEntityMachine extends TileEntityCM implements ISidedInventory, 
     }
 
     @Override
-    protected void readSyncNBT(NBTTagCompound tag) {
-        integrations.readSyncNBT(tag);
-    }
-
-    @Override
     public void writeToNBT(NBTTagCompound nbtTagCompound) {
         super.writeToNBT(nbtTagCompound);
 
@@ -268,11 +257,6 @@ public class TileEntityMachine extends TileEntityCM implements ISidedInventory, 
         nbtTagCompound.setInteger("coords", coords);
         nbtTagCompound.setBoolean("upgraded", isUpgraded);
         nbtTagCompound.setInteger("entangle-id", entangledInstance);
-    }
-
-    @Override
-    protected void writeSyncNBT(NBTTagCompound tag) {
-        integrations.writeSyncNBT(tag);
     }
 
     @Override
@@ -355,9 +339,7 @@ public class TileEntityMachine extends TileEntityCM implements ISidedInventory, 
             init = true;
         }
 
-        if (Reference.PNEUMATICCRAFT_AVAILABLE) {
-            integrations.updateDummyAirHandlers();
-        }
+        if (Reference.PNEUMATICCRAFT_AVAILABLE) {}
 
         if (!worldObj.isRemote) {
             SharedStorageHandler handler = storageHandler();
@@ -777,16 +759,13 @@ public class TileEntityMachine extends TileEntityCM implements ISidedInventory, 
     @Override
     @Optional.Method(modid = "PneumaticCraft")
     public IAirHandler getAirHandler(ForgeDirection side) {
-        return integrations.getAirHandler(side);
+        return new MachinePneumaticProxy(this).getAirHandler(side);
     }
 
     @Override
     @Optional.Method(modid = "PneumaticCraft")
     public void printManometerMessage(EntityPlayer player, List<String> curInfo) {
-        integrations.printManometerMessage(player, curInfo);
+        new MachinePneumaticProxy(this).printManometerMessage(player, curInfo);
     }
 
-    public void onNeighborChange(IBlockAccess world, int x, int y, int z, int tileX, int tileY, int tileZ) {
-        integrations.onNeighborChange(world, x, y, z, tileX, tileY, tileZ);
-    }
 }

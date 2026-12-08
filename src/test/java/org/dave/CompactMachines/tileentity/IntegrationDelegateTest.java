@@ -44,7 +44,6 @@ public class IntegrationDelegateTest {
         machine.coords = 0;
         MachineIntegrationDelegate delegate = new MachineIntegrationDelegate(machine);
 
-        Assert.assertNull(delegate.getAirHandler(ForgeDirection.UP));
         Assert.assertNull(delegate.getSuctionType(ForgeDirection.UP));
         Assert.assertEquals(Integer.MAX_VALUE, delegate.getMinimumSuction());
         Assert.assertNull(delegate.getGridNode(ForgeDirection.UP));

@@ -37,6 +37,9 @@ import mekanism.api.gas.IGasHandler;
 import mekanism.api.gas.ITubeConnection;
 import mrtjp.projectred.api.IBundledEmitter;
 import mrtjp.projectred.api.IBundledTile;
+import pneumaticCraft.api.tileentity.IAirHandler;
+import pneumaticCraft.api.tileentity.IManoMeasurable;
+import pneumaticCraft.api.tileentity.ISidedPneumaticMachine;
 import vazkii.botania.api.mana.IManaBlock;
 import vazkii.botania.api.mana.IManaPool;
 import vazkii.botania.api.mana.IManaReceiver;
@@ -49,9 +52,12 @@ import vazkii.botania.api.mana.IManaReceiver;
     @Optional.Interface(iface = "mekanism.api.gas.IGasHandler", modid = "Mekanism"),
     @Optional.Interface(iface = "mekanism.api.gas.ITubeConnection", modid = "Mekanism"),
     @Optional.Interface(iface = "vazkii.botania.api.mana.IManaPool", modid = "Botania"),
-    @Optional.Interface(iface = "mrtjp.projectred.api.IBundledTile", modid = "ProjRed|Transmission") })
-public class TileEntityTunnel extends TileEntityCM implements ISidedInventory, IFluidHandler, IEnergyHandler,
-    IEnergySink, IEnergySource, IGridHost, IGasHandler, ITubeConnection, IManaPool, IBundledTile {
+    @Optional.Interface(iface = "mrtjp.projectred.api.IBundledTile", modid = "ProjRed|Transmission"),
+    @Optional.Interface(iface = "pneumaticCraft.api.tileentity.ISidedPneumaticMachine", modid = "PneumaticCraft"),
+    @Optional.Interface(iface = "pneumaticCraft.api.tileentity.IManoMeasurable", modid = "PneumaticCraft") })
+public class TileEntityTunnel extends TileEntityCM
+    implements ISidedInventory, IFluidHandler, IEnergyHandler, IEnergySink, IEnergySource, IGridHost, IGasHandler,
+    ITubeConnection, IManaPool, IBundledTile, ISidedPneumaticMachine, IManoMeasurable {
 
     public int coords = -1;
     public int side = -1;
@@ -382,6 +388,22 @@ public class TileEntityTunnel extends TileEntityCM implements ISidedInventory, I
     @Override
     public boolean canConnectBundled(int side) {
         return hasRoom() && ConfigurationHandler.enableIntegrationProjectRed;
+    }
+
+    @Optional.Method(modid = "PneumaticCraft")
+    @Override
+    public IAirHandler getAirHandler(ForgeDirection side) {
+        return ConfigurationHandler.enableIntegrationPneumaticCraft ? TunnelLinkResolver.getOutsideAirHandler(this)
+            : null;
+    }
+
+    @Optional.Method(modid = "PneumaticCraft")
+    @Override
+    public void printManometerMessage(net.minecraft.entity.player.EntityPlayer player, java.util.List<String> lines) {
+        IAirHandler handler = getAirHandler(ForgeDirection.UNKNOWN);
+        if (handler != null) {
+            handler.printManometerMessage(player, lines);
+        }
     }
 
     @Override

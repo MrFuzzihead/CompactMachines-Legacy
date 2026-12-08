@@ -1,20 +1,11 @@
 package org.dave.CompactMachines.tileentity;
 
-import java.util.List;
-
-import net.minecraft.entity.player.EntityPlayer;
-import net.minecraft.nbt.NBTTagCompound;
-import net.minecraft.nbt.NBTTagList;
-import net.minecraft.util.EnumChatFormatting;
-import net.minecraft.world.IBlockAccess;
-import net.minecraftforge.common.util.Constants;
 import net.minecraftforge.common.util.ForgeDirection;
 
 import org.dave.CompactMachines.handler.ConfigurationHandler;
 import org.dave.CompactMachines.integration.appeng.AESharedStorage;
 import org.dave.CompactMachines.integration.appeng.CMGridBlock;
 import org.dave.CompactMachines.integration.opencomputers.OpenComputersSharedStorage;
-import org.dave.CompactMachines.integration.pneumaticcraft.PneumaticCraftSharedStorage;
 import org.dave.CompactMachines.integration.thaumcraft.ThaumcraftSharedStorage;
 import org.dave.CompactMachines.reference.Reference;
 
@@ -23,7 +14,6 @@ import appeng.api.networking.IGridNode;
 import appeng.api.util.AECableType;
 import cpw.mods.fml.common.Optional;
 import li.cil.oc.api.network.Node;
-import pneumaticCraft.api.tileentity.IAirHandler;
 import thaumcraft.api.aspects.Aspect;
 
 /**
@@ -34,20 +24,15 @@ import thaumcraft.api.aspects.Aspect;
 public final class MachineIntegrationDelegate {
 
     private final TileEntityMachine machine;
-    private Object[] airHandlers;
 
     public MachineIntegrationDelegate(TileEntityMachine machine) {
         this.machine = machine;
-        this.airHandlers = new Object[6];
     }
 
-    public void validate() {
-        ensurePneumaticCraftHandlers();
-    }
+    public void validate() {}
 
     public void deinitialize() {
         if (machine.coords < 0) {
-            airHandlers = new Object[6];
             return;
         }
 
@@ -69,29 +54,11 @@ public final class MachineIntegrationDelegate {
                 }
             }
 
-            if (Reference.PNEUMATICCRAFT_AVAILABLE) {
-                PneumaticCraftSharedStorage storagePC = machine.getStoragePneumaticCraft(dir.ordinal());
-                if (storagePC != null) {
-                    storagePC.removeAirHandler(machine.entangledInstance);
-                }
-            }
         }
 
-        airHandlers = new Object[6];
     }
 
     public void initialize() {
-        ensurePneumaticCraftHandlers();
-        if (Reference.PNEUMATICCRAFT_AVAILABLE && machine.coords >= 0) {
-            onNeighborChange(
-                machine.getWorldObj(),
-                machine.xCoord,
-                machine.yCoord,
-                machine.zCoord,
-                machine.xCoord,
-                machine.yCoord,
-                machine.zCoord);
-        }
 
         if (machine.getWorldObj() == null || machine.getWorldObj().isRemote) {
             return;
@@ -117,54 +84,6 @@ public final class MachineIntegrationDelegate {
         }
     }
 
-    public void updateDummyAirHandlers() {
-        if (!Reference.PNEUMATICCRAFT_AVAILABLE) {
-            return;
-        }
-
-        for (ForgeDirection dir : ForgeDirection.VALID_DIRECTIONS) {
-            if (airHandlers[dir.ordinal()] != null) {
-                ((IAirHandler) airHandlers[dir.ordinal()]).updateEntityI();
-            }
-        }
-    }
-
-    public void readSyncNBT(NBTTagCompound tag) {
-        if (Reference.PNEUMATICCRAFT_AVAILABLE && tag.hasKey("AirHandlers")) {
-            NBTTagList handlers = tag.getTagList("AirHandlers", Constants.NBT.TAG_LIST);
-            for (int i = 0; i < handlers.tagCount(); i++) {
-                NBTTagCompound sideTag = handlers.getCompoundTagAt(i);
-                int side = sideTag.getInteger("dir");
-                if (side < 0 || side >= airHandlers.length) {
-                    continue;
-                }
-                Object handler = airHandlers[side];
-                if (handler instanceof IAirHandler) {
-                    ((IAirHandler) handler).readFromNBTI(sideTag);
-                }
-            }
-        }
-    }
-
-    public void writeSyncNBT(NBTTagCompound tag) {
-        if (!Reference.PNEUMATICCRAFT_AVAILABLE) {
-            return;
-        }
-
-        NBTTagList tagList = new NBTTagList();
-        for (ForgeDirection dir : ForgeDirection.VALID_DIRECTIONS) {
-            if (airHandlers[dir.ordinal()] != null) {
-                NBTTagCompound sideTag = new NBTTagCompound();
-                ((IAirHandler) airHandlers[dir.ordinal()]).writeToNBTI(sideTag);
-                sideTag.setInteger("dir", dir.ordinal());
-                tagList.appendTag(sideTag);
-            }
-        }
-        if (tagList.tagCount() > 0) {
-            tag.setTag("AirHandlers", tagList);
-        }
-    }
-
     @Optional.Method(modid = "appliedenergistics2")
     private void connectMachineNodes() {
         IGridNode primary = null;
@@ -180,7 +99,7 @@ public final class MachineIntegrationDelegate {
                     AEApi.instance()
                         .createGridConnection(primary, node);
                 } catch (Exception ignored) {
-                    // Existing connections or a transient grid state are harmless; the next node creation retries.
+                    // Existing connections or a transient grid state are harmless.
                 }
             }
         }
@@ -353,90 +272,4 @@ public final class MachineIntegrationDelegate {
         return storage != null && storage.renderExtendedTube();
     }
 
-    @Optional.Method(modid = "PneumaticCraft")
-    public IAirHandler getAirHandler(ForgeDirection side) {
-        if (!ConfigurationHandler.enableIntegrationPneumaticCraft || machine.coords < 0 || side == null) {
-            return null;
-        }
-        int index = side.ordinal();
-        if (index < 0 || index >= airHandlers.length) {
-            return null;
-        }
-        return (IAirHandler) airHandlers[index];
-    }
-
-    @Optional.Method(modid = "PneumaticCraft")
-    public void printManometerMessage(EntityPlayer player, List<String> curInfo) {
-        if (!ConfigurationHandler.enableIntegrationPneumaticCraft) {
-            return;
-        }
-        if (!Reference.PNEUMATICCRAFT_AVAILABLE || machine.coords < 0 || machine.getWorldObj() == null) {
-            return;
-        }
-
-        curInfo.add(EnumChatFormatting.GREEN + "Pressures:");
-        for (ForgeDirection dir : ForgeDirection.VALID_DIRECTIONS) {
-            PneumaticCraftSharedStorage storage = machine.getStoragePneumaticCraft(dir.ordinal());
-            if (storage == null || storage.getInterfaceAirHandler() == null) {
-                continue;
-            }
-
-            curInfo.add(
-                EnumChatFormatting.GREEN + "Current pressure ("
-                    + dir.name()
-                    + "): "
-                    + roundNumberTo(
-                        storage.getInterfaceAirHandler()
-                            .getPressure(ForgeDirection.UNKNOWN),
-                        1)
-                    + " bar.");
-        }
-    }
-
-    public void onNeighborChange(IBlockAccess world, int x, int y, int z, int tileX, int tileY, int tileZ) {
-        if (!ConfigurationHandler.enableIntegrationPneumaticCraft || machine.coords < 0
-            || machine.getWorldObj() == null) {
-            return;
-        }
-        if (!Reference.PNEUMATICCRAFT_AVAILABLE) {
-            return;
-        }
-
-        for (ForgeDirection dir : ForgeDirection.VALID_DIRECTIONS) {
-            if (airHandlers[dir.ordinal()] != null) {
-                ((IAirHandler) airHandlers[dir.ordinal()]).onNeighborChange();
-            }
-
-            PneumaticCraftSharedStorage storage = machine.getStoragePneumaticCraft(dir.ordinal());
-            if (storage != null) {
-                storage.connectAirHandler(
-                    machine.entangledInstance,
-                    machine.getWorldObj()
-                        .getTileEntity(
-                            machine.xCoord + dir.offsetX,
-                            machine.yCoord + dir.offsetY,
-                            machine.zCoord + dir.offsetZ));
-            }
-        }
-    }
-
-    private void ensurePneumaticCraftHandlers() {
-        if (!Reference.PNEUMATICCRAFT_AVAILABLE || machine.coords < 0) {
-            return;
-        }
-
-        for (ForgeDirection dir : ForgeDirection.VALID_DIRECTIONS) {
-            if (airHandlers[dir.ordinal()] == null) {
-                PneumaticCraftSharedStorage storage = machine.getStoragePneumaticCraft(dir.ordinal());
-                if (storage != null) {
-                    airHandlers[dir.ordinal()] = storage.createDummyAirHandler(machine);
-                }
-            }
-        }
-    }
-
-    private static String roundNumberTo(double value, int decimals) {
-        double ret = Math.round(value * Math.pow(10, decimals)) / Math.pow(10, decimals);
-        return decimals == 0 ? "" + (int) ret : "" + ret;
-    }
 }

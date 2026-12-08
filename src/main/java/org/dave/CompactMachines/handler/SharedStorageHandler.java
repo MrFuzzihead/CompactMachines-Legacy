@@ -28,7 +28,6 @@ import org.dave.CompactMachines.integration.AbstractBufferedStorage;
 import org.dave.CompactMachines.integration.AbstractSharedStorage;
 import org.dave.CompactMachines.integration.appeng.AESharedStorage;
 import org.dave.CompactMachines.integration.opencomputers.OpenComputersSharedStorage;
-import org.dave.CompactMachines.integration.pneumaticcraft.PneumaticCraftSharedStorage;
 import org.dave.CompactMachines.integration.thaumcraft.ThaumcraftSharedStorage;
 import org.dave.CompactMachines.reference.Reference;
 import org.dave.CompactMachines.utility.LogHelper;
@@ -103,9 +102,6 @@ public class SharedStorageHandler {
             registerHoppingInteraction("thaumcraft", ThaumcraftSharedStorage::new);
         }
 
-        if (Reference.PNEUMATICCRAFT_AVAILABLE) {
-            registerModInteraction("PneumaticCraft", PneumaticCraftSharedStorage::new);
-        }
     }
 
     public void registerModInteraction(String key, StorageFactory factory) {

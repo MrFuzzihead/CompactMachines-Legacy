@@ -1614,7 +1614,9 @@ OpenComputers, Project Red, Mekanism gas, Botania, Thaumcraft and PneumaticCraft
 - **Complete:** machine GUI cleanup. Removed the six legacy side-buffer slots, fluid/gas/RF/aspect gauges, and related container sync; the GUI now exposes only the player inventory plus machine controls.
 - **Complete:** direct Botania mana passthrough via `IManaPool` on tunnels and machine faces, with the shared mana buffer removed and Botania-gated game coverage.
 - **Complete:** direct ProjectRed bundled-redstone passthrough via `IBundledTile` on tunnels and machine faces, with the shared bundled-redstone buffer removed and ProjectRed-gated game coverage.
-- **Next:** the remaining optional-mod adapters (Thaumcraft, PneumaticCraft, OpenComputers).
+- **Complete:** direct PneumaticCraft air passthrough via `ISidedPneumaticMachine`/`IAirHandler` on tunnels and machine faces, with the shared air-handler buffer removed and PneumaticCraft-gated game coverage.
+- **Complete:** direct PneumaticCraft air passthrough via `ISidedPneumaticMachine`/`IAirHandler` on tunnels and machine faces, with the shared air-handler buffer removed and PneumaticCraft-gated game coverage.
+- **Next:** the remaining optional-mod adapters (Thaumcraft essentia, OpenComputers).
 
 #### Open decisions
 
