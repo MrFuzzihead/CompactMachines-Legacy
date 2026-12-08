@@ -23,6 +23,7 @@ public class PacketHandler {
             .registerMessage(MessageMachinePreviewRequest.class, MessageMachinePreviewRequest.class, 8, Side.SERVER);
         INSTANCE
             .registerMessage(MessageMachinePreviewResponse.class, MessageMachinePreviewResponse.class, 9, Side.CLIENT);
+        INSTANCE.registerMessage(MessageSetMachineName.class, MessageSetMachineName.class, 10, Side.SERVER);
     }
 
 }

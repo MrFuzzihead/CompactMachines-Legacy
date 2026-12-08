@@ -32,6 +32,8 @@ optional integrations. There are no per-side storage buffers to configure.
 5. Sneak-right-click or sneak-left-click a tunnel barehanded to remove it and recover the item.
 6. Right-click the machine with the PSD again to leave the room.
 
+Owners and operators can rename a machine from the Machine Name field in its GUI.
+
 Don't lose your Personal Shrinking Device while you are inside a machine, or you might get trapped. Right-clicking it outside a machine opens the in-game guide.
 
 ## Room ownership and commands

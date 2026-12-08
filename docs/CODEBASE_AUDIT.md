@@ -1114,7 +1114,7 @@ codebase, not a commitment.
 | Room schemas/templates | None | `schema` package: JSON `Schema`, `BlockInformation`, registry, commands | P3 (admin/tooling; not player-facing without projector) | M/L |
 | Multiblock crafting | None | Field projector + `MultiblockRecipe` + `ShapedOreReturnableRecipe` + JEI category | Deferred (depends on projector) | L |
 | Machine ownership/access | None; any player can enter/break any machine | `TileEntityMachine.owner`, `playerWhiteList`, `locked`, whitelist GUI, whitelist toggle message, `isAllowedToEnter` | **P1 (security)** | M |
-| Machine naming GUI | Only item display name via anvil/NBT | `GuiMachine` name widget + `MessageSetMachineName` | P2 | S/M |
+| Machine naming GUI | Implemented in this branch | `GuiMachine` name widget + `MessageSetMachineName` | Complete | S/M |
 | PSD in-game guide | Outside the machine dimension, PSD does nothing | `GuiPSDScreen`, `Pages`, `MessageDocumentation`, clipboard messages | P2 | M |
 | Live machine preview | Top-down block snapshot in the machine GUI | `GuiMachine` + `WidgetMachinePreview`, `WorldClone`, `MessageMachineChunk`, `MessageMachineContent`, render-entity/tile config | P3 (first slice: top-down snapshot) | L |
 | Machine IDs/spatial grid | Linear `coord*cubeDistance`, `coords` stored on item/TE | `WorldSavedDataMachines.machineGrid`, `machinePositions`, ids, `getMachineIdFromBoxPos`, teleport to machine block | P2 | M |

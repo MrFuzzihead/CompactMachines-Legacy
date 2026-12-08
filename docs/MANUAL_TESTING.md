@@ -5,7 +5,7 @@
 
 Automated status for this revision:
 
-- `gameTestServer`: 302/302
+- `gameTestServer`: 304/304
 - `gameTestClient`: 58/58
 - `./gradlew check`: passing
 
@@ -88,6 +88,13 @@ Rewrite this file for the next batch after the pending checks are validated.
 - [ ] Remove a room and create another; the freed grid slot is reused.
 - [ ] Multiplayer client sees newly created rooms in the correct positions.
 - [ ] NBT/save reload preserves the new positions.
+
+### 5b. Machine renaming
+
+- [ ] Open a machine GUI as its owner; the Machine Name field shows the current name.
+- [ ] Enter a new name and click Rename; the GUI title, Waila and dropped item use the new name.
+- [ ] Clearing the field restores the default machine name.
+- [ ] A non-owner/non-operator cannot rename the machine.
 
 ### 6. Access screen and `/compactmachines view`
 

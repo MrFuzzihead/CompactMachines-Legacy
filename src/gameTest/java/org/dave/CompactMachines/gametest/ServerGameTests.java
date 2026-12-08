@@ -54,6 +54,7 @@ import org.dave.CompactMachines.machines.MachineSaveData;
 import org.dave.CompactMachines.machines.tools.ChunkLoadingTools;
 import org.dave.CompactMachines.machines.tools.CubeTools;
 import org.dave.CompactMachines.machines.world.WorldProviderMachines;
+import org.dave.CompactMachines.network.MachineNameService;
 import org.dave.CompactMachines.reference.Reference;
 import org.dave.CompactMachines.tileentity.TileEntityMachine;
 import org.dave.CompactMachines.tileentity.TileEntityTunnel;
@@ -849,11 +850,21 @@ public final class ServerGameTests {
         data.setRoomOwnerIfAbsent(machineCoords, player);
         data.setLocked(machineCoords, true);
 
+        TileEntityMachine machine = (TileEntityMachine) overworld.getTileEntity(MACHINE_X, MACHINE_Y, MACHINE_Z);
+        MachineNameService.apply(player, machineCoords, "Storage Room");
+        GameTestSupport.check(
+            "the machine owner can rename the machine",
+            machine != null && "Storage Room".equals(machine.getCustomName()));
+
         EntityPlayerMP intruder = new EntityPlayerMP(
             MinecraftServer.getServer(),
             overworld,
             new GameProfile(UUID.randomUUID(), "cm-gametest-intruder"),
             new ItemInWorldManager(overworld));
+        MachineNameService.apply(intruder, machineCoords, "Intruder Name");
+        GameTestSupport.check(
+            "a non-owner cannot rename the machine",
+            machine != null && "Storage Room".equals(machine.getCustomName()));
         boolean denied = ModBlocks.machine.removedByPlayer(overworld, intruder, MACHINE_X, MACHINE_Y, MACHINE_Z, true);
         GameTestSupport.check("a locked room rejects a non-allowlisted breaker", !denied);
         GameTestSupport.check(
