@@ -1612,7 +1612,8 @@ OpenComputers, Project Red, Mekanism gas, Botania, Thaumcraft and PneumaticCraft
 - **Complete:** Quantum Entangler and multi-machine rooms removed. One Compact Machine per room is enforced; the room-to-machine registry remains as an internal single-position lookup.
 - **Complete:** direct Mekanism gas passthrough on wall tunnels and machine faces through `IGasHandler`, with no shared gas buffer and a Mekanism-gated game test.
 - **Complete:** machine GUI cleanup. Removed the six legacy side-buffer slots, fluid/gas/RF/aspect gauges, and related container sync; the GUI now exposes only the player inventory plus machine controls.
-- **Next:** the remaining optional-mod adapters (Botania, Thaumcraft, ProjectRed bundled redstone, PneumaticCraft, OpenComputers).
+- **Complete:** direct Botania mana passthrough via `IManaPool` on tunnels and machine faces, with the shared mana buffer removed and Botania-gated game coverage.
+- **Next:** the remaining optional-mod adapters (Thaumcraft, ProjectRed bundled redstone, PneumaticCraft, OpenComputers).
 
 #### Open decisions
 

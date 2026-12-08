@@ -27,7 +27,6 @@ import org.dave.CompactMachines.integration.AbstractSharedStorage;
 import org.dave.CompactMachines.integration.AbstractTransferStorage;
 import org.dave.CompactMachines.integration.appeng.AESharedStorage;
 import org.dave.CompactMachines.integration.appeng.CMGridBlock;
-import org.dave.CompactMachines.integration.botania.BotaniaSharedStorage;
 import org.dave.CompactMachines.integration.bundledredstone.BRSharedStorage;
 import org.dave.CompactMachines.integration.ic2.IC2EnergyHelper;
 import org.dave.CompactMachines.integration.opencomputers.OpenComputersSharedStorage;
@@ -105,6 +104,7 @@ public class TileEntityMachine extends TileEntityCM implements ISidedInventory, 
     private final MachineEnergyProxy energyProxy = new MachineEnergyProxy(this);
     private final MachineEUProxy euProxy = new MachineEUProxy(this);
     private final MachineGasProxy gasProxy = new MachineGasProxy(this);
+    private final MachineManaProxy manaProxy = new MachineManaProxy(this);
 
     public static final int INVENTORY_SIZE = 6;
 
@@ -232,19 +232,6 @@ public class TileEntityMachine extends TileEntityCM implements ISidedInventory, 
 
     public OpenComputersSharedStorage getStorageOC(int side) {
         return (OpenComputersSharedStorage) getStorageForSide(side, "OpenComputers");
-    }
-
-    public BotaniaSharedStorage getStorageBotania(int side) {
-        if (coords < 0) {
-            return null;
-        }
-
-        SharedStorageHandler handler = storageHandler();
-        if (handler == null) {
-            return null;
-        }
-
-        return (BotaniaSharedStorage) handler.getStorage(coords, 0, "botania");
     }
 
     public ThaumcraftSharedStorage getStorageThaumcraft(int side) {
@@ -696,31 +683,31 @@ public class TileEntityMachine extends TileEntityCM implements ISidedInventory, 
     @Override
     @Optional.Method(modid = "Botania")
     public boolean isFull() {
-        return integrations.isFull();
+        return manaProxy.isFull();
     }
 
     @Override
     @Optional.Method(modid = "Botania")
     public void recieveMana(int mana) {
-        integrations.recieveMana(mana);
+        manaProxy.receiveMana(mana);
     }
 
     @Override
     @Optional.Method(modid = "Botania")
     public boolean canRecieveManaFromBursts() {
-        return integrations.canRecieveManaFromBursts();
+        return manaProxy.canReceiveManaFromBursts();
     }
 
     @Override
     @Optional.Method(modid = "Botania")
     public int getCurrentMana() {
-        return integrations.getCurrentMana();
+        return manaProxy.getCurrentMana();
     }
 
     @Override
     @Optional.Method(modid = "Botania")
     public boolean isOutputtingPower() {
-        return integrations.isOutputtingPower();
+        return manaProxy.isOutputtingPower();
     }
 
     @Override

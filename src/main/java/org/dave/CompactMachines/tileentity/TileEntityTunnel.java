@@ -35,6 +35,9 @@ import mekanism.api.gas.Gas;
 import mekanism.api.gas.GasStack;
 import mekanism.api.gas.IGasHandler;
 import mekanism.api.gas.ITubeConnection;
+import vazkii.botania.api.mana.IManaBlock;
+import vazkii.botania.api.mana.IManaPool;
+import vazkii.botania.api.mana.IManaReceiver;
 
 /**
  * A wall port. Every supported resource is proxied directly to the matching face of the entangled machine or to an
@@ -42,9 +45,10 @@ import mekanism.api.gas.ITubeConnection;
  */
 @Optional.InterfaceList({ @Optional.Interface(iface = "appeng.api.networking.IGridHost", modid = "appliedenergistics2"),
     @Optional.Interface(iface = "mekanism.api.gas.IGasHandler", modid = "Mekanism"),
-    @Optional.Interface(iface = "mekanism.api.gas.ITubeConnection", modid = "Mekanism") })
+    @Optional.Interface(iface = "mekanism.api.gas.ITubeConnection", modid = "Mekanism"),
+    @Optional.Interface(iface = "vazkii.botania.api.mana.IManaPool", modid = "Botania") })
 public class TileEntityTunnel extends TileEntityCM implements ISidedInventory, IFluidHandler, IEnergyHandler,
-    IEnergySink, IEnergySource, IGridHost, IGasHandler, ITubeConnection {
+    IEnergySink, IEnergySource, IGridHost, IGasHandler, ITubeConnection, IManaPool {
 
     public int coords = -1;
     public int side = -1;
@@ -322,6 +326,43 @@ public class TileEntityTunnel extends TileEntityCM implements ISidedInventory, I
     @Override
     public boolean canTubeConnect(ForgeDirection side) {
         return hasRoom() && ConfigurationHandler.enableIntegrationMekanism;
+    }
+
+    @Optional.Method(modid = "Botania")
+    @Override
+    public boolean isFull() {
+        IManaBlock block = TunnelLinkResolver.getOutsideManaBlock(this);
+        return !(block instanceof IManaReceiver) || ((IManaReceiver) block).isFull();
+    }
+
+    @Optional.Method(modid = "Botania")
+    @Override
+    public void recieveMana(int mana) {
+        IManaBlock block = TunnelLinkResolver.getOutsideManaBlock(this);
+        if (block instanceof IManaReceiver) {
+            ((IManaReceiver) block).recieveMana(mana);
+        }
+    }
+
+    @Optional.Method(modid = "Botania")
+    @Override
+    public boolean canRecieveManaFromBursts() {
+        IManaBlock block = TunnelLinkResolver.getOutsideManaBlock(this);
+        return block instanceof IManaReceiver && ((IManaReceiver) block).canRecieveManaFromBursts();
+    }
+
+    @Optional.Method(modid = "Botania")
+    @Override
+    public int getCurrentMana() {
+        IManaBlock block = TunnelLinkResolver.getOutsideManaBlock(this);
+        return block == null ? 0 : block.getCurrentMana();
+    }
+
+    @Optional.Method(modid = "Botania")
+    @Override
+    public boolean isOutputtingPower() {
+        IManaBlock block = TunnelLinkResolver.getOutsideManaBlock(this);
+        return block instanceof IManaPool && ((IManaPool) block).isOutputtingPower();
     }
 
     @Override

@@ -17,7 +17,6 @@ import org.dave.CompactMachines.handler.ConfigurationHandler;
 import org.dave.CompactMachines.init.ModBlocks;
 import org.dave.CompactMachines.integration.appeng.AESharedStorage;
 import org.dave.CompactMachines.integration.appeng.CMGridBlock;
-import org.dave.CompactMachines.integration.botania.BotaniaSharedStorage;
 import org.dave.CompactMachines.integration.bundledredstone.BRSharedStorage;
 import org.dave.CompactMachines.integration.opencomputers.OpenComputersSharedStorage;
 import org.dave.CompactMachines.integration.pneumaticcraft.PneumaticCraftSharedStorage;
@@ -350,38 +349,6 @@ public final class MachineIntegrationDelegate {
     @Optional.Method(modid = "OpenComputers")
     public boolean canConnect(ForgeDirection side) {
         return machine.coords >= 0 && ConfigurationHandler.enableIntegrationOpenComputers;
-    }
-
-    @Optional.Method(modid = "Botania")
-    public boolean isFull() {
-        BotaniaSharedStorage storage = machine.getStorageBotania(0);
-        return storage == null || storage.isFull();
-    }
-
-    @Optional.Method(modid = "Botania")
-    public void recieveMana(int mana) {
-        BotaniaSharedStorage storage = machine.getStorageBotania(0);
-        if (storage != null) {
-            storage.recieveMana(mana);
-        }
-    }
-
-    @Optional.Method(modid = "Botania")
-    public boolean canRecieveManaFromBursts() {
-        BotaniaSharedStorage storage = machine.getStorageBotania(0);
-        return storage != null && storage.canRecieveManaFromBursts();
-    }
-
-    @Optional.Method(modid = "Botania")
-    public int getCurrentMana() {
-        BotaniaSharedStorage storage = machine.getStorageBotania(0);
-        return storage == null ? 0 : storage.getCurrentMana();
-    }
-
-    @Optional.Method(modid = "Botania")
-    public boolean isOutputtingPower() {
-        BotaniaSharedStorage storage = machine.getStorageBotania(0);
-        return storage != null && storage.isOutputtingPower();
     }
 
     @Optional.Method(modid = "Thaumcraft")

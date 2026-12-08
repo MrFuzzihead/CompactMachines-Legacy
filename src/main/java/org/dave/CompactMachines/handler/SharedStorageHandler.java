@@ -27,7 +27,6 @@ import net.minecraftforge.event.world.WorldEvent.Save;
 import org.dave.CompactMachines.integration.AbstractBufferedStorage;
 import org.dave.CompactMachines.integration.AbstractSharedStorage;
 import org.dave.CompactMachines.integration.appeng.AESharedStorage;
-import org.dave.CompactMachines.integration.botania.BotaniaSharedStorage;
 import org.dave.CompactMachines.integration.bundledredstone.BRSharedStorage;
 import org.dave.CompactMachines.integration.opencomputers.OpenComputersSharedStorage;
 import org.dave.CompactMachines.integration.pneumaticcraft.PneumaticCraftSharedStorage;
@@ -103,10 +102,6 @@ public class SharedStorageHandler {
 
         if (Reference.OC_AVAILABLE) {
             registerModInteraction("OpenComputers", OpenComputersSharedStorage::new);
-        }
-
-        if (Reference.BOTANIA_AVAILABLE) {
-            registerModInteraction("botania", BotaniaSharedStorage::new);
         }
 
         if (Reference.THAUMCRAFT_AVAILABLE) {

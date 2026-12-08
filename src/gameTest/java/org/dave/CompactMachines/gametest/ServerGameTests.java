@@ -648,6 +648,7 @@ public final class ServerGameTests {
         checkAE2CableConnection(tunnel);
         checkAE2DeviceChain(tunnel);
         checkMekanismGas(tunnel);
+        checkBotania(tunnel);
 
         EntityPlayerMP player = new EntityPlayerMP(
             MinecraftServer.getServer(),
@@ -1345,6 +1346,26 @@ public final class ServerGameTests {
             GameTestSupport.check(
                 "all AE2 machine faces share one grid",
                 eastNode != null && eastNode.getGrid() == machineNode.getGrid());
+        }
+    }
+
+    private static void checkBotania(TileEntityTunnel tunnel) {
+        if (!Reference.BOTANIA_AVAILABLE) {
+            return;
+        }
+        try {
+            Class.forName("org.dave.CompactMachines.gametest.BotaniaGameTests")
+                .getMethod("check", TileEntityTunnel.class, WorldServer.class, int.class, int.class, int.class)
+                .invoke(
+                    null,
+                    tunnel,
+                    MinecraftServer.getServer()
+                        .worldServerForDimension(0),
+                    MACHINE_X,
+                    MACHINE_Y,
+                    MACHINE_Z);
+        } catch (ReflectiveOperationException e) {
+            GameTestSupport.check("the Botania game tests ran: " + e, false);
         }
     }
 
