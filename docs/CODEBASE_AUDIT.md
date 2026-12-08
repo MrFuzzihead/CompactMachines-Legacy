@@ -17,6 +17,10 @@
 > `BlockJar.iconLiquid` field. No mixin accessor was needed. The findings below describe the original
 > revision unless marked as resolved.
 >
+> **Current player documentation:** the README, PSD guide, NEI pages and item tooltips describe the passthrough-tunnel
+> design. The audit sections below are historical notes from earlier architecture slices; use the in-game guide as the
+> current player-facing reference.
+>
 > **Critical batch status (branch `fix/critical-batch-1`):** C1-C7 are addressed: idempotent
 > server/client dimension registration with full-int ids (EndlessIDs compatible), side-safe chunk-unload
 > cleanup, fixed ticket reload/break-order release, guarded room-`-1`/side storage access, validated and

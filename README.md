@@ -5,8 +5,7 @@
 [![](https://img.shields.io/badge/License-GPL--3.0-2ea44f)](COPYING)
 
 Adds one simple game mechanic: small rooms inside of blocks. It gives you the ability to build your contraptions
-inside a single block — each side of a Compact Machine has a small buffer for items, fluids and Redstone Flux,
-allowing the room to interact with the outside.
+inside a single block. Craft tunnels and place them on the room walls to connect each side to the outside world.
 
 Originally written by thraaawn; this fork keeps it building and running on the GTNH Gradle ecosystem for Minecraft
 1.7.10, with the optional mod integrations kept up to date against their GTNH continuations.
@@ -16,18 +15,22 @@ Originally written by thraaawn; this fork keeps it building and running on the G
 | Kind          | Content                                                                                                                   |
 |---------------|---------------------------------------------------------------------------------------------------------------------------|
 | Machines      | Compact Machine in six sizes (wood 3×3×3, iron 5×5×5, gold 7×7×7, obsidian 9×9×9, diamond 11×11×11, nether star 13×13×13) |
+| Tunnels       | Craftable wall ports for items, fluids, RF, EU, gas, mana, bundled redstone, air and essentia                             |
 | Tools         | Personal Shrinking Device (enter/leave a room)                                                                               |
-| Crafting only | World Resizing Interface, World Resizing Cube, Atom Shrinking Module, Atom Enlarging Module                               |
+| Crafting only | World Resizing Cube, Atom Shrinking Module, Atom Enlarging Module                                                         |
 
-Wall interfaces share the room's buffers with the outside world. Applied Energistics channels, Project Red bundled
-cables and OpenComputers cables are supported, so the room has the corresponding counterpart on its walls.
+Tunnels proxy directly to the matching outside machine face. Applied Energistics channels, Project Red bundled
+redstone, Mekanism gas, Botania mana, PneumaticCraft air and Thaumcraft essentia are supported through the matching
+optional integrations. There are no per-side storage buffers to configure.
 
 ## Your first room
 
-1. Craft yourself a Compact Machine.
-2. Right click it with a Personal Shrinking Device.
-3. Use the interfaces in the walls to access the buffers.
-4. Right click again to leave the block.
+1. Craft yourself a Compact Machine and enter it with a Personal Shrinking Device.
+2. Craft a Tunnel and right-click a room wall to place it. Each placed tunnel consumes one item.
+3. Connect the matching outside machine face to your pipes, cables or machines.
+4. Right-click the tunnel to toggle redstone input/output mode when needed.
+5. Sneak-left-click a tunnel barehanded to remove it and recover the item.
+6. Right-click the machine with the PSD again to leave the room.
 
 Don't lose your Personal Shrinking Device while you are inside a machine, or you might get trapped. Right-clicking it outside a machine opens the in-game guide.
 
@@ -50,7 +53,7 @@ unlocked rooms remain open to everyone. Operators can inspect and administer all
 The public API lives in `org.dave.CompactMachines.api` and is published as a separate `-api.jar`:
 
 - `CompactMachinesAPI` - room existence/size/position/spawn queries, ownership and access checks.
-- `IRemoteBlockProvider` - implemented by machine tiles to expose the connected interface position and dimension.
+- `IRemoteBlockProvider` - implemented by machine tiles to expose the connected tunnel position and dimension.
 
 Set `apiPackage = api` in `gradle.properties`; `./gradlew apiJar` builds the API artifact.
 
@@ -67,14 +70,14 @@ All integrations are optional and are compiled against, not bundled:
 |--------------------------------------------------------------------------------------------|----------------------------------------------------|
 | [Applied Energistics 2](https://github.com/GTNewHorizons/Applied-Energistics-2-Unofficial) | ME network channels                                |
 | [OpenComputers](https://github.com/GTNewHorizons/OpenComputers)                            | OC cables and component access                     |
-| [Project Red](https://github.com/GTNewHorizons/ProjectRed)                                 | bundled redstone                                   |
-| [Botania](https://github.com/GTNewHorizons/Botania), Thaumcraft                            | mana and essentia buffers                          |
-| [Mekanism](https://github.com/GTNewHorizons/Mekanism), PneumaticCraft, CoFH Core           | gas, RF and EU buffers                             |
+| [Project Red](https://github.com/GTNewHorizons/ProjectRed)                                 | bundled redstone passthrough                       |
+| [Botania](https://github.com/GTNewHorizons/Botania), Thaumcraft                            | mana and essentia passthrough                      |
+| [Mekanism](https://github.com/GTNewHorizons/Mekanism), PneumaticCraft, CoFH Core           | gas, RF and air passthrough; IC2 provides EU      |
 | [LookingGlass](https://www.curseforge.com/minecraft/mc-mods/lookingglass)                  | live room preview in the Personal Shrinking Device |
 | [Waila](https://github.com/GTNewHorizons/waila), [NotEnoughItems](https://github.com/GTNewHorizons/NotEnoughItems) | tooltip support and in-game info pages (U)         |
 
-CoFH Core is optional. Without it, the RF buffer and energy hopping are unavailable; item, fluid, gas, mana,
-essentia, AE2, OpenComputers, Project Red, PneumaticCraft and IC2 EU support still work.
+CoFH Core is optional. Without it, RF passthrough is unavailable; item, fluid, gas, mana, essentia, AE2,
+OpenComputers, Project Red, PneumaticCraft, Thaumcraft and IC2 EU support still work.
 
 ## Building
 
@@ -120,7 +123,7 @@ crash.
 
 `config/CompactMachines.cfg`, generated on first launch. Every integration has an `enableIntegration*` flag, and
 the notable options are `dimensionId` for the room dimension, `maxDroppedStacks`, `chunkLoadingMode`, `cubeDistance`,
-the per-buffer `capacity*`/`cooldown*` values, `keepPlayersInsideOfRooms`,
+the legacy `capacity*`/`cooldown*` values, `keepPlayersInsideOfRooms`,
 `allowEnterWithoutPSD`, `allowRespawning`, `allowHostileSpawns`, `allowPeacefulSpawns`, `spawnRate`,
 `allowPickupEmptyMachines`, `dimensionTypeId`, `doesWaterVaporize`, `adaptBiomes`/`defaultBiome` and the `psdDisplayColor`/
 `psdResolution*` preview settings.
