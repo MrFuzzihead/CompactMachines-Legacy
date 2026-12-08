@@ -31,14 +31,20 @@ import cofh.api.energy.IEnergyHandler;
 import cpw.mods.fml.common.Optional;
 import ic2.api.energy.tile.IEnergySink;
 import ic2.api.energy.tile.IEnergySource;
+import mekanism.api.gas.Gas;
+import mekanism.api.gas.GasStack;
+import mekanism.api.gas.IGasHandler;
+import mekanism.api.gas.ITubeConnection;
 
 /**
  * A wall port. Every supported resource is proxied directly to the matching face of the entangled machine or to an
  * optional transport endpoint; wall tunnels no longer contain shared buffers.
  */
-@Optional.Interface(iface = "appeng.api.networking.IGridHost", modid = "appliedenergistics2")
-public class TileEntityTunnel extends TileEntityCM
-    implements ISidedInventory, IFluidHandler, IEnergyHandler, IEnergySink, IEnergySource, IGridHost {
+@Optional.InterfaceList({ @Optional.Interface(iface = "appeng.api.networking.IGridHost", modid = "appliedenergistics2"),
+    @Optional.Interface(iface = "mekanism.api.gas.IGasHandler", modid = "Mekanism"),
+    @Optional.Interface(iface = "mekanism.api.gas.ITubeConnection", modid = "Mekanism") })
+public class TileEntityTunnel extends TileEntityCM implements ISidedInventory, IFluidHandler, IEnergyHandler,
+    IEnergySink, IEnergySource, IGridHost, IGasHandler, ITubeConnection {
 
     public int coords = -1;
     public int side = -1;
@@ -270,6 +276,52 @@ public class TileEntityTunnel extends TileEntityCM
     public int getMaxEnergyStored(ForgeDirection from) {
         IEnergyHandler handler = getOutsideEnergyHandler();
         return handler == null ? 0 : handler.getMaxEnergyStored(outsideAccessSide());
+    }
+
+    @Optional.Method(modid = "Mekanism")
+    @Override
+    public int receiveGas(ForgeDirection from, GasStack stack) {
+        return receiveGas(from, stack, true);
+    }
+
+    @Optional.Method(modid = "Mekanism")
+    @Override
+    public int receiveGas(ForgeDirection from, GasStack stack, boolean doTransfer) {
+        IGasHandler handler = TunnelLinkResolver.getOutsideGasHandler(this);
+        return handler == null ? 0 : handler.receiveGas(outsideAccessSide(), stack, doTransfer);
+    }
+
+    @Optional.Method(modid = "Mekanism")
+    @Override
+    public GasStack drawGas(ForgeDirection from, int amount) {
+        return drawGas(from, amount, true);
+    }
+
+    @Optional.Method(modid = "Mekanism")
+    @Override
+    public GasStack drawGas(ForgeDirection from, int amount, boolean doTransfer) {
+        IGasHandler handler = TunnelLinkResolver.getOutsideGasHandler(this);
+        return handler == null ? null : handler.drawGas(outsideAccessSide(), amount, doTransfer);
+    }
+
+    @Optional.Method(modid = "Mekanism")
+    @Override
+    public boolean canReceiveGas(ForgeDirection from, Gas gas) {
+        IGasHandler handler = TunnelLinkResolver.getOutsideGasHandler(this);
+        return handler != null && handler.canReceiveGas(outsideAccessSide(), gas);
+    }
+
+    @Optional.Method(modid = "Mekanism")
+    @Override
+    public boolean canDrawGas(ForgeDirection from, Gas gas) {
+        IGasHandler handler = TunnelLinkResolver.getOutsideGasHandler(this);
+        return handler != null && handler.canDrawGas(outsideAccessSide(), gas);
+    }
+
+    @Optional.Method(modid = "Mekanism")
+    @Override
+    public boolean canTubeConnect(ForgeDirection side) {
+        return hasRoom() && ConfigurationHandler.enableIntegrationMekanism;
     }
 
     @Override

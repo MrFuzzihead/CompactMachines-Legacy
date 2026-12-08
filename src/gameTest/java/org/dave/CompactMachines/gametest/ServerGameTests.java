@@ -647,6 +647,7 @@ public final class ServerGameTests {
         checkAE2GridBridge(tunnel);
         checkAE2CableConnection(tunnel);
         checkAE2DeviceChain(tunnel);
+        checkMekanismGas(tunnel);
 
         EntityPlayerMP player = new EntityPlayerMP(
             MinecraftServer.getServer(),
@@ -1344,6 +1345,26 @@ public final class ServerGameTests {
             GameTestSupport.check(
                 "all AE2 machine faces share one grid",
                 eastNode != null && eastNode.getGrid() == machineNode.getGrid());
+        }
+    }
+
+    private static void checkMekanismGas(TileEntityTunnel tunnel) {
+        if (!Reference.MEK_AVAILABLE) {
+            return;
+        }
+        try {
+            Class.forName("org.dave.CompactMachines.gametest.MekanismGameTests")
+                .getMethod("check", TileEntityTunnel.class, WorldServer.class, int.class, int.class, int.class)
+                .invoke(
+                    null,
+                    tunnel,
+                    MinecraftServer.getServer()
+                        .worldServerForDimension(0),
+                    MACHINE_X,
+                    MACHINE_Y,
+                    MACHINE_Z);
+        } catch (ReflectiveOperationException e) {
+            GameTestSupport.check("the Mekanism game tests ran: " + e, false);
         }
     }
 

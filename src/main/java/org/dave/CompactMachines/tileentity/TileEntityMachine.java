@@ -29,7 +29,6 @@ import org.dave.CompactMachines.integration.appeng.AESharedStorage;
 import org.dave.CompactMachines.integration.appeng.CMGridBlock;
 import org.dave.CompactMachines.integration.botania.BotaniaSharedStorage;
 import org.dave.CompactMachines.integration.bundledredstone.BRSharedStorage;
-import org.dave.CompactMachines.integration.gas.GasSharedStorage;
 import org.dave.CompactMachines.integration.ic2.IC2EnergyHelper;
 import org.dave.CompactMachines.integration.opencomputers.OpenComputersSharedStorage;
 import org.dave.CompactMachines.integration.pneumaticcraft.PneumaticCraftSharedStorage;
@@ -101,11 +100,11 @@ public class TileEntityMachine extends TileEntityCM implements ISidedInventory, 
     private boolean init;
     private SharedStorageHandler cachedStorageHandler;
     private final MachineIntegrationDelegate integrations = new MachineIntegrationDelegate(this);
-    private final MachineStorageFacade storageFacade = new MachineStorageFacade(this);
     private final MachineItemProxy itemProxy = new MachineItemProxy(this);
     private final MachineFluidProxy fluidProxy = new MachineFluidProxy(this);
     private final MachineEnergyProxy energyProxy = new MachineEnergyProxy(this);
     private final MachineEUProxy euProxy = new MachineEUProxy(this);
+    private final MachineGasProxy gasProxy = new MachineGasProxy(this);
 
     public static final int INVENTORY_SIZE = 6;
 
@@ -212,10 +211,6 @@ public class TileEntityMachine extends TileEntityCM implements ISidedInventory, 
     @Override
     public int getSourceTier() {
         return euProxy.getSourceTier();
-    }
-
-    public GasSharedStorage getStorageGas(int side) {
-        return (GasSharedStorage) getStorageForSide(side, "gas");
     }
 
     public AESharedStorage getStorageAE(int side) {
@@ -465,7 +460,7 @@ public class TileEntityMachine extends TileEntityCM implements ISidedInventory, 
 
     @Override
     public boolean isUseableByPlayer(EntityPlayer player) {
-        return storageFacade.isUseableByPlayer(player);
+        return false;
     }
 
     @Override
@@ -530,48 +525,48 @@ public class TileEntityMachine extends TileEntityCM implements ISidedInventory, 
     @Optional.Method(modid = "Mekanism")
     @Override
     public int receiveGas(ForgeDirection from, GasStack stack) {
-        return storageFacade.receiveGas(from, stack, true);
+        return gasProxy.receiveGas(from, stack, true);
     }
 
     @Optional.Method(modid = "Mekanism")
     @Override
     public int receiveGas(ForgeDirection from, GasStack stack, boolean doTransfer) {
-        return storageFacade.receiveGas(from, stack, doTransfer);
+        return gasProxy.receiveGas(from, stack, doTransfer);
     }
 
     @Optional.Method(modid = "Mekanism")
     @Override
     public GasStack drawGas(ForgeDirection from, int amount) {
-        return storageFacade.drawGas(from, amount, true);
+        return gasProxy.drawGas(from, amount, true);
     }
 
     @Optional.Method(modid = "Mekanism")
     @Override
     public GasStack drawGas(ForgeDirection from, int amount, boolean doTransfer) {
-        return storageFacade.drawGas(from, amount, doTransfer);
+        return gasProxy.drawGas(from, amount, doTransfer);
     }
 
     @Optional.Method(modid = "Mekanism")
     @Override
     public boolean canReceiveGas(ForgeDirection from, Gas type) {
-        return storageFacade.canReceiveGas(from, type);
+        return gasProxy.canReceiveGas(from, type);
     }
 
     @Optional.Method(modid = "Mekanism")
     @Override
     public boolean canDrawGas(ForgeDirection from, Gas type) {
-        return storageFacade.canDrawGas(from, type);
+        return gasProxy.canDrawGas(from, type);
     }
 
     @Optional.Method(modid = "Mekanism")
     @Override
     public boolean canTubeConnect(ForgeDirection side) {
-        return storageFacade.canTubeConnect();
+        return gasProxy.canTubeConnect();
     }
 
     @Optional.Method(modid = "Mekanism")
     public GasStack getGasContents(ForgeDirection from) {
-        return storageFacade.getGasContents(from);
+        return null;
     }
 
     @Override

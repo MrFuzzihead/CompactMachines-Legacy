@@ -27,6 +27,7 @@ import cofh.api.energy.IEnergyHandler;
 import cpw.mods.fml.common.Loader;
 import ic2.api.energy.tile.IEnergySink;
 import ic2.api.energy.tile.IEnergySource;
+import mekanism.api.gas.IGasHandler;
 
 /**
  * Resolves the two endpoints of a wall tunnel. The saved link is authoritative, but existing worlds may contain
@@ -101,6 +102,16 @@ public final class TunnelLinkResolver {
                 tunnel.yCoord + direction.offsetY,
                 tunnel.zCoord + direction.offsetZ);
         return inside instanceof IFluidHandler ? (IFluidHandler) inside : null;
+    }
+
+    public static IGasHandler getInsideGasHandler(TileEntityMachine machine, int side) {
+        TileEntity inside = getInsideTile(machine, side);
+        return inside instanceof IGasHandler ? (IGasHandler) inside : null;
+    }
+
+    public static IGasHandler getOutsideGasHandler(TileEntityTunnel tunnel) {
+        TileEntity outside = getOutsideTile(tunnel);
+        return outside instanceof IGasHandler ? (IGasHandler) outside : null;
     }
 
     public static IEnergySink getInsideEnergySink(TileEntityMachine machine, int side) {

@@ -29,7 +29,6 @@ import org.dave.CompactMachines.integration.AbstractSharedStorage;
 import org.dave.CompactMachines.integration.appeng.AESharedStorage;
 import org.dave.CompactMachines.integration.botania.BotaniaSharedStorage;
 import org.dave.CompactMachines.integration.bundledredstone.BRSharedStorage;
-import org.dave.CompactMachines.integration.gas.GasSharedStorage;
 import org.dave.CompactMachines.integration.opencomputers.OpenComputersSharedStorage;
 import org.dave.CompactMachines.integration.pneumaticcraft.PneumaticCraftSharedStorage;
 import org.dave.CompactMachines.integration.thaumcraft.ThaumcraftSharedStorage;
@@ -94,10 +93,6 @@ public class SharedStorageHandler {
     }
 
     private void registerDefaultInteractions() {
-        if (Reference.MEK_AVAILABLE) {
-            registerHoppingInteraction("gas", GasSharedStorage::new);
-        }
-
         if (Reference.AE_AVAILABLE) {
             registerModInteraction("appeng", AESharedStorage::new);
         }

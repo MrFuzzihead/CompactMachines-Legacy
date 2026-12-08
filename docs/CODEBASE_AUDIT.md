@@ -1610,7 +1610,8 @@ OpenComputers, Project Red, Mekanism gas, Botania, Thaumcraft and PneumaticCraft
 - **Complete:** redstone is part of the universal tunnel. The separate redstone tunnel block, tile, tool, recipe, item, and legacy link format are removed. Input/output mode is toggled on the universal tunnel and the machine face reads the same room-face link.
 - **Deferred:** ComputerCraft network passthrough. The peripheral-only prototype was removed because it did not merge cable networks. Upstream requirements/options are documented in `../Computercraft-Legacy/docs/CC_NETWORK_BRIDGE.md`.
 - **Complete:** Quantum Entangler and multi-machine rooms removed. One Compact Machine per room is enforced; the room-to-machine registry remains as an internal single-position lookup.
-- **Next:** the remaining optional-mod adapters.
+- **Complete:** direct Mekanism gas passthrough on wall tunnels and machine faces through `IGasHandler`, with no shared gas buffer and a Mekanism-gated game test.
+- **Next:** the remaining optional-mod adapters (Botania, Thaumcraft, ProjectRed bundled redstone, PneumaticCraft, OpenComputers).
 
 #### Open decisions
 
