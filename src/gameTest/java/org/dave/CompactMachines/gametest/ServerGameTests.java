@@ -6,6 +6,7 @@ import java.util.UUID;
 
 import net.minecraft.block.Block;
 import net.minecraft.command.ICommand;
+import net.minecraft.entity.item.EntityItem;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.init.Blocks;
@@ -687,10 +688,18 @@ public final class ServerGameTests {
         GameTestSupport.check(
             "the removed wall tunnel restores the inner wall",
             machineWorld.getBlock(x, y, z) == ModBlocks.innerwall);
-        ItemStack returnedTunnel = player.inventory.getStackInSlot(0);
-        GameTestSupport.check(
-            "removing a tunnel returns the tunnel item",
-            returnedTunnel != null && returnedTunnel.getItem() == ModItems.tunnel);
+        EntityItem returnedTunnel = null;
+        for (Object entity : machineWorld.loadedEntityList) {
+            if (entity instanceof EntityItem && ((EntityItem) entity).getEntityItem()
+                .getItem() == ModItems.tunnel) {
+                returnedTunnel = (EntityItem) entity;
+                break;
+            }
+        }
+        GameTestSupport.check("removing a tunnel spawns the tunnel item for pickup", returnedTunnel != null);
+        if (returnedTunnel != null) {
+            returnedTunnel.setDead();
+        }
         GameTestSupport.check(
             "removing a wall tunnel clears its room-face link",
             CompactMachines.instance.machineHandler.getTunnel(machineCoords, ForgeDirection.NORTH.ordinal()) == null);
