@@ -18,6 +18,7 @@ import org.dave.CompactMachines.handler.SharedStorageHandler;
 import org.dave.CompactMachines.init.ModBlocks;
 import org.dave.CompactMachines.integration.appeng.AESharedStorage;
 import org.dave.CompactMachines.integration.appeng.CMGridBlock;
+import org.dave.CompactMachines.integration.computercraft.ComputerCraftIntegration;
 import org.dave.CompactMachines.integration.ic2.IC2EnergyHelper;
 import org.dave.CompactMachines.machines.tools.RedstoneTunnelTools;
 import org.dave.CompactMachines.machines.tools.TunnelLinkResolver;
@@ -74,24 +75,87 @@ public class TileEntityTunnel extends TileEntityCM
     private int lastOutputSignal = -1;
     private int lastInputSignal = -1;
 
+    // Transient wired-network bridge state. ComputerCraft bridges are not persisted; they are recreated only while
+    // both endpoint tiles are loaded and this tile reconciles on the server thread.
+    private Object computerCraftBridge;
+    private TileEntity computerCraftInsideEndpoint;
+    private TileEntity computerCraftOutsideEndpoint;
+    private boolean computerCraftBridgeDirty = true;
+    private int computerCraftRetryCooldown;
+
     public boolean hasRoom() {
         return coords >= 0 && side >= 0 && side < 6 && worldObj != null;
     }
 
     public void setSide(int side) {
         this.side = side;
+        markComputerCraftBridgeDirty();
         markDirty();
     }
 
     public void setCoords(int coords) {
         this.coords = coords;
+        markComputerCraftBridgeDirty();
         markDirty();
     }
 
     public void setCoordSide(int coords, int side) {
         this.coords = coords;
         this.side = side;
+        markComputerCraftBridgeDirty();
         markDirty();
+    }
+
+    public Object getComputerCraftBridge() {
+        return computerCraftBridge;
+    }
+
+    public TileEntity getComputerCraftInsideEndpoint() {
+        return computerCraftInsideEndpoint;
+    }
+
+    public TileEntity getComputerCraftOutsideEndpoint() {
+        return computerCraftOutsideEndpoint;
+    }
+
+    public void setComputerCraftBridgeState(Object bridge, TileEntity inside, TileEntity outside) {
+        this.computerCraftBridge = bridge;
+        this.computerCraftInsideEndpoint = inside;
+        this.computerCraftOutsideEndpoint = outside;
+    }
+
+    public void clearComputerCraftBridgeState() {
+        this.computerCraftBridge = null;
+        this.computerCraftInsideEndpoint = null;
+        this.computerCraftOutsideEndpoint = null;
+    }
+
+    public boolean isComputerCraftBridgeDirty() {
+        return computerCraftBridgeDirty;
+    }
+
+    public void setComputerCraftBridgeDirty(boolean dirty) {
+        this.computerCraftBridgeDirty = dirty;
+    }
+
+    public void markComputerCraftBridgeDirty() {
+        this.computerCraftBridgeDirty = true;
+    }
+
+    public int getComputerCraftRetryCooldown() {
+        return computerCraftRetryCooldown;
+    }
+
+    public void setComputerCraftRetryCooldown(int ticks) {
+        this.computerCraftRetryCooldown = ticks;
+    }
+
+    public void detachComputerCraftBridge() {
+        if (Reference.CC_AVAILABLE) {
+            ComputerCraftIntegration.detach(this);
+        } else {
+            markComputerCraftBridgeDirty();
+        }
     }
 
     public void setOriginalBlock(Block block, int meta) {
@@ -138,6 +202,14 @@ public class TileEntityTunnel extends TileEntityCM
         super.updateEntity();
         if (!worldObj.isRemote && Reference.AE_AVAILABLE && ConfigurationHandler.enableIntegrationAE2) {
             getGridNode(ForgeDirection.UNKNOWN);
+        }
+
+        if (worldObj != null && !worldObj.isRemote && Reference.CC_AVAILABLE) {
+            if (ConfigurationHandler.enableIntegrationComputerCraft && coords >= 0 && side >= 0 && side <= 5) {
+                ComputerCraftIntegration.reconcile(this);
+            } else {
+                ComputerCraftIntegration.detach(this);
+            }
         }
 
         if (worldObj == null || worldObj.isRemote || coords < 0 || side < 0 || side > 5) {
@@ -254,6 +326,7 @@ public class TileEntityTunnel extends TileEntityCM
     @Override
     public void onChunkUnload() {
         super.onChunkUnload();
+        detachComputerCraftBridge();
         unloadIC2();
         destroyAE();
     }
@@ -261,6 +334,7 @@ public class TileEntityTunnel extends TileEntityCM
     @Override
     public void invalidate() {
         super.invalidate();
+        detachComputerCraftBridge();
         unloadIC2();
         destroyAE();
     }

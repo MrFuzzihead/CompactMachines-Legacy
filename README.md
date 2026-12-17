@@ -15,13 +15,14 @@ Originally written by thraaawn; this fork keeps it building and running on the G
 | Kind          | Content                                                                                                                   |
 |---------------|---------------------------------------------------------------------------------------------------------------------------|
 | Machines      | Compact Machine in six sizes (wood 3×3×3, iron 5×5×5, gold 7×7×7, obsidian 9×9×9, diamond 11×11×11, nether star 13×13×13) |
-| Tunnels       | Craftable wall ports for items, fluids, RF, EU, gas, mana, bundled redstone, air and essentia                             |
+| Tunnels       | Craftable wall ports for items, fluids, RF, EU, gas, mana, bundled redstone, air, essentia and ComputerCraft wired networks |
 | Tools         | Personal Shrinking Device (enter/leave a room)                                                                               |
 | Crafting only | World Resizing Cube, Atom Shrinking Module, Atom Enlarging Module                                                         |
 
 Tunnels proxy directly to the matching outside machine face. Applied Energistics channels, Project Red bundled
 redstone, Mekanism gas, Botania mana, PneumaticCraft air and Thaumcraft essentia are supported through the matching
-optional integrations. There are no per-side storage buffers to configure.
+optional integrations. ComputerCraft wired networks also pass through tunnels when ComputerCraft is installed and
+its wired-network bridge API is available. There are no per-side storage buffers to configure.
 
 ## Your first room
 
@@ -72,6 +73,7 @@ All integrations are optional and are compiled against, not bundled:
 |--------------------------------------------------------------------------------------------|----------------------------------------------------|
 | [Applied Energistics 2](https://github.com/GTNewHorizons/Applied-Energistics-2-Unofficial) | ME network channels                                |
 | [OpenComputers](https://github.com/GTNewHorizons/OpenComputers)                            | OC cables and component access                     |
+| [ComputerCraft-Legacy](https://github.com/MrFuzzihead/Computercraft-Legacy)                | wired network, modem and remote peripheral passthrough |
 | [Project Red](https://github.com/GTNewHorizons/ProjectRed)                                 | bundled redstone passthrough                       |
 | [Botania](https://github.com/GTNewHorizons/Botania), Thaumcraft                            | mana and essentia passthrough                      |
 | [Mekanism](https://github.com/GTNewHorizons/Mekanism), PneumaticCraft, CoFH Core           | gas, RF and air passthrough; IC2 provides EU      |
@@ -79,7 +81,7 @@ All integrations are optional and are compiled against, not bundled:
 | [Waila](https://github.com/GTNewHorizons/waila), [NotEnoughItems](https://github.com/GTNewHorizons/NotEnoughItems) | tooltip support and in-game info pages (U)         |
 
 CoFH Core is optional. Without it, RF passthrough is unavailable; item, fluid, gas, mana, essentia, AE2,
-OpenComputers, Project Red, PneumaticCraft, Thaumcraft and IC2 EU support still work.
+OpenComputers, ComputerCraft, Project Red, PneumaticCraft, Thaumcraft and IC2 EU support still work.
 
 ## Building
 

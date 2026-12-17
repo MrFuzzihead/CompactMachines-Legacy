@@ -1506,7 +1506,7 @@ TunnelLink
        RfAdapter
        EuAdapter
        Ae2Adapter
-       ComputerCraftAdapter (future)
+       ComputerCraftIntegration (optional API)
 ```
 
 Each adapter should:
@@ -1554,12 +1554,11 @@ Each adapter should:
 - Test cable connection, node identity, chunk unload/reload and security-break behavior with AE2 installed.
 - Remove AE2 shared-storage/node ownership from the tunnel path; keep any legacy interface adapter only if explicitly retained.
 
-**ComputerCraft-Legacy (future)**
+**ComputerCraft-Legacy**
 
-- ComputerCraft is not a Forge capability. The first step is an API audit of its `IPeripheral`, peripheral-provider, wired modem and `INetwork`/`IReceiver` surfaces.
-- Likely approach: proxy `IPeripheral` calls (`getType`, method names, `callMethod`, attach/detach) and register a provider/adaptor at the machine face/tunnel.
-- Wired network/modem data may require more than `IPeripheral`; do not assume a simple peripheral proxy until the API is inspected.
-- Treat this as a separate adapter after items/fluids/RF/EU/AE2 are stable.
+- ComputerCraft is not a Forge capability. Its wired-network bridge API (`ComputerCraftAPI.createWiredNetworkBridge`) links the room-side and overworld-side cable nodes directly, so modem/rednet packets and remote peripherals traverse the tunnel through ComputerCraft's own graph.
+- The integration lives in `integration/computercraft/ComputerCraftIntegration`, is guarded by `isModLoaded`/`Reference.CC_AVAILABLE`, and uses `@Optional.Method` plus direct `ComputerCraftAPI`/`IWiredNetworkBridge` calls so it compiles against the optional API without loading it when ComputerCraft is absent.
+- No `IPeripheral` proxy or provider is registered; once the cable graphs are bridged, ComputerCraft discovers peripherals and routes packets itself.
 
 **Other optional mods**
 
@@ -1610,7 +1609,7 @@ OpenComputers, Project Red, Mekanism gas, Botania, Thaumcraft and PneumaticCraft
 - **Complete:** AE2 tunnel grid nodes are back on the standalone tunnel, using the existing `AESharedStorage`/`CMGridBlock` bridge to the matching machine face. Grid nodes are world-accessible so adjacent smart cables connect, all machine faces share one grid, and pending bridge links retry as nodes appear.
 - **Automated tunnel coverage:** all six wall faces, tunnel/machine side translation, item/fluid/RF/EU direct endpoints, IC2 cable handoff, AE2 node/cable/controller-chest bridge, AE2 node cleanup, Thermal Dynamics item-duct connection, BuildCraft item/fluid/power pipe endpoints, and link persistence/removal. Remaining gaps are EnderIO in-game coverage, full BuildCraft transfer loops, chunk-unload/reload, multiple machines, and optional adapters not yet implemented.
 - **Complete:** redstone is part of the universal tunnel. The separate redstone tunnel block, tile, tool, recipe, item, and legacy link format are removed. Input/output mode is toggled on the universal tunnel and the machine face reads the same room-face link.
-- **Deferred:** ComputerCraft network passthrough. The peripheral-only prototype was removed because it did not merge cable networks. Upstream requirements/options are documented in `../Computercraft-Legacy/docs/CC_NETWORK_BRIDGE.md`.
+- **Complete:** ComputerCraft wired-network passthrough through the optional `ComputerCraftAPI.createWiredNetworkBridge`/`IWiredNetworkBridge` API in `integration/computercraft/ComputerCraftIntegration`, guarded by `Reference.CC_AVAILABLE` (`isModLoaded`) and `@Optional.Method`. Each tunnel reconciles one edge-transitive bridge between its room-side neighbor tile and the overworld machine-face neighbor tile when both integration gates are enabled. Bridges are recreated after unload/reload and detached on tunnel removal, chunk unload, invalidation, and room removal. No peripheral provider is registered; ComputerCraft discovers remote peripherals through its own linked cable graphs.
 - **Complete:** Quantum Entangler and multi-machine rooms removed. One Compact Machine per room is enforced; the room-to-machine registry remains as an internal single-position lookup.
 - **Complete:** direct Mekanism gas passthrough on wall tunnels and machine faces through `IGasHandler`, with no shared gas buffer and a Mekanism-gated game test.
 - **Complete:** machine GUI cleanup. Removed the six legacy side-buffer slots, fluid/gas/RF/aspect gauges, and related container sync; the GUI now exposes only the player inventory plus machine controls.
@@ -1618,7 +1617,7 @@ OpenComputers, Project Red, Mekanism gas, Botania, Thaumcraft and PneumaticCraft
 - **Complete:** direct ProjectRed bundled-redstone passthrough via `IBundledTile` on tunnels and machine faces, with the shared bundled-redstone buffer removed and ProjectRed-gated game coverage.
 - **Complete:** direct PneumaticCraft air passthrough via `ISidedPneumaticMachine`/`IAirHandler` on tunnels and machine faces, with the shared air-handler buffer removed and PneumaticCraft-gated game coverage.
 - **Complete:** direct Thaumcraft essentia passthrough via `IEssentiaTransport` on tunnels and machine faces, with the shared essentia buffer removed. Thaumcraft and Baubles are dev runtime dependencies, and Thaumcraft-gated game coverage exercises add/take/suction/side routing in-game.
-- **Next:** the remaining optional-mod adapter, OpenComputers; it needs the same network-level design spike as ComputerCraft.
+- **Next:** the remaining optional-mod adapter, OpenComputers; it needs the same network-level design spike.
 
 #### Open decisions
 

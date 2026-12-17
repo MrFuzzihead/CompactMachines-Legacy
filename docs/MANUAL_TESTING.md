@@ -128,6 +128,18 @@ Test with the actual mods loaded, not only compiled stubs:
 - [ ] Botania: mana passthrough.
 - [ ] Project Red: bundled signals through tunnels.
 
+### 8b. ComputerCraft wired-network passthrough
+
+**Setup:** Install ComputerCraft-Legacy from the `feat/cc-wired-network-bridge` branch alongside this build. Place a Compact Machine and tunnel; place a loaded ComputerCraft cable node (cable, wired modem with cable, or full wired modem) directly against both the room-side tunnel face and the matching overworld machine face. See `../Computercraft-Legacy/docs/CC_WIRED_NETWORK_BRIDGE_TESTING.md` for full scripts and edge cases.
+
+- [ ] A computer on one cable network sees remote peripherals on the other side through `getNamesRemote` / `callRemote`.
+- [ ] `modem.transmit` and `rednet.send` cross the tunnel with reply channel, payload, and sender identity preserved.
+- [ ] `modem_message` distances add one hop per tunnel crossing (direct full modem bridge reports `3`).
+- [ ] Two tunnels between the same two networks deliver one copy of each message (no duplicates/loops).
+- [ ] Removing either cable or the tunnel fires remote `peripheral_detach` and stops packets; rebuilding reconnects within about one second.
+- [ ] Chunk unload/reload or world reload recreates the bridge after both endpoint blocks load.
+- [ ] `Integration.ComputerCraft=false` disables passthrough; removing ComputerCraft still boots normally; an older ComputerCraft build logs one warning and stays disabled.
+
 ---
 
 ## Previously validated

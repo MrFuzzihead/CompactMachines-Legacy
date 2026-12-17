@@ -193,17 +193,24 @@ public final class TunnelLinkResolver {
 
     public static TileEntity getInsideTile(TileEntityMachine machine, int side) {
         TileEntityTunnel tunnel = findTunnel(machine, side);
-        if (tunnel == null || tunnel.getWorldObj() == null) {
+        return tunnel == null ? null : getInsideTile(tunnel);
+    }
+
+    public static TileEntity getInsideTile(TileEntityTunnel tunnel) {
+        if (tunnel == null || tunnel.side < 0 || tunnel.side >= 6 || tunnel.getWorldObj() == null) {
             return null;
         }
 
-        ForgeDirection direction = ForgeDirection.getOrientation(side)
+        World world = tunnel.getWorldObj();
+        ForgeDirection direction = ForgeDirection.getOrientation(tunnel.side)
             .getOpposite();
-        return tunnel.getWorldObj()
-            .getTileEntity(
-                tunnel.xCoord + direction.offsetX,
-                tunnel.yCoord + direction.offsetY,
-                tunnel.zCoord + direction.offsetZ);
+        int x = tunnel.xCoord + direction.offsetX;
+        int y = tunnel.yCoord + direction.offsetY;
+        int z = tunnel.zCoord + direction.offsetZ;
+        if (!world.blockExists(x, y, z)) {
+            return null;
+        }
+        return world.getTileEntity(x, y, z);
     }
 
     public static TileEntity getOutsideTile(TileEntityTunnel tunnel) {
@@ -216,12 +223,52 @@ public final class TunnelLinkResolver {
             return null;
         }
 
+        World world = machine.getWorldObj();
         ForgeDirection direction = ForgeDirection.getOrientation(tunnel.side);
-        return machine.getWorldObj()
-            .getTileEntity(
-                machine.xCoord + direction.offsetX,
-                machine.yCoord + direction.offsetY,
-                machine.zCoord + direction.offsetZ);
+        int x = machine.xCoord + direction.offsetX;
+        int y = machine.yCoord + direction.offsetY;
+        int z = machine.zCoord + direction.offsetZ;
+        if (!world.blockExists(x, y, z)) {
+            return null;
+        }
+        return world.getTileEntity(x, y, z);
+    }
+
+    public static void markTunnelsComputerCraftDirty(int coords) {
+        visitRoomTunnels(coords, false);
+    }
+
+    public static void detachTunnelsComputerCraftBridge(int coords) {
+        visitRoomTunnels(coords, true);
+    }
+
+    private static void visitRoomTunnels(int coords, boolean detach) {
+        if (coords < 0) {
+            return;
+        }
+
+        MachineSaveData data = machineData();
+        World world = roomWorld();
+        if (data == null || world == null) {
+            return;
+        }
+
+        for (int side = 0; side < 6; side++) {
+            ChunkCoordinates position = data.getTunnel(coords, side);
+            if (position == null || !world.blockExists(position.posX, position.posY, position.posZ)) {
+                continue;
+            }
+            TileEntity tile = world.getTileEntity(position.posX, position.posY, position.posZ);
+            if (!(tile instanceof TileEntityTunnel)) {
+                continue;
+            }
+            TileEntityTunnel tunnel = (TileEntityTunnel) tile;
+            if (detach) {
+                tunnel.detachComputerCraftBridge();
+            } else {
+                tunnel.markComputerCraftBridgeDirty();
+            }
+        }
     }
 
     public static IEnergyHandler getInsideEnergyHandler(TileEntityMachine machine, int side) {
@@ -395,6 +442,9 @@ public final class TunnelLinkResolver {
         WorldCoords position = selected.getValue();
         World world = position.getWorld();
         if (world == null) {
+            return null;
+        }
+        if (!world.blockExists(position.x, position.y, position.z)) {
             return null;
         }
 

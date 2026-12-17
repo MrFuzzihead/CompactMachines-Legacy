@@ -161,6 +161,7 @@ public class MachineSaveData extends WorldSavedData {
         roomLocks.remove(coord);
         roomAllowlists.remove(coord);
         roomPositions.remove(coord);
+        org.dave.CompactMachines.machines.tools.TunnelLinkResolver.detachTunnelsComputerCraftBridge(coord);
         tunnels.remove(coord);
         euCableHandoffs.remove(coord);
         Iterator<Map.Entry<UUID, Integer>> beds = bedLocations.entrySet()

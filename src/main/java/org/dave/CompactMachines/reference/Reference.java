@@ -23,6 +23,7 @@ public class Reference {
     public static boolean BOTANIA_AVAILABLE = false;
     public static boolean THAUMCRAFT_AVAILABLE = false;
     public static boolean PNEUMATICCRAFT_AVAILABLE = false;
+    public static boolean CC_AVAILABLE = false;
 
     public static Item upgradeItem = null;
 

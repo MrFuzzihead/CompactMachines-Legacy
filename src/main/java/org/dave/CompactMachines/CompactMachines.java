@@ -47,7 +47,7 @@ import cpw.mods.fml.relauncher.Side;
     modid = Reference.MOD_ID,
     name = Reference.MOD_NAME,
     version = Reference.VERSION,
-    dependencies = "after:CoFHCore;after:IC2;after:appliedenergistics2;after:BuildCraft|Transport;after:BuildCraft|Energy;after:ProjRed|Transmission;after:OpenComputers;after:Waila;after:Botania;after:LookingGlass;after:Thaumcraft;after:PneumaticCraft;after:Mekanism;",
+    dependencies = "after:CoFHCore;after:IC2;after:appliedenergistics2;after:BuildCraft|Transport;after:BuildCraft|Energy;after:ProjRed|Transmission;after:OpenComputers;after:Waila;after:Botania;after:LookingGlass;after:Thaumcraft;after:PneumaticCraft;after:Mekanism;after:ComputerCraft;",
     guiFactory = "org.dave.CompactMachines.client.CMGuiFactory")
 public class CompactMachines {
 
@@ -98,6 +98,7 @@ public class CompactMachines {
         Reference.MEK_AVAILABLE = Loader.isModLoaded("Mekanism");
         Reference.THAUMCRAFT_AVAILABLE = Loader.isModLoaded("Thaumcraft");
         Reference.PNEUMATICCRAFT_AVAILABLE = Loader.isModLoaded("PneumaticCraft");
+        Reference.CC_AVAILABLE = Loader.isModLoaded("ComputerCraft");
 
         // A dedicated server registers in pre-init so other mods can see the dimension during late loading. An
         // integrated server cannot register here because this is the physical client; preServerStart handles it.

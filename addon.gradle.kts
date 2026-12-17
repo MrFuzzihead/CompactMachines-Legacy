@@ -143,6 +143,10 @@ if (isGameTestRun) {
     tasks.withType<JavaExec>().configureEach {
         if (name.startsWith("runServer") || name.startsWith("runClient")) {
             classpath += gameTestSourceSet.output
+            // ComputerCraft 3.7.0 requires lwjgl3ify/Java 17+ and cannot boot in the Java 8 game-test runtime.
+            // Normal dev runs still receive the devOnly dependency; the reflection-free integration is covered by
+            // unit fixtures and the cross-mod game tests live in ComputerCraft-Legacy.
+            classpath = classpath.filter { !it.name.startsWith("Computercraft-Legacy-") }
             systemProperty("compactmachines.gameTest", "true")
             // A reused dev world may reference blocks from mods that are no longer installed; the game test is not
             // about that, so answer FML's "continue anyway?" prompt up front instead of blocking on stdin.

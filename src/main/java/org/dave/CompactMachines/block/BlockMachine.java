@@ -34,6 +34,7 @@ import org.dave.CompactMachines.machines.tools.ChunkLoadingTools;
 import org.dave.CompactMachines.machines.tools.CubeTools;
 import org.dave.CompactMachines.machines.tools.RedstoneTunnelTools;
 import org.dave.CompactMachines.machines.tools.TeleportTools;
+import org.dave.CompactMachines.machines.tools.TunnelLinkResolver;
 import org.dave.CompactMachines.reference.GuiId;
 import org.dave.CompactMachines.reference.Names;
 import org.dave.CompactMachines.reference.Reference;
@@ -390,6 +391,9 @@ public class BlockMachine extends BlockCM implements ITileEntityProvider {
 
         TileEntityMachine machine = (TileEntityMachine) world.getTileEntity(x, y, z);
         RedstoneTunnelTools.notifyTunnels(machine.coords);
+        if (Reference.CC_AVAILABLE && ConfigurationHandler.enableIntegrationComputerCraft) {
+            TunnelLinkResolver.markTunnelsComputerCraftDirty(machine.coords);
+        }
     }
 
     @Override

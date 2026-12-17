@@ -47,6 +47,7 @@ public class ConfigurationHandler {
     public static boolean enableIntegrationOpenComputers;
     public static boolean enableIntegrationThaumcraft;
     public static boolean enableIntegrationPneumaticCraft;
+    public static boolean enableIntegrationComputerCraft;
 
     public static boolean allowRespawning;
     public static boolean allowHostileSpawns;
@@ -150,6 +151,11 @@ public class ConfigurationHandler {
             "Integration",
             true,
             "Allow PneumaticCraft Pressure transport through Compact Machines");
+        enableIntegrationComputerCraft = configuration.getBoolean(
+            "ComputerCraft",
+            "Integration",
+            true,
+            "Allow ComputerCraft wired network connections through Compact Machines");
 
         cooldownRF = configuration.getInt(
             "cooldownRF",
