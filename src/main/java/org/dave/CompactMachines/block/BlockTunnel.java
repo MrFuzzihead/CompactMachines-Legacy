@@ -148,6 +148,7 @@ public class BlockTunnel extends BlockProtected implements ITileEntityProvider {
     @Override
     public void onNeighborBlockChange(World world, int x, int y, int z, net.minecraft.block.Block block) {
         if (!world.isRemote) {
+            markComputerCraftBridgeDirty(world, x, y, z);
             updateRedstoneOutput(world, x, y, z);
         }
     }
@@ -155,7 +156,15 @@ public class BlockTunnel extends BlockProtected implements ITileEntityProvider {
     @Override
     public void onNeighborChange(IBlockAccess world, int x, int y, int z, int tileX, int tileY, int tileZ) {
         if (world instanceof World && !((World) world).isRemote) {
+            markComputerCraftBridgeDirty((World) world, x, y, z);
             updateRedstoneOutput((World) world, x, y, z);
+        }
+    }
+
+    private void markComputerCraftBridgeDirty(World world, int x, int y, int z) {
+        TileEntity tile = world.getTileEntity(x, y, z);
+        if (tile instanceof TileEntityTunnel) {
+            ((TileEntityTunnel) tile).markComputerCraftBridgeDirty();
         }
     }
 

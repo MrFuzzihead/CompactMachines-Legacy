@@ -72,6 +72,7 @@ public final class TunnelTools {
         tunnel.setCoordSide(roomId, side);
         tunnel.setOriginalBlock(previousBlock, previousMeta);
         data.setTunnel(roomId, side, x, y, z);
+        tunnel.markComputerCraftBridgeDirty();
         tunnel.markDirty();
         world.markBlockForUpdate(x, y, z);
         world.markBlockRangeForRenderUpdate(x, y, z, x, y, z);
@@ -104,6 +105,7 @@ public final class TunnelTools {
             TileEntityTunnel tunnel = (TileEntityTunnel) tile;
             roomId = tunnel.coords;
             side = tunnel.side;
+            tunnel.detachComputerCraftBridge();
 
             Block original = tunnel.getOriginalBlock();
             if (original != null && !(original instanceof BlockTunnel)) {
