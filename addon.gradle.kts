@@ -139,6 +139,15 @@ gameTestSourceSet.compileClasspath = gameTestSourceSet.compileClasspath
 val isGameTestRun = project.hasProperty("gameTest") ||
     gradle.startParameter.taskNames.any { it.contains("gameTestServer") || it.contains("gameTestClient") }
 
+// ComputerCraft 3.7.x requires lwjgl3ify/Java 17+; the default Java 8 runServer/runClient tasks
+// (including the reusable CI server smoke run) must not load the devOnly ComputerCraft jar.
+// Modern runClient17/21/25 and runServer17/21/25 keep it for live cross-mod testing.
+tasks.withType<JavaExec>().configureEach {
+    if (name == "runServer" || name == "runClient") {
+        classpath = classpath.filter { !it.name.startsWith("Computercraft-Legacy-") }
+    }
+}
+
 if (isGameTestRun) {
     tasks.withType<JavaExec>().configureEach {
         if (name.startsWith("runServer") || name.startsWith("runClient")) {
