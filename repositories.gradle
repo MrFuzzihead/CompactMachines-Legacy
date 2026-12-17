@@ -1,5 +1,14 @@
 // Add any additional repositories for your dependencies here.
 
 repositories {
-    maven { url = uri("https://jitpack.io") }
+    // ComputerCraft-Legacy is published on JitPack. Keep this group exclusive so dependency resolution
+    // does not probe unrelated GTNH mirrors (which can time out in CI) before reaching JitPack.
+    exclusiveContent {
+        forRepository {
+            maven { url = uri("https://jitpack.io") }
+        }
+        filter {
+            includeGroup("com.github.MrFuzzihead")
+        }
+    }
 }
